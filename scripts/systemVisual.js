@@ -1,5 +1,6 @@
 // @ts-check
 import { createSpatialMarker } from "./spatialMarker.js";
+import { createSelectionIndicator } from "./visualAssets.js";
 
 /**
  * Bind a reusable spatial marker to a saved star-system record.
@@ -9,6 +10,8 @@ import { createSpatialMarker } from "./spatialMarker.js";
 export function createSystemVisual(system, floorHeight = 0) {
     const visual = createSpatialMarker();
     visual.group.userData.systemId = system.id;
+    const selectionIndicator = createSelectionIndicator();
+    visual.group.add(selectionIndicator);
     let current = structuredClone(system);
 
     /**
@@ -23,5 +26,8 @@ export function createSystemVisual(system, floorHeight = 0) {
     }
 
     update(system);
-    return { ...visual, update, setFloor: (/** @type {number} */ floor) => update(current, floor) };
+    /** @param {boolean} selected */
+    function setSelected(selected) { selectionIndicator.visible = selected; }
+
+    return { ...visual, update, setSelected, setFloor: (/** @type {number} */ floor) => update(current, floor) };
 }

@@ -9,6 +9,16 @@ so there is no build step or CDN dependency. Run checks with `npm test`.
 - Hold right mouse on either view to anchor a footprint.
 - While holding, scroll to adjust height; Shift gives finer adjustment.
 - Release right mouse to commit a **star system**. Escape cancels.
+- Left-click a footprint to select one system. A small red dot marks each selected footprint.
+- Double-click a footprint in either view to select and focus that system.
+- Shift-left-drag on either view draws a world-aligned box on the current grid plane.
+  It selects any footprints overlapping the rectangle, regardless of system height.
+- The light gray selection box and selected dots persist after release. Shift-drag replaces
+  the selection; Escape, an empty click, clicking outside, or starting placement clears it.
+  Orbiting, panning, zooming, and resetting cameras preserve selection and its box.
+  A newly placed system automatically becomes the sole selected system.
+- Enter focuses the grid and both cameras on the selected system when exactly one is selected.
+  Focusing keeps the selection and removes the old floor's box; Enter does nothing for multiple selections.
 - Left-drag orbits the perspective view; middle-drag pans; wheel zooms outside placement.
 - Space restores the cameras' initial states. The demonstration cube is retained.
 - Firefox may force its context menu when Shift is held during right-click release.
@@ -30,6 +40,8 @@ so there is no build step or CDN dependency. Run checks with `npm test`.
 | `scripts/editingContext.js` | Current space/unit, movable editing origin, floor plane and coordinate conversion |
 | `scripts/cursor.js` | Current floor hit and shared cursor marker; returns null for invalid hits |
 | `scripts/positionPlacement.js` | Temporary position preview, input, confirmation callback and cancellation |
+| `scripts/selectionState.js` | Shared transient selection IDs and subscriptions, independent of world records |
+| `scripts/selectionTool.js` | Footprint picking, persistent ground box, input ownership and Enter-to-focus |
 | `scripts/spatialMarker.js` | Reusable marker + footprint + stem, positioning and per-instance resource cleanup |
 | `scripts/systemVisual.js` | Attach a saved system ID and record to a spatial marker |
 | `scripts/systemLayer.js` | Subscribe to store edits and create/update/remove system visuals |
@@ -55,9 +67,14 @@ The current frame is translated, not rotated; both views share the same context.
 
 For example, focusing around a system at (100, 20, 50), then placing at local
 (3, 2, -2), means a saved position of (103, 22, 48). These systems remain neighbors.
-`map.js` exports `worldStore`, `editingContext`, and `focusOnSystem(systemId)` as integration
+`map.js` exports `worldStore`, `editingContext`, `selectionState`, and `focusOnSystem(systemId)` as integration
 points. The focus hook also moves both cameras and updates their Space-key reset states.
-Selection and a UI for changing the editing origin are future work; no global variables are added.
+Selection now supplies the focus UI through Enter; no global variables are added.
+
+Selection is editor state, not a stored astronomical fact. The system layer subscribes to it
+and toggles visual indicators. Selection-box fill/border geometry and red-dot geometry,
+colors, sizes, and offsets all live in `visualAssets.js`. Shift-drag captures input before
+OrbitControls so it cannot also pan the camera. Ordinary left-drag still orbits.
 
 Opening a system's **contents** is a different operation. `store.addSpace(name, unit, parentSystemId)`
 can describe an internal space (for example in AU); create a context and entity layer for that
@@ -79,6 +96,7 @@ Only the active space's systems are drawn. Returned data, snapshots, and event p
 - Controllers expose `dispose()` to remove listeners/subscriptions. Per-instance stems are disposed;
   shared materials/geometries belong to `visualAssets.js` and last for the page lifetime.
 
-The grid remains a 20-unit visual guide. Like the previous prototype, placement can extend
+The grid is a 20-unit visual guide with a circular fade from radius 6 to radius 10,
+configured in `visualAssets.js`. Like the previous prototype, placement can extend
 beyond its edges on the mathematical floor. Marker size is fixed in scene units; the cursor
 is compensated per view to remain approximately six CSS pixels across.

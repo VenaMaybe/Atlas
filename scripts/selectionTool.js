@@ -1,0 +1,222 @@
+// @ts-check
+import * as THREE from "three";
+import { createSelectionBox } from "./visualAssets.js";
+
+/** @typedef {ReturnType<import('./systemLayer.js').SystemLayer['getFootprints']>[number]} Footprint */
+/** @typedef {{minX: number, maxX: number, minZ: number, maxZ: number}} GroundBounds */
+
+/** Select any footprint overlapping the rectangle, including partially covered rings.
+ * @param {Footprint} footprint @param {GroundBounds} bounds
+ */
+export function footprintOverlapsBounds(footprint, bounds) {
+    const x = Math.max(bounds.minX, Math.min(footprint.x, bounds.maxX));
+    const z = Math.max(bounds.minZ, Math.min(footprint.z, bounds.maxZ));
+    return (x - footprint.x) ** 2 + (z - footprint.z) ** 2 <= footprint.radius ** 2;
+}
+
+/**
+ * Select projected footprints with a click or a Shift-left-drag on the editing floor.
+ * The rectangle is world-aligned geometry, not a screen-space HTML overlay.
+ * @param {object} options
+ * @param {THREE.Scene} options.scene
+ * @param {import('./views.js').View[]} options.views
+ * @param {import('./editingContext.js').EditingContext} options.context
+ * @param {import('./systemLayer.js').SystemLayer} options.targets
+ * @param {import('./selectionState.js').SelectionState} options.selection
+ * @param {(id: string) => void} options.onFocus
+ * @param {() => boolean} [options.isBlocked] True while another tool owns input.
+ */
+export function createSelectionTool({ scene, views, context, targets, selection, onFocus, isBlocked = () => false }) {
+    const events = new AbortController();
+    const box = createSelectionBox();
+    scene.add(box);
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const start = new THREE.Vector3();
+    const end = new THREE.Vector3();
+    /** @type {Map<import('./views.js').View, boolean>} */
+    const previousControlStates = new Map();
+    /** @type {{view: import('./views.js').View, pointerId: number, x: number, y: number, distance: number} | null} */
+    let drag = null;
+    /** @type {{view: import('./views.js').View, pointerId: number, x: number, y: number, distance: number} | null} */
+    let click = null;
+
+    /** @param {import('./views.js').View} view @param {{clientX: number, clientY: number}} event */
+    function groundHit(view, event) {
+        const rect = view.renderer.domElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
+            -(event.clientY - rect.top) / rect.height * 2 + 1);
+        view.camera.updateMatrixWorld();
+        raycaster.setFromCamera(pointer, view.camera);
+        return raycaster.ray.intersectPlane(context.getPlane(), new THREE.Vector3());
+    }
+
+    /** Release input ownership without removing a completed selection rectangle. */
+    function finishDrag() {
+        const previous = drag;
+        drag = null;
+        for (const [view, enabled] of previousControlStates) view.controls.enabled = enabled;
+        previousControlStates.clear();
+        if (previous) {
+            const canvas = previous.view.renderer.domElement;
+            if (canvas.hasPointerCapture(previous.pointerId)) canvas.releasePointerCapture(previous.pointerId);
+        }
+    }
+
+    function clear() {
+        click = null;
+        finishDrag();
+        box.visible = false;
+        selection.clear();
+    }
+
+    /** @param {THREE.Vector3 | null} point */
+    function selectSingle(point) {
+        box.visible = false;
+        if (!point) { selection.clear(); return null; }
+        let nearestDistance = Infinity;
+        /** @type {string | null} */
+        let nearest = null;
+        for (const footprint of targets.getFootprints()) {
+            const distance = (point.x - footprint.x) ** 2 + (point.z - footprint.z) ** 2;
+            if (distance <= footprint.pickRadius ** 2 && distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = footprint.id;
+            }
+        }
+        selection.setIds(nearest ? [nearest] : []);
+        return nearest;
+    }
+
+    /** @param {THREE.Vector3} point */
+    function updateBox(point) {
+        end.copy(point);
+        const bounds = {
+            minX: Math.min(start.x, end.x), maxX: Math.max(start.x, end.x),
+            minZ: Math.min(start.z, end.z), maxZ: Math.max(start.z, end.z)
+        };
+        const width = bounds.maxX - bounds.minX;
+        const depth = bounds.maxZ - bounds.minZ;
+        box.position.set((bounds.minX + bounds.maxX) / 2, context.getOrigin().y,
+            (bounds.minZ + bounds.maxZ) / 2);
+        box.scale.set(Math.max(width, 0.0001), 1, Math.max(depth, 0.0001));
+        box.visible = width > 0.0001 && depth > 0.0001;
+        selection.setIds(targets.getFootprints().filter(footprint =>
+            footprintOverlapsBounds(footprint, bounds)).map(footprint => footprint.id));
+    }
+
+    for (const view of views) {
+        const canvas = view.renderer.domElement;
+        // Capture phase runs before OrbitControls, which otherwise pans on Shift-left-drag.
+        canvas.addEventListener("pointerdown", event => {
+            if (isBlocked()) return;
+            if (drag && event.button === 0) return;
+            // Camera gestures preserve selection. A plain left click is resolved on release.
+            if (event.button === 2) { clear(); return; }
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.shiftKey) {
+                const point = groundHit(view, event);
+                if (!point) return;
+                clear();
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                start.copy(point);
+                end.copy(point);
+                drag = { view, pointerId: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 };
+                for (const current of views) {
+                    previousControlStates.set(current, current.controls.enabled);
+                    current.controls.enabled = false;
+                }
+                try { canvas.setPointerCapture(event.pointerId); }
+                catch (error) { clear(); throw error; }
+            } else {
+                // Observe ordinary clicks; leave actual left-drag orbiting to OrbitControls.
+                click = { view, pointerId: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 };
+            }
+        }, { capture: true, signal: events.signal });
+
+        canvas.addEventListener("pointermove", event => {
+            const current = drag ?? click;
+            if (!current || current.view !== view || current.pointerId !== event.pointerId) return;
+            current.distance = Math.max(current.distance,
+                (event.clientX - current.x) ** 2 + (event.clientY - current.y) ** 2);
+            if (drag) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                const point = groundHit(view, event);
+                if (point) updateBox(point);
+            }
+        }, { capture: true, signal: events.signal });
+
+        canvas.addEventListener("pointerup", event => {
+            if (event.button !== 0) return;
+            if (drag?.view === view && drag.pointerId === event.pointerId) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                const point = groundHit(view, event);
+                const distance = Math.max(drag.distance,
+                    (event.clientX - drag.x) ** 2 + (event.clientY - drag.y) ** 2);
+                if (distance <= 16) selectSingle(point);
+                else if (point) updateBox(point);
+                finishDrag();
+            } else if (click?.view === view && click.pointerId === event.pointerId) {
+                const previous = click;
+                click = null;
+                const distance = Math.max(previous.distance,
+                    (event.clientX - previous.x) ** 2 + (event.clientY - previous.y) ** 2);
+                if (!isBlocked() && distance <= 16) selectSingle(groundHit(view, event));
+            }
+        }, { capture: true, signal: events.signal });
+
+        canvas.addEventListener("dblclick", event => {
+            if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey ||
+                event.altKey || drag || isBlocked()) return;
+            const id = selectSingle(groundHit(view, event));
+            if (id !== null) {
+                event.preventDefault();
+                onFocus(id);
+            }
+        }, { signal: events.signal });
+
+        /** @param {PointerEvent} event */
+        function cancelPointer(event) {
+            if (drag?.view === view && drag.pointerId === event.pointerId) clear();
+            if (click?.view === view && click.pointerId === event.pointerId) click = null;
+        }
+        canvas.addEventListener("pointercancel", cancelPointer, { signal: events.signal });
+        canvas.addEventListener("lostpointercapture", cancelPointer, { signal: events.signal });
+    }
+
+    window.addEventListener("pointerdown", event => {
+        if (!views.some(view => view.renderer.domElement === event.target)) clear();
+    }, { capture: true, signal: events.signal });
+    window.addEventListener("keydown", event => {
+        if (typeof HTMLElement !== "undefined" && event.target instanceof HTMLElement &&
+            event.target.closest("input, textarea, select, [contenteditable]")) return;
+        if (event.key === "Escape") clear();
+        else if (event.key === "Enter" && !event.repeat && !drag && !isBlocked()) {
+            const ids = selection.getIds();
+            if (ids.length === 1) { event.preventDefault(); onFocus(ids[0]); }
+        }
+    }, { signal: events.signal });
+    window.addEventListener("blur", () => {
+        click = null;
+        finishDrag();
+    }, { signal: events.signal });
+    const unsubscribeContext = context.subscribe(() => {
+        click = null;
+        finishDrag();
+        // The old rectangle belongs to the previous floor, but selected IDs remain valid.
+        box.visible = false;
+    });
+
+    function dispose() {
+        events.abort();
+        clear();
+        unsubscribeContext();
+        box.removeFromParent();
+    }
+
+    return { clear, isActive: () => drag !== null, dispose };
+}

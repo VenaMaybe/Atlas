@@ -6,6 +6,8 @@ import { createEditingContext } from "./editingContext.js";
 import { createSystemLayer } from "./systemLayer.js";
 import { createCursorController } from "./cursor.js";
 import { createPositionPlacementTool } from "./positionPlacement.js";
+import { createSelectionState } from "./selectionState.js";
+import { createSelectionTool } from "./selectionTool.js";
 import { createMapGrid, createDemoCube, sceneBackground } from "./visualAssets.js";
 
 // Composition root: connect data, editing context, visuals, and interaction tools here.
@@ -20,7 +22,8 @@ const context = createEditingContext(space);
 const grid = createMapGrid();
 context.frame.add(grid);
 scene.add(context.frame);
-const systems = createSystemLayer(scene, store, context);
+const selectionState = createSelectionState();
+const systems = createSystemLayer(scene, store, context, selectionState);
 
 const perspectiveCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
 perspectiveCamera.position.set(4, 3, 6);
@@ -48,8 +51,14 @@ const placement = createPositionPlacementTool({
     scene, views, cursor, context,
     onConfirm(position) {
         // The system layer reacts to the store event; no mesh creation in the tool.
-        store.addSystem("Unnamed system", position, context.spaceId);
+        const system = store.addSystem("Unnamed system", position, context.spaceId);
+        selectionState.setIds([system.id]);
     }
+});
+const selectionTool = createSelectionTool({
+    scene, views, context, targets: systems, selection: selectionState,
+    onFocus: focusOnSystem,
+    isBlocked: () => placement.isActive()
 });
 
 /**
@@ -72,10 +81,10 @@ export function focusOnSystem(systemId) {
 }
 
 // Module-level integration points for future selection/inspector/persistence UI.
-export { store as worldStore, context as editingContext };
+export { store as worldStore, context as editingContext, selectionState };
 
 window.addEventListener("keydown", event => {
-    if (event.code !== "Space" || event.repeat || placement.isActive()) return;
+    if (event.code !== "Space" || event.repeat || placement.isActive() || selectionTool.isActive()) return;
     if (event.target instanceof HTMLElement &&
         event.target.closest("input, textarea, select, [contenteditable]")) return;
     event.preventDefault();
@@ -104,6 +113,7 @@ views[0].renderer.setAnimationLoop(animate);
 function dispose() {
     events.abort();
     resizeObserver.disconnect();
+    selectionTool.dispose();
     placement.dispose();
     cursor.dispose();
     systems.dispose();

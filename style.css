@@ -25,3 +25,7 @@ body {
 #placer-container canvas {
     cursor: none !important;
 }
+
+p {
+    margin-block: 4px;
+}

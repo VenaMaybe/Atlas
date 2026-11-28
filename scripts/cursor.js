@@ -52,9 +52,11 @@ export function createCursorController(scene, views, context) {
 
     for (const view of views) {
         const canvas = view.renderer.domElement;
+        // Observe movement before tools consume it to block camera controls during a drag.
+        // The cursor controller is created before the interaction tools in map.js.
         canvas.addEventListener("pointermove", event => {
             if (followingPointer) readPosition(view, event);
-        }, { signal: events.signal });
+        }, { capture: true, signal: events.signal });
         canvas.addEventListener("pointerleave", () => {
             if (followingPointer && activeView === view) {
                 activeView = null;
