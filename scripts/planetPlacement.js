@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from "three";
+import { createHeightStem, createFootprint } from "./visualAssets.js";
 
 /** Purpose:
  *      Track placement state and render planet placer
@@ -51,12 +52,8 @@ export function createPlanetPlacementController(scene, views, cursorController, 
     }
 
     // Make the planet placer stuff
-    const stemMaterial = new THREE.LineBasicMaterial({ color: '#ffe36d', transparent: true, opacity: 0.65 });
-    const footprintMaterial = new THREE.MeshBasicMaterial({ color: '#85cebb', side: THREE.DoubleSide });
-    const footprintGeometry = new THREE.RingGeometry(0.12, 0.19, 24);
-    const stem = new THREE.Line(new THREE.BufferGeometry(), stemMaterial);
-    const footprint = new THREE.Mesh(footprintGeometry, footprintMaterial);
-    footprint.rotation.x = -Math.PI / 2;
+    const stem = createHeightStem();
+    const footprint = createFootprint();
     stem.visible = false;
     footprint.visible = false;
     scene.add(stem, footprint);

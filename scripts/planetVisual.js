@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from "three";
+import { createPlanetMarker, createHeightStem, createFootprint } from "./visualAssets.js";
 
 /** Purpose:
  *      A group (3js) to display planet, stem, and footprint.
@@ -13,30 +14,9 @@ export function createPlanetVisual(planet) {
     const group = new THREE.Group();
     group.userData.planetId = planet.id;
 
-    const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.15, 16, 12),
-        new THREE.MeshBasicMaterial({ color: "#ffe36d" })
-    );
-
-    const stem = new THREE.Line(
-        new THREE.BufferGeometry(),
-        new THREE.LineBasicMaterial({
-            color: "#ffe36d",
-            transparent: true,
-            opacity: 0.65
-        })
-    );
-
-    const footprint = new THREE.Mesh(
-        new THREE.RingGeometry(0.12, 0.19, 24),
-        new THREE.MeshBasicMaterial({
-            color: "#85cebb",
-            side: THREE.DoubleSide
-        })
-    );
-
-    footprint.rotation.x = -Math.PI / 2;
-    footprint.position.y = 0.015;
+    const sphere = createPlanetMarker();
+    const stem = createHeightStem();
+    const footprint = createFootprint();
 
     group.add(sphere, stem, footprint);
 

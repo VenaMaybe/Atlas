@@ -6,8 +6,6 @@ import * as THREE from "three";
  *      This is done by scaling the objects in a perframe animation.
 */
 
-
-
 // Functions
 /** how much world space fits into one screen pixel (zoom for orth, depth for per)
  * @param {THREE.PerspectiveCamera | THREE.OrthographicCamera} camera

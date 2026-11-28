@@ -5,6 +5,7 @@ import { createCursorController } from "./cursor.js";
 import { createPlanetPlacementController } from "./planetPlacement.js";
 import { createWorldStore } from "./worldStore.js";
 import { createPlanetVisual } from "./planetVisual.js";
+import { createMapGrid, createDemoCube, sceneBackground } from "./visualAssets.js";
 //import { scaleMeshToPixels } from "./screenSize.js";
 
 // Hikey this is like making a View class, since it eventually contains all this
@@ -140,21 +141,15 @@ window.addEventListener("keydown", event => {
 
 
 // Scene
-    scene.background = new THREE.Color("#181a1b");
+    scene.background = new THREE.Color(sceneBackground);
 
     // Background Grid
-        const grid = new THREE.GridHelper(20, 20, "#eeeeee", "#939393")
-        grid.material.transparent = true;
-        grid.material.opacity = 0.35;
+        const grid = createMapGrid();
         scene.add(grid);
 
     // Cube
-        const geometry = new THREE.BoxGeometry( 1, 1, 1 );
-        const material = new THREE.MeshBasicMaterial( { color: 0x00ff00 } );
-        const cube = new THREE.Mesh( geometry, material );
-        cube.material.transparent = true;
-        cube.material.opacity = 0.35;
-        scene.add( cube );
+        const cube = createDemoCube();
+        scene.add(cube);
 
 // Setup Cursor Control
     const cursorController = createCursorController(scene, views);

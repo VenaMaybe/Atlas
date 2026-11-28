@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from "three";
 import { scaleMeshToPixels } from "./screenSize.js";
+import { createCursorMarker, cursorDiameter, cursorSizePixels } from "./visualAssets.js";
 
 /** Purpose:
  *      Find and draw the pointer at intersection with galactic plane.
@@ -31,12 +32,7 @@ export function createCursorController(scene, views) {
     )
 
     const intersection = new THREE.Vector3();
-    const cursorGeo = new THREE.SphereGeometry(0.15, 16, 12);
-    const cursorMat = new THREE.MeshBasicMaterial({
-        color: 0xffdd66
-    });
-
-    const cursor = new THREE.Mesh(cursorGeo, cursorMat);
+    const cursor = createCursorMarker();
 
     // flag
     let followingPointer = true;
@@ -92,7 +88,7 @@ export function createCursorController(scene, views) {
     /** Scaling
      * @param {import("./map.js").View} view */
     function scaleForView(view) {
-        scaleMeshToPixels(cursor, view, 6, 0.3)
+        scaleMeshToPixels(cursor, view, cursorSizePixels, cursorDiameter)
     }
 
     /** Function that exposes the current x/z location of the cursor
