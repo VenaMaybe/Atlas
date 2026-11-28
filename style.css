@@ -1,0 +1,27 @@
+body {
+    margin: 0;
+}
+
+.mainContentColumn {
+    margin: 0 auto;
+    width: fit-content;
+}
+
+#map-container, #placer-container {
+    width: 700px;
+    height: 450px;
+    max-width: 100%;
+    border: 1px solid #845656;
+}
+
+.scenes {
+    display: flex;
+    justify-content: center;
+    flex-direction: row;
+    gap: 10px;
+}
+
+#map-container canvas,
+#placer-container canvas {
+    cursor: none !important;
+}

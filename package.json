@@ -1,0 +1,19 @@
+{
+  "name": "map2",
+  "version": "1.0.0",
+  "description": "run: python -m http.server 8000\r open: http://localhost:8000/",
+  "main": "cursor.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0"
+  }
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Vena's Starmap</title>
+		<link href="style.css" rel="stylesheet" />
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+					"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+				}
+			}
+		</script>
+	</head>
+
+	<body class="mainContentColumn">
+		<h2>3d Star Map</h2>
+		
+		<div class="scenes">
+			<div id="placer-container"></div>
+			<div id="map-container"></div>
+		</div>
+
+		<script type="module" src="./scripts/map.js"></script>
+	</body>
+
+</html>
