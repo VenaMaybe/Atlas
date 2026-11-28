@@ -1,183 +1,118 @@
 // @ts-check
-import * as THREE from 'three';
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import * as THREE from "three";
+import { createMapView, resizeMapViews, disposeMapViews } from "./views.js";
+import { createWorldStore, GALACTIC_SPACE_ID } from "./worldStore.js";
+import { createEditingContext } from "./editingContext.js";
+import { createSystemLayer } from "./systemLayer.js";
 import { createCursorController } from "./cursor.js";
-import { createPlanetPlacementController } from "./planetPlacement.js";
-import { createWorldStore } from "./worldStore.js";
-import { createPlanetVisual } from "./planetVisual.js";
+import { createPositionPlacementTool } from "./positionPlacement.js";
 import { createMapGrid, createDemoCube, sceneBackground } from "./visualAssets.js";
-//import { scaleMeshToPixels } from "./screenSize.js";
 
-// Hikey this is like making a View class, since it eventually contains all this
-/** My type-hint for View, aka camera and a renderer
- * @typedef {object} View
- * @property {HTMLElement} element
- * @property {THREE.PerspectiveCamera | THREE.OrthographicCamera} camera
- * @property {THREE.WebGLRenderer} renderer
- * @property {OrbitControls} controls
-*/
-
-/**
- * Create a complete map view inside an HTML container.
- * @param {string} selector
- * @param {THREE.PerspectiveCamera | THREE.OrthographicCamera} camera
- * @returns {View}
- */
-function createView(selector, camera) {
-    // Link to HTML
-    const element = document.querySelector(selector);
-    if (!(element instanceof HTMLElement)) {
-        throw new Error('Missing view html container: ${selector}');
-    }
-
-    // Make renderers
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    element.appendChild(renderer.domElement);
-
-    // Make controls
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableRotate = camera instanceof THREE.PerspectiveCamera; // only let persp cams rotate
-    controls.mouseButtons = {
-        LEFT: THREE.MOUSE.ROTATE,
-        MIDDLE: THREE.MOUSE.PAN
-    };
-    controls.update();
-    controls.saveState();
-
-    // Return a 'View'
-    return { element, camera, renderer, controls };
-}
-
-// Storage for planets
-const worldStore = createWorldStore();
-
-/**
- * Save a planet record and display its visual.
- * @param {{x: number, y: number, z: number}} position
- */
-function confirmPlanetPlacement(position) {
-    const planet = worldStore.addPlanet("Unnamed planet", position);
-    const visual = createPlanetVisual(planet);
-
-    scene.add(visual.group);
-}
-
-//====================================
-// Scene
+// Composition root: connect data, editing context, visuals, and interaction tools here.
 const scene = new THREE.Scene();
+scene.background = new THREE.Color(sceneBackground);
+const store = createWorldStore();
+const space = store.getSpace(GALACTIC_SPACE_ID);
+if (!space) throw new Error("Missing galactic coordinate space.");
+const context = createEditingContext(space);
 
-// Cameras
-const aspect = window.innerWidth / window.innerHeight;
-const perspectiveCamera = new THREE.PerspectiveCamera( 75, aspect, 0.1, 1000 );
+// The grid belongs to the editing frame. Saved system positions do not.
+const grid = createMapGrid();
+context.frame.add(grid);
+scene.add(context.frame);
+const systems = createSystemLayer(scene, store, context);
+
+const perspectiveCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
 perspectiveCamera.position.set(4, 3, 6);
-
-const frustumSize = 20;
-const topDownCamera = new THREE.OrthographicCamera(
-  (-frustumSize * aspect) / 2,
-  (frustumSize * aspect) / 2,
-  frustumSize / 2,
-  -frustumSize / 2,
-  0.1,
-  100
-);
+const topDownCamera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
 topDownCamera.position.set(0, 50, 0);
-topDownCamera.up.set(0, 0, -1); // Orient top of screen toward -Z (north)
+topDownCamera.up.set(0, 0, -1);
 topDownCamera.lookAt(0, 0, 0);
 topDownCamera.zoom = 0.9;
-
-// Make our views.
+topDownCamera.updateProjectionMatrix();
 const views = [
-    createView("#placer-container", topDownCamera),
-    createView("#map-container", perspectiveCamera),
+    createMapView("#placer-container", topDownCamera),
+    createMapView("#map-container", perspectiveCamera)
 ];
+const events = new AbortController();
+const resize = () => resizeMapViews(views);
+resize();
+const resizeObserver = new ResizeObserver(resize);
+for (const view of views) resizeObserver.observe(view.element);
 
-function resizeRenderer() {
+// Retain the demonstration cube while the editor is being developed.
+const cube = createDemoCube();
+scene.add(cube);
+const cursor = createCursorController(scene, views, context);
+const placement = createPositionPlacementTool({
+    scene, views, cursor, context,
+    onConfirm(position) {
+        // The system layer reacts to the store event; no mesh creation in the tool.
+        store.addSystem("Unnamed system", position, context.spaceId);
+    }
+});
+
+/**
+ * Integration hook for a future system-selection UI. Keep each camera's offset,
+ * focus around this system, and make Space reset around the new editing origin.
+ * Saved systems remain in the same shared coordinate space.
+ * @param {string} systemId
+ */
+export function focusOnSystem(systemId) {
+    const system = store.getSystem(systemId);
+    if (!system || system.spaceId !== context.spaceId) throw new Error("System is not in the active space.");
+    context.setOrigin(system.position);
     for (const view of views) {
-        const width = view.element.clientWidth;
-        const height = view.element.clientHeight;
-        const aspect = width / height;
-    
-        view.renderer.setSize(width, height, false);
-    
-        if (view.camera instanceof THREE.PerspectiveCamera) {
-            view.camera.aspect = aspect;
-        }
-
-        if (view.camera instanceof THREE.OrthographicCamera) {
-            const viewHeight = frustumSize;
-            const viewWidth = viewHeight * aspect;
-
-            view.camera.left = -viewWidth / 2;
-            view.camera.right = viewWidth / 2;
-            view.camera.top = viewHeight / 2;
-            view.camera.bottom = -viewHeight / 2;
-        }
-
-        view.camera.updateProjectionMatrix();
+        const offset = view.camera.position.clone().sub(view.controls.target);
+        view.controls.target.set(system.position.x, system.position.y, system.position.z);
+        view.camera.position.copy(view.controls.target).add(offset);
+        view.controls.update();
+        view.controls.saveState();
     }
 }
 
-resizeRenderer();
-window.addEventListener("resize", resizeRenderer);
+// Module-level integration points for future selection/inspector/persistence UI.
+export { store as worldStore, context as editingContext };
 
-
-// Controls Keybinds
 window.addEventListener("keydown", event => {
-    if (event.code !== "Space" || event.repeat) return;
-
-    // not in html
-    if (
-        event.target instanceof HTMLElement &&
-        event.target.closest("input, textarea, select, [contenteditable]")
-    ) return;
-
+    if (event.code !== "Space" || event.repeat || placement.isActive()) return;
+    if (event.target instanceof HTMLElement &&
+        event.target.closest("input, textarea, select, [contenteditable]")) return;
     event.preventDefault();
+    for (const view of views) view.controls.reset();
+}, { signal: events.signal });
 
-    for (const view of views) {
-        view.controls.reset();
-    }
-})
-
-
-// Scene
-    scene.background = new THREE.Color(sceneBackground);
-
-    // Background Grid
-        const grid = createMapGrid();
-        scene.add(grid);
-
-    // Cube
-        const cube = createDemoCube();
-        scene.add(cube);
-
-// Setup Cursor Control
-    const cursorController = createCursorController(scene, views);
-
-// Setup Planet Placer
-    const planetPlacerController = createPlanetPlacementController(scene, views, cursorController, confirmPlanetPlacement);
-
-/** This loop runs per frame
- * @param {number} time Animation timestamp in milliseconds. 
+/** Update shared state once; apply screen-size compensation before rendering each camera.
+ * @param {number} time Animation timestamp in milliseconds.
  */
-function animate( time ) {
+function animate(time) {
     cube.rotation.x = time / 2000;
     cube.rotation.y = time / 1000;
-
-    for(const view of views) {
-        view.controls.update();
-    }
-
-    cursorController.update();
-    planetPlacerController.update();
-
-    for(const view of views) {
-        //scaleMeshToPixels(cube, view, 30, 1);
-        cursorController.scaleForView(view);
-
-        view.renderer.render( scene, view.camera);
+    for (const view of views) view.controls.update();
+    cursor.update();
+    placement.update();
+    for (const view of views) {
+        cursor.scaleForView(view);
+        view.renderer.render(scene, view.camera);
     }
 }
+views[0].renderer.setAnimationLoop(animate);
 
-// Just starting the animation loop somewhere
-views[0].renderer.setAnimationLoop( animate );
+/** Clean up listeners and per-instance GPU resources when the page is left.
+ * Shared visualAssets materials/geometries last for the lifetime of this page.
+ */
+function dispose() {
+    events.abort();
+    resizeObserver.disconnect();
+    placement.dispose();
+    cursor.dispose();
+    systems.dispose();
+    grid.geometry.dispose();
+    const materials = Array.isArray(grid.material) ? grid.material : [grid.material];
+    for (const material of materials) material.dispose();
+    disposeMapViews(views);
+}
+window.addEventListener("pagehide", event => {
+    // A cached page is paused by the browser and must still work when navigating back.
+    if (!event.persisted) dispose();
+});

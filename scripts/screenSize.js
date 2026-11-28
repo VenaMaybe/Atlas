@@ -43,7 +43,7 @@ export function worldUnitsPerPixel(camera, canvas, worldPosition) {
 
 /** How big should the obj be in worldspace to occupy desiredPixels
  * @param {THREE.Mesh} mesh
- * @param {import("./map.js").View} view
+ * @param {import("./views.js").View} view
  * @param {number} desiredPixels
  * @param {number} originalWorldSize
  * @returns {void}
@@ -65,8 +65,8 @@ export function scaleMeshToPixels(
 
     if (unitsPerPixel === null) return;
 
-    const desiredWolrdSize = desiredPixels * unitsPerPixel;
-    const scale = desiredWolrdSize / originalWorldSize;
+    const desiredWorldSize = desiredPixels * unitsPerPixel;
+    const scale = desiredWorldSize / originalWorldSize;
 
     mesh.scale.setScalar(scale);
 }

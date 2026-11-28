@@ -3,124 +3,89 @@ import * as THREE from "three";
 import { scaleMeshToPixels } from "./screenSize.js";
 import { createCursorMarker, cursorDiameter, cursorSizePixels } from "./visualAssets.js";
 
-/** Purpose:
- *      Find and draw the pointer at intersection with galactic plane.
-*/
-
-// Cursor Controller Class
-/** Bundle of functions that control the cursor and provide info
- * @typedef {object} CursorController
- * @property {() => void} update
- * @property {(view: import("./map.js").View) => void} scaleForView
- * @property {() => THREE.Vector3} locationClone
- * @property {(enabled: boolean) => void} setFollowingPointer
- * @property {(position: THREE.Vector3) => void} setPosition
-*/
-
-/** Create a shared cursorController from either view.
+/**
+ * Draw a shared pointer on the editing plane; a tool can temporarily supply its position.
  * @param {THREE.Scene} scene
- * @param {import("./map.js").View[]} views
- * @returns {CursorController}
+ * @param {import('./views.js').View[]} views
+ * @param {import('./editingContext.js').EditingContext} context
  */
-export function createCursorController(scene, views) {
+export function createCursorController(scene, views, context) {
     const raycaster = new THREE.Raycaster();
     const mousePointer = new THREE.Vector2();
-
-    const girdAsPlane = new THREE.Plane(
-        new THREE.Vector3(0, 1, 0),
-        0
-    )
-
     const intersection = new THREE.Vector3();
-    const cursor = createCursorMarker();
-
-    // flag
+    const marker = createCursorMarker();
+    const events = new AbortController();
     let followingPointer = true;
-
-    // Cursor in View
-    scene.add(cursor);
-    cursor.visible = false;
-    
-    /** @type {import("./map.js").View | null} */
+    let valid = false;
+    /** @type {import('./views.js').View | null} */
     let activeView = null;
+    scene.add(marker);
+    marker.visible = false;
+
+    /** Return a fresh floor hit, or null when this view cannot see the editing plane. */
+    function update() {
+        if (!followingPointer || activeView === null) return;
+        activeView.camera.updateMatrixWorld();
+        raycaster.setFromCamera(mousePointer, activeView.camera);
+        valid = raycaster.ray.intersectPlane(context.getPlane(), intersection) !== null;
+        marker.visible = valid;
+        if (valid) marker.position.copy(intersection);
+    }
+
+    /**
+     * Read the actual event location instead of relying on the last animation frame.
+     * @param {import('./views.js').View} view
+     * @param {{clientX: number, clientY: number}} event
+     * @returns {THREE.Vector3 | null}
+     */
+    function readPosition(view, event) {
+        const rect = view.renderer.domElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        activeView = view;
+        mousePointer.set(
+            (event.clientX - rect.left) / rect.width * 2 - 1,
+            -(event.clientY - rect.top) / rect.height * 2 + 1
+        );
+        update();
+        return locationClone();
+    }
 
     for (const view of views) {
         const canvas = view.renderer.domElement;
-
-        /** callback to update internal mouse pos
-         * @param {PointerEvent} event */
-        function updateMousePointerPosition(event) {
-            if (!followingPointer) return;
-
-            activeView = view;
-
-            const rect = canvas.getBoundingClientRect();
-
-            mousePointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-            mousePointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-        }
-
-        canvas.addEventListener("pointermove", updateMousePointerPosition);
+        canvas.addEventListener("pointermove", event => {
+            if (followingPointer) readPosition(view, event);
+        }, { signal: events.signal });
+        canvas.addEventListener("pointerleave", () => {
+            if (followingPointer && activeView === view) {
+                activeView = null;
+                marker.visible = valid = false;
+            }
+        }, { signal: events.signal });
     }
 
-    /** updates internal position when called per frame based on current mouse location */
-    function updateCursorPosition() {
-        if (activeView === null) return;
-        if (!followingPointer) return;
-
-        const camera = activeView.camera;
-
-        camera.updateMatrixWorld();
-        raycaster.setFromCamera(mousePointer, camera);
-
-        const hit = raycaster.ray.intersectPlane(
-            girdAsPlane,
-            intersection
-        );
-
-        cursor.visible = hit !== null;
-
-        if (hit !== null) {
-            cursor.position.copy(intersection);
-        };
-    };
-    
-    /** Scaling
-     * @param {import("./map.js").View} view */
+    /** @param {import('./views.js').View} view */
     function scaleForView(view) {
-        scaleMeshToPixels(cursor, view, cursorSizePixels, cursorDiameter)
+        scaleMeshToPixels(marker, view, cursorSizePixels, cursorDiameter);
     }
 
-    /** Function that exposes the current x/z location of the cursor
-     */
-    function getLocation() {
-        return cursor.position.clone();
-    }
+    /** Never report an old/default position as a valid new placement. @returns {THREE.Vector3 | null} */
+    function locationClone() { return valid ? marker.position.clone() : null; }
 
     /** @param {boolean} enabled */
-    function setFollowingPointer(enabled) {
-        followingPointer = enabled;
-    }
+    function setFollowingPointer(enabled) { followingPointer = enabled; }
 
-    /** @param {THREE.Vector3} position */
+    /** @param {import('./worldStore.js').Position} position */
     function setPosition(position) {
-        cursor.position.copy(position);
-        cursor.visible = true;
+        marker.position.set(position.x, position.y, position.z);
+        marker.visible = valid = true;
     }
 
-    return {
-        update: updateCursorPosition,
-        scaleForView,
-        locationClone: getLocation,
-        setFollowingPointer,
-        setPosition
-    };
+    function dispose() {
+        events.abort();
+        marker.removeFromParent();
+    }
 
-    // canvas.addEventListener("pointerdown", event => {
-    //     // Right mouse button
-    //     if (event.button !== 2) return;
-
-    //     updateCursorPosition(cursor, canvas, event);
-    // });
-
+    return { update, readPosition, scaleForView, locationClone, setFollowingPointer, setPosition, dispose };
 }
+
+/** @typedef {ReturnType<typeof createCursorController>} CursorController */

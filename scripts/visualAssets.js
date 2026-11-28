@@ -10,19 +10,19 @@ import * as THREE from "three";
  */
 
 export const sceneBackground = "#181a1b";
-/** Cursor diameter on screen in CSS pixels, independent of planet size and zoom. */
+/** Cursor diameter on screen in CSS pixels, independent of system size and zoom. */
 export const cursorSizePixels = 6;
-/** Planet sphere radius in world units; planets grow on screen when zooming in. */
-export const planetRadius = 0.15;
+/** System marker radius in scene units; markers grow on screen when zooming in. */
+export const systemMarkerRadius = 0.15;
 
 const cursorRadius = 0.15;
 /** Unscaled cursor diameter used to calculate its screen-size compensation. */
 export const cursorDiameter = cursorRadius * 2;
 
 const cursorGeometry = new THREE.SphereGeometry(cursorRadius, 16, 12);
-const planetGeometry = new THREE.SphereGeometry(planetRadius, 16, 12);
+const systemGeometry = new THREE.SphereGeometry(systemMarkerRadius, 16, 12);
 const cursorMaterial = new THREE.MeshBasicMaterial({ color: "#ffdd66" });
-const planetMaterial = new THREE.MeshBasicMaterial({ color: "#ffe36d" });
+const systemMaterial = new THREE.MeshBasicMaterial({ color: "#ffe36d" });
 const stemMaterial = new THREE.LineBasicMaterial({
     color: "#ffe36d",
     transparent: true,
@@ -45,9 +45,9 @@ export function createCursorMarker() {
     return new THREE.Mesh(cursorGeometry, cursorMaterial);
 }
 
-/** Create an independently movable planet using the shared planet geometry. */
-export function createPlanetMarker() {
-    return new THREE.Mesh(planetGeometry, planetMaterial);
+/** Create an independently movable star-system marker using shared resources. */
+export function createSystemMarker() {
+    return new THREE.Mesh(systemGeometry, systemMaterial);
 }
 
 /**

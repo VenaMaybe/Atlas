@@ -1,0 +1,120 @@
+// @ts-check
+import * as THREE from "three";
+import { createSpatialMarker } from "./spatialMarker.js";
+
+/**
+ * Reusable position tool: hold right mouse, scroll to set height, release to confirm.
+ * The callback decides what gets created. This module never writes to the world store.
+ * @param {object} options
+ * @param {THREE.Scene} options.scene
+ * @param {import('./views.js').View[]} options.views
+ * @param {import('./cursor.js').CursorController} options.cursor
+ * @param {import('./editingContext.js').EditingContext} options.context
+ * @param {(position: import('./worldStore.js').Position) => void} options.onConfirm
+ */
+export function createPositionPlacementTool({ scene, views, cursor, context, onConfirm }) {
+    const events = new AbortController();
+    const basePosition = new THREE.Vector3();
+    const position = new THREE.Vector3();
+    // The shared cursor provides the raised dot; preview provides just stem + footprint.
+    const preview = createSpatialMarker({ showMarker: false });
+    preview.group.visible = false;
+    scene.add(preview.group);
+    let height = 0;
+    /** @type {{view: import('./views.js').View, pointerId: number} | null} */
+    let activeDrag = null;
+    /** @type {Map<import('./views.js').View, boolean>} */
+    const previousControlStates = new Map();
+
+    function update() {
+        if (!activeDrag) return;
+        position.copy(basePosition);
+        position.y += height;
+        preview.setPosition(position, basePosition.y);
+        cursor.setPosition(position);
+    }
+
+    /** Shared cleanup for confirmation, Escape, lost capture, context changes, and disposal. */
+    function finish() {
+        const drag = activeDrag;
+        activeDrag = null;
+        preview.group.visible = false;
+        cursor.setFollowingPointer(true);
+        for (const [view, enabled] of previousControlStates) view.controls.enabled = enabled;
+        previousControlStates.clear();
+        if (drag) {
+            const canvas = drag.view.renderer.domElement;
+            if (canvas.hasPointerCapture(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
+        }
+    }
+
+    function cancel() { if (activeDrag) finish(); }
+
+    for (const view of views) {
+        const canvas = view.renderer.domElement;
+        canvas.addEventListener("contextmenu", event => event.preventDefault(), { signal: events.signal });
+
+        canvas.addEventListener("pointerdown", event => {
+            if (event.button !== 2 || activeDrag) return;
+            const hit = cursor.readPosition(view, event);
+            if (!hit) return;
+            basePosition.copy(hit);
+            height = 0;
+            activeDrag = { view, pointerId: event.pointerId };
+            cursor.setFollowingPointer(false);
+            for (const current of views) {
+                previousControlStates.set(current, current.controls.enabled);
+                current.controls.enabled = false;
+            }
+            preview.group.visible = true;
+            update();
+            try { canvas.setPointerCapture(event.pointerId); }
+            catch (error) { finish(); throw error; }
+        }, { signal: events.signal });
+
+        canvas.addEventListener("wheel", event => {
+            if (activeDrag?.view !== view) return;
+            event.preventDefault();
+            // Capture phase keeps OrbitControls from consuming placement wheel events.
+            event.stopImmediatePropagation();
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+            height -= event.deltaY * unit * (event.shiftKey ? 0.001 : 0.01);
+            update();
+        }, { capture: true, passive: false, signal: events.signal });
+
+        canvas.addEventListener("pointerup", event => {
+            if (event.button !== 2 || activeDrag?.view !== view || activeDrag.pointerId !== event.pointerId) return;
+            update();
+            try {
+                onConfirm({ x: position.x, y: position.y, z: position.z });
+            } finally {
+                finish();
+            }
+        }, { signal: events.signal });
+
+        /** @param {PointerEvent} event */
+        function cancelPointer(event) {
+            if (activeDrag?.view === view && activeDrag.pointerId === event.pointerId) cancel();
+        }
+        canvas.addEventListener("pointercancel", cancelPointer, { signal: events.signal });
+        canvas.addEventListener("lostpointercapture", cancelPointer, { signal: events.signal });
+    }
+
+    window.addEventListener("keydown", event => {
+        if (event.key === "Escape" && activeDrag) {
+            event.preventDefault();
+            cancel();
+        }
+    }, { signal: events.signal });
+    window.addEventListener("blur", cancel, { signal: events.signal });
+    const unsubscribeContext = context.subscribe(cancel);
+
+    function dispose() {
+        events.abort();
+        cancel();
+        unsubscribeContext();
+        preview.dispose();
+    }
+
+    return { update, cancel, isActive: () => activeDrag !== null, dispose };
+}
