@@ -189,11 +189,14 @@ export function createSelectionTool({ scene, views, context, targets, selection,
     }
 
     window.addEventListener("pointerdown", event => {
+        // Inspectors and project controls must be usable without deselecting their target.
+        if (typeof Element !== "undefined" && event.target instanceof Element &&
+            event.target.closest("[data-editor-ui]")) return;
         if (!views.some(view => view.renderer.domElement === event.target)) clear();
     }, { capture: true, signal: events.signal });
     window.addEventListener("keydown", event => {
         if (typeof HTMLElement !== "undefined" && event.target instanceof HTMLElement &&
-            event.target.closest("input, textarea, select, [contenteditable]")) return;
+            event.target.closest("input, textarea, select, [contenteditable], [data-editor-ui]")) return;
         if (event.key === "Escape") clear();
         else if (event.key === "Enter" && !event.repeat && !drag && !isBlocked()) {
             const ids = selection.getIds();

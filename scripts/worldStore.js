@@ -1,147 +1,133 @@
 // @ts-check
-
-/** Plain data only: no Three.js objects or DOM dependencies. */
-/** @typedef {{x: number, y: number, z: number}} Position */
-/**
- * A coordinate space defines containment and units, independently of camera focus.
- * @typedef {object} CoordinateSpace
- * @property {string} id
- * @property {string} name
- * @property {string} unit Distance unit, e.g. "ly" or "au".
- * @property {string | null} parentSystemId Null for the galaxy; a system ID for an internal space.
- */
-/**
- * Position belongs to spaceId; Y is height. Neighbors do not own one another.
- * @typedef {object} StarSystem
- * @property {string} id
- * @property {string} name
- * @property {string} spaceId
- * @property {Position} position
- */
+import { emptyProject, validateProject, readPosition, CUSTOM_AXES, GALACTIC_SPACE_ID } from "./projectData.js";
+import { isDistanceUnit } from "./units.js";
+export { GALACTIC_SPACE_ID } from "./projectData.js";
+/** @typedef {import('./projectData.js').Position} Position */
+/** @typedef {import('./projectData.js').CoordinateSpace} CoordinateSpace */
+/** @typedef {import('./projectData.js').StarSystem} StarSystem */
 /**
  * @typedef {object} WorldChange
- * @property {"system-added" | "system-updated" | "system-removed" | "space-added"} type
+ * @property {'system-added' | 'system-updated' | 'system-removed' | 'space-added' | 'project-updated' | 'project-replaced'} type
  * @property {StarSystem} [system]
  * @property {CoordinateSpace} [space]
  */
 
-export const GALACTIC_SPACE_ID = "galaxy";
-
-/** @param {Position} position */
-function copyPosition(position) {
-    if (![position.x, position.y, position.z].every(Number.isFinite)) {
-        throw new Error("Position coordinates must be finite numbers.");
-    }
-    return { x: position.x, y: position.y, z: position.z };
-}
-
-/**
- * In-memory world. Returned records are copies; edit through store methods.
- * subscribe() connects visuals and future persistence to committed edits.
- */
+/** Plain world data. No meshes, DOM, selection or history stored here. */
 export function createWorldStore() {
-    /** @type {Map<string, StarSystem>} */
-    const systems = new Map();
-    /** @type {Map<string, CoordinateSpace>} */
-    const spaces = new Map([[GALACTIC_SPACE_ID, {
-        id: GALACTIC_SPACE_ID, name: "Galactic space", unit: "ly", parentSystemId: null
-    }]]);
+    let project = emptyProject();
     /** @type {Set<(change: WorldChange) => void>} */
     const listeners = new Set();
-
     /** @param {WorldChange} change */
     function notify(change) {
-        for (const listener of listeners) listener(structuredClone(change));
+        for (const listener of listeners) {
+            listener(structuredClone(change));
+        }
+    }
+    /** Atomic replacement: invalid data cannot partially modify the store. @param {unknown} value */
+    function replaceProject(value) {
+        const validated = validateProject(value);
+        project = validated;
+        notify({ type: "project-replaced" });
     }
 
-    /**
-     * Create a coordinate space. Future body records can reference a system's local space.
-     * This does not turn neighboring systems into children of the editing origin.
-     * @param {string} name
-     * @param {string} unit
-     * @param {string | null} [parentSystemId]
-     * @returns {CoordinateSpace}
+    /** Restore history or merge an import without recreating unchanged visuals.
+     * Validate first, then publish changes against the complete new state.
+     * @param {unknown} value
      */
-    function addSpace(name, unit, parentSystemId = null) {
-        if (parentSystemId !== null && !systems.has(parentSystemId)) {
-            throw new Error("The parent system does not exist.");
+    function restoreSnapshot(value) {
+        const next = validateProject(value);
+        const previous = project;
+        project = next;
+
+        const metadataChanged = JSON.stringify([previous.project, previous.spaces, previous.sources]) !==
+            JSON.stringify([next.project, next.spaces, next.sources]);
+        if (metadataChanged) notify({ type: "project-updated" });
+
+        const oldSystems = new Map(previous.systems.map(system => [system.id, system]));
+        const newSystems = new Map(next.systems.map(system => [system.id, system]));
+        for (const system of previous.systems) {
+            if (!newSystems.has(system.id)) notify({ type: "system-removed", system });
         }
-        const space = { id: crypto.randomUUID(), name, unit, parentSystemId };
-        spaces.set(space.id, space);
+        for (const system of next.systems) {
+            const old = oldSystems.get(system.id);
+            if (!old) notify({ type: "system-added", system });
+            else if (JSON.stringify(old) !== JSON.stringify(system)) {
+                notify({ type: "system-updated", system });
+            }
+        }
+    }
+
+    /** @param {{title: string, description: string}} details */
+    function updateProjectDetails(details) {
+        if (!details.title.trim()) throw new Error("Project title must not be empty.");
+        project.project = { title: details.title.trim(), description: details.description };
+        notify({ type: "project-updated" });
+    }
+    /** @param {string} id @returns {CoordinateSpace | null} */
+    function getSpace(id) {
+        return structuredClone(project.spaces.find(space => space.id === id) ?? null);
+    }
+    /** @param {string} id @returns {StarSystem | null} */
+    function getSystem(id) {
+        return structuredClone(project.systems.find(system => system.id === id) ?? null);
+    }
+    /** @param {string} [spaceId] */
+    function getSystems(spaceId) {
+        return structuredClone(project.systems.filter(system => spaceId === undefined || system.spaceId === spaceId));
+    }
+    /** @param {string} name @param {string} unit @param {string | null} [parentSystemId] */
+    function addSpace(name, unit, parentSystemId = null) {
+        if (!isDistanceUnit(unit)) throw new Error("Unsupported distance unit.");
+        if (parentSystemId !== null && !getSystem(parentSystemId)) throw new Error("The parent system does not exist.");
+        /** @type {CoordinateSpace} */
+        const space = { id: crypto.randomUUID(), name, unit, parentSystemId, frame: "custom",
+            origin: "Local origin", axes: CUSTOM_AXES, epoch: null };
+        project.spaces.push(space);
         notify({ type: "space-added", space });
         return structuredClone(space);
     }
-
-    /** @param {string} id @returns {CoordinateSpace | null} */
-    function getSpace(id) {
-        const space = spaces.get(id);
-        return space ? structuredClone(space) : null;
-    }
-
-    /** @param {string} name @param {Position} position @param {string} [spaceId] @returns {StarSystem} */
+    /** @param {string} name @param {Position} position @param {string} [spaceId] */
     function addSystem(name, position, spaceId = GALACTIC_SPACE_ID) {
-        if (!spaces.has(spaceId)) throw new Error("Unknown coordinate space.");
-        const system = { id: crypto.randomUUID(), name, spaceId, position: copyPosition(position) };
-        systems.set(system.id, system);
+        if (!getSpace(spaceId)) throw new Error("Unknown coordinate space.");
+        const system = { id: crypto.randomUUID(), name, spaceId, position: readPosition(position), notes: "", source: null };
+        project.systems.push(system);
         notify({ type: "system-added", system });
         return structuredClone(system);
     }
-
-    /** @param {string} id @returns {StarSystem | null} */
-    function getSystem(id) {
-        const system = systems.get(id);
-        return system ? structuredClone(system) : null;
-    }
-
-    /** @param {string} [spaceId] @returns {StarSystem[]} */
-    function getSystems(spaceId) {
-        return structuredClone([...systems.values()].filter(system =>
-            spaceId === undefined || system.spaceId === spaceId));
-    }
-
-    /**
-     * Edit saved facts; subscribers receive the resulting record.
-     * @param {string} id
-     * @param {{name?: string, position?: Position}} changes
-     * @returns {StarSystem}
-     */
+    /** Source measurements are immutable through the inspector. @param {string} id
+     * @param {{name?: string, notes?: string, position?: Position}} changes */
     function updateSystem(id, changes) {
-        const existing = systems.get(id);
-        if (!existing) throw new Error("Unknown star system.");
-        const system = {
-            ...existing,
-            name: changes.name ?? existing.name,
-            position: changes.position ? copyPosition(changes.position) : existing.position
-        };
-        systems.set(id, system);
+        const index = project.systems.findIndex(s => s.id === id);
+        if (index < 0) throw new Error("Unknown star system.");
+        const previous = project.systems[index];
+        const system = { ...previous, name: changes.name ?? previous.name, notes: changes.notes ?? previous.notes,
+            position: changes.position ? readPosition(changes.position) : previous.position };
+        project.systems[index] = system;
         notify({ type: "system-updated", system });
         return structuredClone(system);
     }
-
-    /** @param {string} id @returns {boolean} */
+    /** @param {string} id */
     function removeSystem(id) {
-        const system = systems.get(id);
+        const system = project.systems.find(s => s.id === id);
         if (!system) return false;
-        if ([...spaces.values()].some(space => space.parentSystemId === id)) {
-            throw new Error("A system with an internal coordinate space cannot be removed yet.");
-        }
-        systems.delete(id);
+        if (project.spaces.some(s => s.parentSystemId === id)) throw new Error("A system with an internal coordinate space cannot be removed yet.");
+        project.systems = project.systems.filter(s => s.id !== id);
         notify({ type: "system-removed", system });
         return true;
     }
-
     /** @param {(change: WorldChange) => void} listener */
     function subscribe(listener) {
         listeners.add(listener);
         return () => { listeners.delete(listener); };
     }
 
-    /** Serializable boundary for a future save-file/backend adapter. No automatic saving yet. */
     function getSnapshot() {
-        return structuredClone({ version: 1, spaces: [...spaces.values()], systems: [...systems.values()] });
+        return structuredClone(project);
     }
 
-    return { addSpace, getSpace, addSystem, getSystem, getSystems, updateSystem, removeSystem, subscribe, getSnapshot };
+    return {
+        addSpace, getSpace, addSystem, getSystem, getSystems, updateSystem, removeSystem,
+        updateProjectDetails, subscribe, getSnapshot, replaceProject, restoreSnapshot
+    };
 }
-
 /** @typedef {ReturnType<typeof createWorldStore>} WorldStore */

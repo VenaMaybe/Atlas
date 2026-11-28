@@ -3,22 +3,28 @@ body {
 }
 
 .mainContentColumn {
+    --view-width: 700px;
+    --view-border: 1px;
+    --view-gap: 10px;
     margin: 0 auto;
-    width: fit-content;
+    width: min(100%, calc(2 * (var(--view-width) + 2 * var(--view-border)) + var(--view-gap)));
+    overflow-wrap: anywhere;
 }
 
 #map-container, #placer-container {
-    width: 700px;
+    width: var(--view-width);
+    flex: 1 1 0;
+    min-width: 0;
     height: 450px;
     max-width: 100%;
-    border: 1px solid #845656;
+    border: var(--view-border) solid #845656;
 }
 
 .scenes {
     display: flex;
     justify-content: center;
     flex-direction: row;
-    gap: 10px;
+    gap: var(--view-gap);
 }
 
 #map-container canvas,
@@ -28,4 +34,73 @@ body {
 
 p {
     margin-block: 4px;
+}
+
+#project-panel {
+    border: var(--view-border) solid cadetblue;
+}
+
+
+/* ....... */
+
+.coordinate-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.editing-panels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--view-gap);
+    margin-block: 16px;
+}
+
+.editing-panels > section {
+    flex: 1 1 320px;
+    min-width: 0;
+    margin: 0;
+}
+
+.editing-panels h3 {
+    margin-top: 0;
+}
+
+.inspector-panel, .workspace-panel {
+    margin-block: 16px;
+}
+
+.panel-fields fieldset {
+    min-inline-size: 0;
+}
+
+.panel-fields label {
+    display: block;
+    margin-block: 6px;
+}
+
+.panel-fields input:not([type="checkbox"]), .panel-fields textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.panel-fields pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.coordinate-description {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 12px;
+}
+
+.coordinate-description dd {
+    margin: 0;
+}
+
+#project-controls {
+    margin-block: 10px;
 }

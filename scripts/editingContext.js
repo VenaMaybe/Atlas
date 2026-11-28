@@ -11,6 +11,7 @@ export function createEditingContext(space) {
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     /** @type {Set<() => void>} */
     const listeners = new Set();
+    let activeSpace = structuredClone(space);
 
     /** @param {import('./worldStore.js').Position} position */
     function setOrigin(position) {
@@ -41,9 +42,12 @@ export function createEditingContext(space) {
         return () => { listeners.delete(listener); };
     }
 
+    /** Refresh coordinate metadata after loading a project. @param {import('./worldStore.js').CoordinateSpace} next */
+    function setSpace(next) { activeSpace = structuredClone(next); }
+
     return {
-        spaceId: space.id, unit: space.unit, frame,
-        getOrigin, setOrigin, toWorld, toLocal, subscribe,
+        get spaceId() { return activeSpace.id; }, get unit() { return activeSpace.unit; }, frame,
+        getOrigin, setOrigin, toWorld, toLocal, subscribe, setSpace,
         // Return a copy so raycasting callers cannot change the shared floor.
         getPlane: () => plane.clone()
     };

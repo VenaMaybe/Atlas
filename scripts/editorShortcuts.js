@@ -1,0 +1,32 @@
+// @ts-check
+/** @param {object} options
+ * @param {import('./editorCommands.js').EditorCommands} options.commands
+ * @param {import('./editorUI.js').PanelActions} options.actions
+ * @param {() => void} options.save
+ */
+export function createEditorShortcuts({ commands, actions, save }) {
+    const events = new AbortController();
+    window.addEventListener("keydown", event => {
+        if (event.repeat || event.altKey) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const typing = target?.closest("input, textarea, select, [contenteditable]");
+        const inPanel = target?.closest("[data-editor-ui]");
+        const key = event.key.toLowerCase();
+        let action;
+
+        if (event.ctrlKey || event.metaKey) {
+            if (key === "s") action = save;
+            else if (!typing && key === "z") action = event.shiftKey ? commands.redo : commands.undo;
+            else if (!typing && key === "y") action = commands.redo;
+        } else if (!typing && !inPanel) {
+            if (event.key === "Delete") action = commands.deleteSelected;
+            else if (event.code === "Space") action = event.shiftKey ? commands.home : commands.resetCameras;
+        }
+
+        if (action) {
+            event.preventDefault();
+            actions.run(action);
+        }
+    }, { signal: events.signal });
+    return { dispose: () => events.abort() };
+}

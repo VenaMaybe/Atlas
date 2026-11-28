@@ -1,0 +1,613 @@
+{
+  "version": 2,
+  "project": {
+    "title": "Solar neighborhood — HYG sample",
+    "description": "Sun plus 12 selected neighboring systems, using representative stellar positions (not barycenters). HYG v4.1, epoch 2000.0. Adapted from https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv. CC BY-SA 4.0. This is an incomplete historical sample, not a current census."
+  },
+  "spaces": [
+    {
+      "id": "galaxy",
+      "name": "Galactic space",
+      "unit": "ly",
+      "parentSystemId": null,
+      "frame": "galactic-sun",
+      "origin": "Sun",
+      "axes": "Right-handed; +X toward Galactic center, +Y north Galactic pole, -Z direction of Galactic rotation",
+      "epoch": 2000
+    }
+  ],
+  "systems": [
+    {
+      "id": "hyg-0",
+      "name": "Solar System",
+      "notes": "Sun; the green cube and this marker share the origin. HYG's plotting offset has been normalized to the exact Sun origin; raw coordinates are retained. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "0",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Solar System",
+          "source_id": "0",
+          "x": "0",
+          "y": "0",
+          "z": "0",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Sun; the green cube and this marker share the origin. HYG's plotting offset has been normalized to the exact Sun origin; raw coordinates are retained. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "0.000005",
+          "hyg_equatorial_y_pc": "0.0",
+          "hyg_equatorial_z_pc": "0.0",
+          "hyg_dist_pc": "0.0",
+          "hyg_hip": "",
+          "hyg_gl": "",
+          "hyg_primary": "0",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-71456",
+      "name": "Alpha Centauri",
+      "notes": "Representative: Alpha Centauri A (Rigil Kentaurus), not a barycenter. Alpha Centauri B and Proxima are not separate system markers in this sample. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 3.0934841142308684,
+        "y": -0.05124274849491374,
+        "z": 3.015204744007512
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "71456",
+        "position": {
+          "x": 0.9484665410766436,
+          "y": -0.9244659770615073,
+          "z": -0.015711098109942978
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Alpha Centauri",
+          "source_id": "71456",
+          "x": "0.9484665410766436",
+          "y": "-0.9244659770615073",
+          "z": "-0.015711098109942978",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Alpha Centauri A (Rigil Kentaurus), not a barycenter. Alpha Centauri B and Proxima are not separate system markers in this sample. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-0.495203",
+          "hyg_equatorial_y_pc": "-0.414084",
+          "hyg_equatorial_z_pc": "-1.156625",
+          "hyg_dist_pc": "1.3248",
+          "hyg_hip": "71683",
+          "hyg_gl": "Gl 559A",
+          "hyg_primary": "71456",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-87665",
+      "name": "Barnard's Star",
+      "notes": "Representative: Barnard's Star. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 4.942898589529267,
+        "y": 1.4445457737847693,
+        "z": -2.970930260556272
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "87665",
+        "position": {
+          "x": 1.5154995968903053,
+          "y": 0.9108913587262221,
+          "z": 0.44289974762943696
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Barnard's Star",
+          "source_id": "87665",
+          "x": "1.5154995968903053",
+          "y": "0.9108913587262221",
+          "z": "0.44289974762943696",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Barnard's Star. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-0.017373",
+          "hyg_equatorial_y_pc": "-1.816613",
+          "hyg_equatorial_z_pc": "0.149123",
+          "hyg_dist_pc": "1.8238",
+          "hyg_hip": "87937",
+          "hyg_gl": "Gl 699",
+          "hyg_primary": "87665",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-118720",
+      "name": "Wolf 359",
+      "notes": "Representative: Wolf 359. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -1.9021089974081933,
+        "y": 6.4750956760150595,
+        "z": 3.909440958235812
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "118720",
+        "position": {
+          "x": -0.5831892697373883,
+          "y": -1.1986400467174185,
+          "z": 1.9852733591610092
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Wolf 359",
+          "source_id": "118720",
+          "x": "-0.5831892697373883",
+          "y": "-1.1986400467174185",
+          "z": "1.9852733591610092",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Wolf 359. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-2.282811",
+          "hyg_equatorial_y_pc": "0.649334",
+          "hyg_equatorial_z_pc": "0.292057",
+          "hyg_dist_pc": "2.3906",
+          "hyg_hip": "",
+          "hyg_gl": "Gl 406",
+          "hyg_primary": "118720",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-53879",
+      "name": "Lalande 21185",
+      "notes": "Representative: Lalande 21185. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -3.4390402148985935,
+        "y": 7.55258021775763,
+        "z": 0.30804005060684714
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "53879",
+        "position": {
+          "x": -1.0544145231724682,
+          "y": -0.09444550885783087,
+          "z": 2.315631621441667
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Lalande 21185",
+          "source_id": "53879",
+          "x": "-1.0544145231724682",
+          "y": "-0.09444550885783087",
+          "z": "2.315631621441667",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Lalande 21185. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-1.998",
+          "hyg_equatorial_y_pc": "0.504305",
+          "hyg_equatorial_z_pc": "1.495504",
+          "hyg_dist_pc": "2.5469",
+          "hyg_hip": "54035",
+          "hyg_gl": "Gl 411",
+          "hyg_primary": "53879",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-32263",
+      "name": "Sirius",
+      "notes": "Representative: Sirius A; Sirius B is not a separate system marker. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -5.77023099168254,
+        "y": -1.3291897016629388,
+        "z": 6.237896680963613
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "32263",
+        "position": {
+          "x": -1.7691608645144465,
+          "y": -1.9125478166737038,
+          "z": -0.4075314151352572
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Sirius",
+          "source_id": "32263",
+          "x": "-1.7691608645144465",
+          "y": "-1.9125478166737038",
+          "z": "-0.4075314151352572",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Sirius A; Sirius B is not a separate system marker. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-0.494323",
+          "hyg_equatorial_y_pc": "2.476731",
+          "hyg_equatorial_z_pc": "-0.758485",
+          "hyg_dist_pc": "2.6371",
+          "hyg_hip": "32349",
+          "hyg_gl": "Gl 244A",
+          "hyg_primary": "32263",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-92115",
+      "name": "Ross 154",
+      "notes": "Representative: Ross 154. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 9.345236630424441,
+        "y": -1.7292778360884098,
+        "z": -1.8685820894407366
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "92115",
+        "position": {
+          "x": 2.865262576143916,
+          "y": 0.5729098730252462,
+          "z": -0.5301989947871674
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Ross 154",
+          "source_id": "92115",
+          "x": "2.865262576143916",
+          "y": "0.5729098730252462",
+          "z": "-0.5301989947871674",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Ross 154. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "0.585883",
+          "hyg_equatorial_y_pc": "-2.652454",
+          "hyg_equatorial_z_pc": "-1.200123",
+          "hyg_dist_pc": "2.9698",
+          "hyg_hip": "92403",
+          "hyg_gl": "Gl 729",
+          "hyg_primary": "92115",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-119585",
+      "name": "Ross 248",
+      "notes": "Representative: Ross 248. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -3.3750285490714558,
+        "y": -3.007796991658907,
+        "z": -9.27892394751859
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "119585",
+        "position": {
+          "x": -1.0347884572113328,
+          "y": 2.844931015139323,
+          "z": -0.922194749866607
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Ross 248",
+          "source_id": "119585",
+          "x": "-1.0347884572113328",
+          "y": "2.844931015139323",
+          "z": "-0.922194749866607",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Ross 248. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "2.262649",
+          "hyg_equatorial_y_pc": "-0.179022",
+          "hyg_equatorial_z_pc": "2.205274",
+          "hyg_dist_pc": "3.1686",
+          "hyg_hip": "",
+          "hyg_gl": "Gl 905",
+          "hyg_primary": "119585",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-16496",
+      "name": "Epsilon Eridani",
+      "notes": "Representative: Ran / Epsilon Eridani. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -6.745777682193574,
+        "y": -7.801876945917822,
+        "z": 1.9145376231291014
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "16496",
+        "position": {
+          "x": -2.0682648395280108,
+          "y": -0.5869999037062577,
+          "z": -2.392066345761759
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Epsilon Eridani",
+          "source_id": "16496",
+          "x": "-2.0682648395280108",
+          "y": "-0.5869999037062577",
+          "z": "-2.392066345761759",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Ran / Epsilon Eridani. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "1.89897",
+          "hyg_equatorial_y_pc": "2.541426",
+          "hyg_equatorial_z_pc": "-0.528523",
+          "hyg_dist_pc": "3.2161",
+          "hyg_hip": "16537",
+          "hyg_gl": "Gl 144",
+          "hyg_primary": "16496",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-113687",
+      "name": "Lacaille 9352",
+      "notes": "Representative: Lacaille 9352. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 4.335985851113332,
+        "y": -9.757822367904996,
+        "z": -0.3870372568801554
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "113687",
+        "position": {
+          "x": 1.3294193053857744,
+          "y": 0.11866616240639183,
+          "z": -2.9917619383114937
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Lacaille 9352",
+          "source_id": "113687",
+          "x": "1.3294193053857744",
+          "y": "0.11866616240639183",
+          "z": "-2.9917619383114937",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Lacaille 9352. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "2.581532",
+          "hyg_equatorial_y_pc": "-0.621353",
+          "hyg_equatorial_z_pc": "-1.918773",
+          "hyg_dist_pc": "3.2759",
+          "hyg_hip": "114046",
+          "hyg_gl": "Gl 887",
+          "hyg_primary": "113687",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-57375",
+      "name": "Ross 128",
+      "notes": "Representative: Ross 128. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 0.014230501736470056,
+        "y": 9.434204952496119,
+        "z": 5.544045636722027
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "57375",
+        "position": {
+          "x": 0.004363091666669417,
+          "y": -1.6998121194296736,
+          "z": 2.8925403876938542
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Ross 128",
+          "source_id": "57375",
+          "x": "0.004363091666669417",
+          "y": "-1.6998121194296736",
+          "z": "2.8925403876938542",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Ross 128. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-3.349892",
+          "hyg_equatorial_y_pc": "0.179372",
+          "hyg_equatorial_z_pc": "0.047111",
+          "hyg_dist_pc": "3.3553",
+          "hyg_hip": "57548",
+          "hyg_gl": "Gl 447",
+          "hyg_primary": "57375",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-37173",
+      "name": "Procyon",
+      "notes": "Representative: Procyon A; Procyon B is not a separate system marker. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -9.29021928215143,
+        "y": 2.5820945950650533,
+        "z": 6.196329273690906
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "37173",
+        "position": {
+          "x": -2.8483941804810256,
+          "y": -1.8998031916678402,
+          "z": 0.7916738017330822
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Procyon",
+          "source_id": "37173",
+          "x": "-2.8483941804810256",
+          "y": "-1.8998031916678402",
+          "z": "0.7916738017330822",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Procyon A; Procyon B is not a separate system marker. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "-1.469312",
+          "hyg_equatorial_y_pc": "3.17617",
+          "hyg_equatorial_z_pc": "0.320024",
+          "hyg_dist_pc": "3.5142",
+          "hyg_hip": "37279",
+          "hyg_gl": "Gl 280A",
+          "hyg_primary": "37173",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    },
+    {
+      "id": "hyg-8087",
+      "name": "Tau Ceti",
+      "notes": "Representative: Tau Ceti. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -3.3685984421066455,
+        "y": -11.411055468850698,
+        "z": -0.40760724120926944
+      },
+      "source": {
+        "catalogId": "hyg-v4.1-nearby",
+        "objectId": "8087",
+        "position": {
+          "x": -1.032816977453732,
+          "y": 0.12497294827184513,
+          "z": -3.4986455113138537
+        },
+        "unit": "pc",
+        "frame": "galactic-sun",
+        "epoch": 2000,
+        "uncertainty": null,
+        "fields": {
+          "name": "Tau Ceti",
+          "source_id": "8087",
+          "x": "-1.032816977453732",
+          "y": "0.12497294827184513",
+          "z": "-3.4986455113138537",
+          "unit": "pc",
+          "frame": "galactic-sun",
+          "epoch": "2000.0",
+          "notes": "Representative: Tau Ceti. Historical HYG v4.1 snapshot at epoch 2000.0; not propagated to today.",
+          "distance_uncertainty": "",
+          "hyg_equatorial_x_pc": "3.154083",
+          "hyg_equatorial_y_pc": "1.539508",
+          "hyg_equatorial_z_pc": "-1.00226",
+          "hyg_dist_pc": "3.6502",
+          "hyg_hip": "8102",
+          "hyg_gl": "Gl 71",
+          "hyg_primary": "8087",
+          "source_url": "https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv",
+          "license": "CC BY-SA 4.0"
+        }
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "hyg-v4.1-nearby",
+      "name": "HYG Solar-neighborhood sample",
+      "release": "4.1"
+    }
+  ]
+}

@@ -1,44 +1,143 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>Vena's Starmap</title>
-		<link href="style.css" rel="stylesheet" />
-		<script type="importmap">
-			{
-				"imports": {
-					"three": "./node_modules/three/build/three.module.js",
-					"three/addons/": "./node_modules/three/examples/jsm/"
-				}
-			}
-		</script>
-	</head>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Vena's Starmap</title>
+        <link href="style.css" rel="stylesheet">
+        <script type="importmap">
+            {
+                "imports": {
+                    "three": "./node_modules/three/build/three.module.js",
+                    "three/addons/": "./node_modules/three/examples/jsm/"
+                }
+            }
+        </script>
+    </head>
 
-	<body class="mainContentColumn">
-		<h2>3d Star Map</h2>
-		
-		<div class="scenes">
-			<div id="placer-container"></div>
-			<div id="map-container"></div>
-		</div>
+    <body class="mainContentColumn">
+        <h2>3d Star Map</h2>
 
-		<p>Left Click: Selects a system</p>
-		<p>Double Click a Footprint: Selects and focuses that system</p>
-		<p>Shift + Left Drag: Selects multiple systems</p>
+        <!-- Build: the everyday editing workflow. -->
+        <div id="build-toolbar" data-editor-ui aria-label="Build tools">
+            <strong>Build</strong>
+            <button id="undo" type="button" disabled>Undo</button>
+            <button id="redo" type="button" disabled>Redo</button>
+            <button id="delete-selection" type="button" disabled>Delete selected</button>
+            <button id="save-project" type="button">Save project (.json)</button>
+            <span id="save-state">No unsaved changes</span>
+        </div>
+        <p id="editor-status" role="status" aria-live="polite" data-editor-ui></p>
 
-		<p>Left Drag: Orbit the 3d view</p>
-		<p>Middle Drag: Pan</p>
-		<p>Mouse Wheel: Zoom</p>
+        <div class="scenes" aria-label="Star-map views">
+            <div id="placer-container" aria-label="Top-down view"></div>
+            <div id="map-container" aria-label="Perspective view"></div>
+        </div>
 
-		<p>Hold Right Click + Scroll: Placees a system</p>
-		<p>Shift + Scroll for fine height adjustment</p>
+        <div class="editing-panels">
+            <section class="keyboard-reference" data-editor-ui aria-label="Mouse and keyboard reference">
+                <h3>Mouse and keyboard reference</h3>
+                <p>Left Click: Selects a system</p>
+                <p>Double Click a Footprint: Selects and focuses that system</p>
+                <p>Shift + Left Drag: Selects multiple systems</p>
 
-		<p>Enter: Focuses one selected system</p>
-		<p>Space: Resets the cameras around current focus</p>
-		<p>Escape: Cancels placement/selection</p>
+                <p>Left Drag: Orbit the 3d view</p>
+                <p>Middle Drag: Pan</p>
+                <p>Mouse Wheel: Zoom</p>
 
-		<script type="module" src="./scripts/map.js"></script>
-	</body>
+                <p>Hold Right Click + Scroll: Places a system</p>
+                <p>Shift + Scroll for fine height adjustment</p>
 
+                <p>Enter: Focuses one selected system</p>
+                <p>Space: Resets the cameras around current focus</p>
+                <p>Shift + Space: Focuses the grid and both cameras on the green cube</p>
+                <p>Delete: Deletes the selected systems</p>
+                <p>Escape: Cancels placement/selection</p>
+                <p>Ctrl/Cmd + Z: Undo. Ctrl/Cmd + Shift + Z (or Ctrl + Y): Redo. Ctrl/Cmd + S: Save JSON.</p>
+            </section>
+
+            <section class="inspector-panel panel-fields" data-editor-ui aria-label="Selected system">
+                <h3>Selected system</h3>
+                <p id="selection-summary">Select a footprint to name and describe a system.</p>
+                <form id="system-form" hidden>
+                    <fieldset>
+                        <legend>System details</legend>
+                        <label>Name <input id="system-name"></label>
+                        <label>Notes <textarea id="system-notes" rows="4" cols="60"></textarea></label>
+                        <p id="system-space"></p>
+                        <div class="coordinate-fields">
+                            <label>X <input id="system-x" type="number" step="any" required></label>
+                            <label>Y (height) <input id="system-y" type="number" step="any" required></label>
+                            <label>Z <input id="system-z" type="number" step="any" required></label>
+                        </div>
+                        <button type="submit">Apply system edits</button>
+                        <details>
+                            <summary>Record and original catalog measurements</summary>
+                            <p id="system-id"></p>
+                            <pre id="source-info"></pre>
+                        </details>
+                    </fieldset>
+                </form>
+            </section>
+        </div>
+
+        <!-- Project: files and the world's coordinate conventions. -->
+        <details id="project-panel" class="workspace-panel panel-fields" data-editor-ui>
+            <summary>Project — files and world settings</summary>
+            <section id="project-controls" aria-label="Project files">
+                <button id="new-project" type="button">New project</button>
+                <label>Open project JSON <input id="open-project" type="file" accept=".json,application/json"></label>
+                <p>Apply form edits to update the world. Save project downloads a JSON file for your next session.</p>
+                <p>Saving downloads a new copy; it does not overwrite the file you opened. There is no autosave.</p>
+            </section>
+            <form id="project-form">
+                <fieldset>
+                    <legend>World details</legend>
+                    <label>Project title <input id="project-title" required></label>
+                    <label>Description <textarea id="project-description" rows="3" cols="60"></textarea></label>
+                    <button type="submit">Apply project details</button>
+                </fieldset>
+            </form>
+            <h4>World coordinate conventions</h4>
+            <p>These describe saved positions. Focusing the editing grid does not change them.</p>
+            <dl id="coordinate-info" class="coordinate-description">
+                <dt>Distance unit</dt><dd id="coordinate-unit"></dd>
+                <dt>Coordinate origin (zero)</dt><dd id="coordinate-origin"></dd>
+                <dt>Reference frame</dt><dd id="coordinate-frame"></dd>
+                <dt>Axis directions</dt><dd id="coordinate-axes"></dd>
+                <dt>Position reference epoch</dt><dd id="coordinate-epoch"></dd>
+            </dl>
+            <p>Example project: <a href="./examples/nearby-systems.json" download>Download the Solar neighborhood JSON</a>,
+                then open it above. <a href="./examples/nearby-systems.md">Sources and grouping notes</a>.</p>
+        </details>
+
+        <!-- Import: an optional source of starting positions for worldbuilding. -->
+        <details id="import-panel" class="workspace-panel panel-fields" data-editor-ui>
+            <summary>Import star data — optional</summary>
+            <p>Add systems from a catalog to the current project. You can also build a world entirely by placing systems yourself.</p>
+            <fieldset>
+                <legend>Catalog source</legend>
+                <label>Catalog name (for example, HYG) <input id="catalog-name"></label>
+                <label>Catalog release / version (for example, 4.1) <input id="catalog-release"></label>
+                <label>Catalog CSV file <input id="catalog-file" type="file" accept=".csv,text/csv"></label>
+            </fieldset>
+            <details>
+                <summary>CSV columns and coordinate requirements</summary>
+                <p>Required columns: name, source_id, x, y, z, unit, frame, epoch. Optional: notes, distance_uncertainty.</p>
+                <p>Distance unit: ly (light-years), pc (parsecs), au (astronomical units), or km (kilometers).</p>
+                <p>Coordinate frame: project means the current world's axes and origin; galactic-sun means Sun-centered coordinates with X toward the Galactic center, Y along Galactic rotation, and Z north.</p>
+                <p>Position reference epoch: Julian year, or blank if unknown. Rows must share an epoch compatible with the project.</p>
+                <p>Use already-derived Cartesian positions. This importer does not convert RA/Dec/parallax or infer star-system membership.</p>
+                <a href="./examples/catalog-template.csv" download>Download a synthetic CSV template</a>
+                <p>Real-data example: <a href="./examples/nearby-systems.csv" download>Solar-neighborhood CSV</a>,
+                    HYG v4.1, epoch 2000.0, Sun + 12 selected neighbors. <a href="./examples/nearby-systems.md">Sources and grouping notes</a>.</p>
+            </details>
+            <button id="preview-catalog" type="button">Preview systems to add</button>
+            <p id="import-preview"></p>
+            <label><input id="catalog-systems" type="checkbox"> Each row represents one system; I have checked the grouping.</label>
+            <button id="commit-catalog" type="button" disabled>Add previewed systems</button>
+        </details>
+
+        <script type="module" src="./scripts/map.js"></script>
+    </body>
 </html>

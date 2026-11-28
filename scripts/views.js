@@ -2,6 +2,9 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
+/** @type {WeakMap<HTMLCanvasElement, AbortController>} */
+const inputEvents = new WeakMap();
+
 /** @typedef {THREE.PerspectiveCamera | THREE.OrthographicCamera} MapCamera */
 /**
  * One fully initialized viewport, shared by tools through type-only imports.
@@ -19,6 +22,13 @@ export function createMapView(selector, camera) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     element.appendChild(renderer.domElement);
+    const events = new AbortController();
+    inputEvents.set(renderer.domElement, events);
+    // Browser autoscroll starts on middle mousedown. Cancel its default action while
+    // leaving pointer events available to OrbitControls for camera panning.
+    renderer.domElement.addEventListener("mousedown", event => {
+        if (event.button === 1) event.preventDefault();
+    }, { signal: events.signal });
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableRotate = camera instanceof THREE.PerspectiveCamera;
     controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN };
@@ -49,6 +59,8 @@ export function resizeMapViews(views, orthographicHeight = 20) {
 /** @param {View[]} views */
 export function disposeMapViews(views) {
     for (const { renderer, controls } of views) {
+        inputEvents.get(renderer.domElement)?.abort();
+        inputEvents.delete(renderer.domElement);
         renderer.setAnimationLoop(null);
         controls.dispose();
         renderer.dispose();

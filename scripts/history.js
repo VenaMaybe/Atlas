@@ -1,0 +1,74 @@
+// @ts-check
+/** Snapshot transactions keep IDs and provenance intact; bounded for this local prototype.
+ * @param {import('./worldStore.js').WorldStore} store
+ * @param {import('./selectionState.js').SelectionState} selection
+ */
+export function createHistory(store, selection) {
+    /**
+     * @typedef {object} Entry
+     * @property {string} label
+     * @property {import('./projectData.js').Project} before
+     * @property {import('./projectData.js').Project} after
+     * @property {string[]} beforeIds
+     * @property {string[]} afterIds
+     */
+    /** @type {Entry[]} */
+    const past = [];
+    /** @type {Entry[]} */
+    const future = [];
+    /** @type {Set<() => void>} */
+    const listeners = new Set();
+
+    function notify() {
+        for (const listener of listeners) listener();
+    }
+    /** @param {string} label @param {() => void} edit */
+    function execute(label, edit) {
+        const before = store.getSnapshot();
+        const beforeIds = selection.getIds();
+        try {
+            edit();
+        } catch (error) {
+            store.restoreSnapshot(before);
+            selection.setIds(beforeIds);
+            throw error;
+        }
+        const after = store.getSnapshot();
+        if (JSON.stringify(before) === JSON.stringify(after)) return;
+        past.push({ label, before, after, beforeIds, afterIds: selection.getIds() });
+        if (past.length > 50) past.shift();
+        future.length = 0;
+        notify();
+    }
+    function undo() {
+        const entry = past.at(-1);
+        if (!entry) return;
+        store.restoreSnapshot(entry.before);
+        selection.setIds(entry.beforeIds);
+        past.pop();
+        future.push(entry);
+        notify();
+    }
+    function redo() {
+        const entry = future.at(-1);
+        if (!entry) return;
+        store.restoreSnapshot(entry.after);
+        selection.setIds(entry.afterIds);
+        future.pop();
+        past.push(entry);
+        notify();
+    }
+    function clear() {
+        past.length = 0;
+        future.length = 0;
+        notify();
+    }
+    /** @param {() => void} listener */
+    function subscribe(listener) {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+    }
+    return { execute, undo, redo, clear, subscribe,
+        getState: () => ({ undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }) };
+}
+/** @typedef {ReturnType<typeof createHistory>} History */

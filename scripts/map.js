@@ -8,6 +8,10 @@ import { createCursorController } from "./cursor.js";
 import { createPositionPlacementTool } from "./positionPlacement.js";
 import { createSelectionState } from "./selectionState.js";
 import { createSelectionTool } from "./selectionTool.js";
+import { createHistory } from "./history.js";
+import { createEditorUI } from "./editorUI.js";
+import { createEditorCommands } from "./editorCommands.js";
+import { createMapNavigation } from "./mapNavigation.js";
 import { createMapGrid, createDemoCube, sceneBackground } from "./visualAssets.js";
 
 // Composition root: connect data, editing context, visuals, and interaction tools here.
@@ -17,12 +21,19 @@ const store = createWorldStore();
 const space = store.getSpace(GALACTIC_SPACE_ID);
 if (!space) throw new Error("Missing galactic coordinate space.");
 const context = createEditingContext(space);
+const unsubscribeSpace = store.subscribe(change => {
+    if (change.type === "project-replaced" || change.type === "project-updated") {
+        const next = store.getSpace(GALACTIC_SPACE_ID);
+        if (next) context.setSpace(next);
+    }
+});
 
 // The grid belongs to the editing frame. Saved system positions do not.
 const grid = createMapGrid();
 context.frame.add(grid);
 scene.add(context.frame);
 const selectionState = createSelectionState();
+const history = createHistory(store, selectionState);
 const systems = createSystemLayer(scene, store, context, selectionState);
 
 const perspectiveCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
@@ -37,7 +48,6 @@ const views = [
     createMapView("#placer-container", topDownCamera),
     createMapView("#map-container", perspectiveCamera)
 ];
-const events = new AbortController();
 const resize = () => resizeMapViews(views);
 resize();
 const resizeObserver = new ResizeObserver(resize);
@@ -47,49 +57,39 @@ for (const view of views) resizeObserver.observe(view.element);
 const cube = createDemoCube();
 scene.add(cube);
 const cursor = createCursorController(scene, views, context);
+const navigation = createMapNavigation(views, context);
+// These callbacks run after both tools have been created. Commands own the shared actions.
+const commands = createEditorCommands({
+    store, selection: selectionState, history, context, navigation,
+    cancelTools() {
+        placement.cancel();
+        selectionTool.clear();
+    },
+    isBusy: () => placement.isActive() || selectionTool.isActive()
+});
 const placement = createPositionPlacementTool({
     scene, views, cursor, context,
-    onConfirm(position) {
-        // The system layer reacts to the store event; no mesh creation in the tool.
-        const system = store.addSystem("Unnamed system", position, context.spaceId);
-        selectionState.setIds([system.id]);
-    }
+    onConfirm: commands.placeSystem
 });
 const selectionTool = createSelectionTool({
     scene, views, context, targets: systems, selection: selectionState,
-    onFocus: focusOnSystem,
+    onFocus: commands.focusSystem,
     isBlocked: () => placement.isActive()
+});
+const editorUI = createEditorUI({
+    store, selection: selectionState, history, commands
 });
 
 /**
- * Integration hook for a future system-selection UI. Keep each camera's offset,
- * focus around this system, and make Space reset around the new editing origin.
- * Saved systems remain in the same shared coordinate space.
+ * Public integration hook: focus around a system without moving its saved position.
  * @param {string} systemId
  */
 export function focusOnSystem(systemId) {
-    const system = store.getSystem(systemId);
-    if (!system || system.spaceId !== context.spaceId) throw new Error("System is not in the active space.");
-    context.setOrigin(system.position);
-    for (const view of views) {
-        const offset = view.camera.position.clone().sub(view.controls.target);
-        view.controls.target.set(system.position.x, system.position.y, system.position.z);
-        view.camera.position.copy(view.controls.target).add(offset);
-        view.controls.update();
-        view.controls.saveState();
-    }
+    commands.focusSystem(systemId);
 }
 
 // Module-level integration points for future selection/inspector/persistence UI.
-export { store as worldStore, context as editingContext, selectionState };
-
-window.addEventListener("keydown", event => {
-    if (event.code !== "Space" || event.repeat || placement.isActive() || selectionTool.isActive()) return;
-    if (event.target instanceof HTMLElement &&
-        event.target.closest("input, textarea, select, [contenteditable]")) return;
-    event.preventDefault();
-    for (const view of views) view.controls.reset();
-}, { signal: events.signal });
+export { store as worldStore, context as editingContext, selectionState, history };
 
 /** Update shared state once; apply screen-size compensation before rendering each camera.
  * @param {number} time Animation timestamp in milliseconds.
@@ -111,8 +111,9 @@ views[0].renderer.setAnimationLoop(animate);
  * Shared visualAssets materials/geometries last for the lifetime of this page.
  */
 function dispose() {
-    events.abort();
     resizeObserver.disconnect();
+    editorUI.dispose();
+    unsubscribeSpace();
     selectionTool.dispose();
     placement.dispose();
     cursor.dispose();

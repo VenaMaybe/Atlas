@@ -29,6 +29,13 @@ export function createSystemLayer(scene, store, context, selection = createSelec
 
     for (const system of store.getSystems(context.spaceId)) show(system);
     const unsubscribeStore = store.subscribe(change => {
+        if (change.type === "project-replaced") {
+            for (const visual of visuals.values()) visual.dispose();
+            visuals.clear();
+            selection.setIds(selection.getIds().filter(id => store.getSystem(id)?.spaceId === context.spaceId));
+            for (const system of store.getSystems(context.spaceId)) show(system);
+            return;
+        }
         if (!change.system) return;
         if (change.type === "system-removed") {
             visuals.get(change.system.id)?.dispose();

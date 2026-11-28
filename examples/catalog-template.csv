@@ -1,0 +1,3 @@
+name,source_id,x,y,z,unit,frame,epoch,notes,distance_uncertainty
+Example A,90071992547409931,1,2,3,pc,galactic-sun,2016.0,"Synthetic position, not an observed star",0.01
+Example B,90071992547409932,-2,1,0.5,pc,galactic-sun,2016.0,Synthetic position,0.02
