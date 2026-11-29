@@ -91,8 +91,8 @@ Group representation is independent of the editing focus:
 - **Primary objects** represents a group by one or several chosen descendant bodies.
   These can be planets even if the group also contains a star.
 - The inspector stores each group's primary IDs and optional expanded/primary override.
-  With no explicit primaries, choose the first recorded star, then the first body. A group
-  with no recorded bodies uses its own marker. Old catalog systems are not assigned invented stars.
+  Collapsed groups with no chosen primaries use their triangle marker, even when they contain bodies.
+  Expanded groups continue to show their members. Old catalog systems are not assigned invented stars.
 
 The body-size slider applies separately before rendering each camera:
 
@@ -112,6 +112,14 @@ Global view settings are session preferences; group primary choices and override
 These are static records, not simulated motion, orbital solutions or automatic scale-dependent labels.
 
 ## Projects, saving and undo
+
+The YAML panel above the views is a separate scratch editor and starts empty. It uses the reference
+site's Ace 1.36.2 settings, Material Icons, and YAMLJS 0.3.0 validation. Ace's YAML worker supplies
+gutter errors; the checkmark opens validation output below using the reference's error format.
+Fullscreen is an in-page overlay, with Escape to return. The history icon restores the last nonempty
+text saved in this browser; ordinary undo/redo uses Ace's keyboard shortcuts. The disk icon downloads
+a local YAML file instead of publishing online. Text and undo are independent of the map and project JSON.
+All dependencies, fonts, and workers are served locally; third-party assets and licenses are in `assets/vendor`.
 
 Entity edits apply automatically as valid values are entered. Project details retain their own Apply button.
 **Save project** downloads a readable JSON file.

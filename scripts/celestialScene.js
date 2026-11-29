@@ -97,13 +97,11 @@ export function getRenderEntries(project, defaultMode) {
         }
         const descendants = getDescendantIds(project, entity.id);
         const bodies = project.celestialObjects.filter(body => descendants.has(body.id));
-        const primary = entity.primaryObjectIds.length ?
-            bodies.filter(body => entity.primaryObjectIds.includes(body.id)) :
-            [bodies.find(body => body.type === "star") ?? bodies[0]].filter(body => body !== undefined);
+        const primary = bodies.filter(body => entity.primaryObjectIds.includes(body.id));
         if (primary.length) {
             for (const body of primary) entries.push({ entity: body, selectionId: entity.id });
         } else {
-            // Legacy/empty groups remain useful map entries without fabricated contents.
+            // Collapsed groups use their own symbol unless primary bodies were explicitly chosen.
             entries.push({ entity, selectionId: entity.id });
         }
     }

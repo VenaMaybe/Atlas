@@ -22,6 +22,7 @@ Third-party files in `node_modules` are not listed here.
 | File | Purpose |
 | --- | --- |
 | [editorUI.js](scripts/editorUI.js) | Connects the panels, toolbar buttons, status messages and shortcuts. |
+| [yamlEditor.js](scripts/yamlEditor.js) | Runs the independent YAML scratch editor, local file tools, validation and text status. |
 | [celestialInspector.js](scripts/celestialInspector.js) | Edits a body's physical data or a celestialGroup's membership/display choices. |
 | [sceneControls.js](scripts/sceneControls.js) | Connects the hierarchy, grouping, local focus, placement types and view modes. |
 | [projectControls.js](scripts/projectControls.js) | Handles project files, project details and unsaved-change tracking. |

@@ -5,6 +5,11 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Vena's Starmap</title>
         <link href="style.css" rel="stylesheet">
+        <link href="yaml-editor.css" rel="stylesheet">
+        <script src="./node_modules/ace-builds/src-noconflict/ace.js"></script>
+        <script src="./node_modules/ace-builds/src-noconflict/mode-yaml.js"></script>
+        <script src="./node_modules/ace-builds/src-noconflict/theme-textmate.js"></script>
+        <script src="./assets/vendor/yamljs.min.js"></script>
         <script type="importmap">
             {
                 "imports": {
@@ -19,32 +24,70 @@
         <h2>3d Star Map</h2>
 
         <!-- Build: the everyday editing workflow. -->
-        <div id="build-toolbar" data-editor-ui aria-label="Build tools">
-            <strong>Build</strong>
-            <button id="undo" type="button" disabled>Undo</button>
-            <button id="redo" type="button" disabled>Redo</button>
-            <button id="delete-selection" type="button" disabled>Delete selected</button>
-            <button id="save-project" type="button">Save project (.json)</button>
-            <span id="save-state">No unsaved changes</span>
-        </div>
-        <p id="editor-status" role="status" aria-live="polite" data-editor-ui></p>
-        <div class="scene-controls panel-fields" data-editor-ui>
-            <label>Place <select id="placement-type">
-                <option value="celestialGroup">celestialGroup (stellar system)</option>
-                <option value="star">Star</option><option value="planet">Planet / rogue planet</option>
-                <option value="moon">Moon</option><option value="brownDwarf">Brown dwarf</option>
-                <option value="smallBody">Small body</option><option value="other">Other object</option>
-            </select></label>
-            <button id="group-selected" type="button" disabled>Group selected</button>
-            <button id="ungroup-selected" type="button" disabled>Ungroup (preserve contents)</button>
-            <button id="enter-group" type="button" disabled>Enter selected celestialGroup</button>
-            <button id="leave-group" type="button" disabled>Leave celestialGroup</button>
-            <p id="editing-focus"></p>
-            <label>Group display <select id="group-mode">
-                <option value="expanded">Show all bodies</option><option value="primary">Show primary bodies</option>
-            </select></label>
-            <label>Body sizes: physical radii ↔ uniform markers <input id="size-compression" type="range" min="0" max="1" step="0.01" value="1"></label>
-            <p>Blend between physical radii and uniform markers. Bodies with unknown radii use uniform markers; positions stay the same.</p>
+        <div class="top-workspace">
+            <section class="top-controls" aria-label="Map controls">
+                <div id="build-toolbar" data-editor-ui aria-label="Build tools">
+                    <strong>Build</strong>
+                    <button id="undo" type="button" disabled>Undo</button>
+                    <button id="redo" type="button" disabled>Redo</button>
+                    <button id="delete-selection" type="button" disabled>Delete selected</button>
+                    <button id="save-project" type="button">Save project (.json)</button>
+                    <span id="save-state">No unsaved changes</span>
+                </div>
+                <p id="editor-status" role="status" aria-live="polite" data-editor-ui></p>
+                <div class="scene-controls panel-fields" data-editor-ui>
+                    <label>Place <select id="placement-type">
+                        <option value="celestialGroup">celestialGroup (stellar system)</option>
+                        <option value="star">Star</option><option value="planet">Planet / rogue planet</option>
+                        <option value="moon">Moon</option><option value="brownDwarf">Brown dwarf</option>
+                        <option value="smallBody">Small body</option><option value="other">Other object</option>
+                    </select></label>
+                    <button id="group-selected" type="button" disabled>Group selected</button>
+                    <button id="ungroup-selected" type="button" disabled>Ungroup (preserve contents)</button>
+                    <button id="enter-group" type="button" disabled>Enter selected celestialGroup</button>
+                    <button id="leave-group" type="button" disabled>Leave celestialGroup</button>
+                    <p id="editing-focus"></p>
+                    <label>Group display <select id="group-mode">
+                        <option value="expanded">Show all bodies</option><option value="primary">Show primary bodies</option>
+                    </select></label>
+                    <label>Body sizes: physical radii ↔ uniform markers <input id="size-compression" type="range" min="0" max="1" step="0.01" value="1"></label>
+                    <p>Blend between physical radii and uniform markers. Bodies with unknown radii use uniform markers; positions stay the same.</p>
+                </div>
+
+            </section>
+            <section id="yaml-panel" class="yaml-panel" data-editor-ui aria-label="Standalone YAML editor">
+                <header class="yaml-toolbar">
+                    <span class="yaml-heading"><i>Input/Edit YAML</i></span>
+                    <div class="yaml-actions" role="toolbar" aria-label="YAML editor tools">
+                        <button type="button" data-yaml-action="history" title="Load previous data from Local Storage" aria-label="Load previous data from Local Storage"><i class="yaml-material-icons" aria-hidden="true">history</i></button>
+                        <button type="button" data-yaml-action="open" title="Open File" aria-label="Open File"><i class="yaml-material-icons" aria-hidden="true">folder_open</i></button>
+                        <button type="button" data-yaml-action="save" title="Download YAML" aria-label="Download YAML"><i class="yaml-material-icons" aria-hidden="true">save</i></button>
+                        <button type="button" data-yaml-action="validate" title="YAML Validator" aria-label="YAML Validator"><i class="yaml-material-icons" aria-hidden="true">check</i></button>
+                        <button type="button" data-yaml-action="clear" title="Clear" aria-label="Clear"><i class="yaml-material-icons" aria-hidden="true">delete_outline</i></button>
+                        <button type="button" data-yaml-action="copy" title="Copy to Clipboard" aria-label="Copy to Clipboard"><i class="yaml-material-icons" aria-hidden="true">content_copy</i></button>
+                        <button type="button" data-yaml-action="fullscreen" title="FullScreen" aria-label="FullScreen"><i class="yaml-material-icons" aria-hidden="true">open_in_full</i></button>
+                    </div>
+                    <button type="button" class="yaml-sample" data-yaml-action="sample" title="Sample YAML Data"><i>Sample</i></button>
+                </header>
+                <div id="yaml-input" aria-label="YAML input"></div>
+                <footer class="yaml-status-bar">
+                    <span id="yaml-position">Ln: 1 Col: 0</span>
+                    <span id="yaml-size">size: 0 B</span>
+                    <span class="yaml-font-tools">
+                        <button type="button" data-yaml-action="smaller" title="Decrease Text Size" aria-label="Decrease Text Size"><i class="yaml-material-icons yaml-small-title" aria-hidden="true">title</i></button>
+                        <button type="button" data-yaml-action="larger" title="Increase Text Size" aria-label="Increase Text Size"><i class="yaml-material-icons" aria-hidden="true">title</i></button>
+                    </span>
+                </footer>
+                <section id="yaml-validation" class="yaml-validation" aria-label="YAML validation output" hidden>
+                    <header class="yaml-toolbar">
+                        <span class="yaml-heading"><i>Validation output</i></span>
+                        <div class="yaml-actions"><button type="button" data-yaml-action="close-validation" title="Close validation output" aria-label="Close validation output"><i class="yaml-material-icons" aria-hidden="true">close</i></button></div>
+                    </header>
+                    <div id="yaml-output" aria-label="YAML validation result"></div>
+                </section>
+                <p id="yaml-feedback" class="yaml-feedback" role="status" aria-live="polite" hidden></p>
+                <input id="yaml-file" type="file" accept=".yaml,.yml,.txt,text/yaml,application/yaml" hidden>
+            </section>
         </div>
 
         <div class="scenes" aria-label="Star-map views">
@@ -100,7 +143,7 @@
                                 <option value="expanded">Always show all its bodies</option>
                                 <option value="primary">Always show only primary bodies</option>
                             </select></label>
-                            <p>Primary bodies represent this group when its contents are collapsed. Choose the stars, planets or other bodies to show below. If none are chosen, a star is used when available, otherwise the first body.</p>
+                            <p>Primary bodies represent this group when its contents are collapsed. Choose the stars, planets or other bodies to show below. With none chosen, the group uses its triangle marker.</p>
                             <div id="entity-primaries"></div>
                         </fieldset>
                         <fieldset id="body-fields" hidden>

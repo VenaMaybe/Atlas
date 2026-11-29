@@ -73,6 +73,27 @@ test("multiple primary bodies can represent a group, including a planet instead 
     assert.ok(getRenderEntries(store.getSnapshot(), "primary").some(entry => entry.entity.id === star.id));
 });
 
+test("collapsed groups use their own symbol until primary bodies are explicitly chosen", () => {
+    const { store, stellar, star, planetary, planet, moon, rogue, neighbor } = fixture();
+    const representedBy = mode => getRenderEntries(store.getSnapshot(), mode)
+        .filter(entry => entry.selectionId === stellar.id).map(entry => entry.entity.id);
+    assert.deepEqual(representedBy("primary"), [stellar.id]);
+    store.updateEntity(stellar.id, { displayMode: "primary" });
+    assert.deepEqual(representedBy("expanded"), [stellar.id]);
+    store.updateEntity(stellar.id, { primaryObjectIds: [planet.id, moon.id] });
+    assert.deepEqual(new Set(representedBy("expanded")), new Set([planet.id, moon.id]));
+    store.updateEntity(stellar.id, { primaryObjectIds: [] });
+    assert.deepEqual(representedBy("expanded"), [stellar.id]);
+    const collapsed = getRenderEntries(store.getSnapshot(), "expanded");
+    assert.ok(collapsed.some(entry => entry.entity.id === rogue.id));
+    assert.ok(collapsed.some(entry => entry.entity.id === neighbor.id));
+    store.updateEntity(stellar.id, { displayMode: "expanded" });
+    const expanded = getRenderEntries(store.getSnapshot(), "primary");
+    // The parent expands, while its nested group still follows the global collapsed mode.
+    for (const id of [star.id, planetary.id]) assert.ok(expanded.some(entry => entry.entity.id === id));
+    assert.ok(!expanded.some(entry => entry.entity.id === stellar.id));
+});
+
 test("focus inside a nested group never filters the other celestial objects", () => {
     const { store, local, moonSpace, planetary, star, planet, moon, rogue, neighbor } = fixture();
     const context = createEditingContext(store.getSpace("galaxy"));

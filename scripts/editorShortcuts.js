@@ -9,6 +9,7 @@ export function createEditorShortcuts({ commands, actions, save }) {
     window.addEventListener("keydown", event => {
         if (event.repeat || event.altKey) return;
         const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest(".yaml-panel")) return;
         const typing = target?.closest("input, textarea, select, [contenteditable]");
         const inPanel = target?.closest("[data-editor-ui]");
         const key = event.key.toLowerCase();

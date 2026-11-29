@@ -1,0 +1,65 @@
+/* Reference layout and Material Icons, with the dark palette from the supplied screenshot. */
+@font-face {
+    font-family: "Material Icons";
+    font-style: normal;
+    font-weight: 400;
+    src: url("./assets/vendor/material-icons.woff2") format("woff2");
+    font-display: block;
+}
+.yaml-panel {
+    position: relative;
+    border: 1px solid #4a4a4a;
+    color: #d5d9d7;
+    background: #191d1e;
+    font: 16px/1.5 BlinkMacSystemFont, -apple-system, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    overflow-wrap: normal;
+}
+.yaml-panel button { border: 0; border-radius: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.yaml-panel button:focus-visible { outline: 1px solid #80bfff; outline-offset: -2px; }
+.yaml-material-icons {
+    font-family: "Material Icons";
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+}
+.yaml-toolbar { width: 100%; height: 35px; margin: 0; box-sizing: border-box; color: #e5e8e7; background: #535957; border-bottom: 1px solid #626366; }
+.yaml-heading { float: left; margin: 0 6px; padding-top: 7px; cursor: default; }
+.yaml-actions { float: right; display: inline-block; height: 35px; font-size: 14px; white-space: nowrap; vertical-align: middle; }
+.yaml-actions button { width: 24px; height: 35px; margin: 0 6px; padding-top: 7px; box-sizing: border-box; color: #f5f5f5; vertical-align: top; }
+.yaml-panel .yaml-sample { float: right; margin: 0 25px 0 6px; padding-top: 7px; color: #f5f5f5; }
+#yaml-input { height: 60vh; width: 100%; }
+.yaml-panel .ace_placeholder { opacity: 0.3; }
+.yaml-panel .ace-tm { background: #191d1e; color: #e7e7e7; }
+.yaml-panel .ace-tm .ace_gutter { background: #202526; color: #d1d7d4; }
+.yaml-panel .ace-tm .ace_gutter-active-line, .yaml-panel .ace-tm .ace_marker-layer .ace_active-line { background: #ffffff05; }
+.yaml-panel .ace-tm .ace_string { color: #8bff85; }
+.yaml-panel .ace-tm .ace_keyword { color: #ff72c1; }
+.yaml-panel .ace-tm .ace_meta.ace_tag, .yaml-panel .ace-tm .ace_entity.ace_name.ace_tag { color: #75c7ff; }
+.yaml-panel .ace-tm .ace_constant.ace_language { color: #ff72c1; }
+.yaml-panel .ace-tm .ace_cursor { color: #f4f4f4; }
+.yaml-panel .ace-tm .ace_marker-layer .ace_selection { background: #36566b; }
+.yaml-status-bar { display: flex; align-items: center; min-height: 26px; box-sizing: border-box; background: #535957; border: 1px solid #67736e; }
+.yaml-status-bar > span { flex: 1; min-width: 0; padding: 0; }
+#yaml-position { padding-left: 4px; }
+#yaml-size { text-align: center; }
+.yaml-font-tools { display: flex; align-items: center; justify-content: flex-end; }
+.yaml-font-tools button { width: 24px; height: 24px; color: #80c5ff; }
+.yaml-small-title { font-size: 15px; }
+.yaml-validation { border-top: 1px solid #4a4a4a; }
+.yaml-validation[hidden] { display: none; }
+#yaml-output { width: 100%; height: 220px; }
+.yaml-panel .yaml-feedback { position: fixed; z-index: 1100; top: 12px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px; background: #3298dc; color: white; }
+.yaml-feedback[data-error="true"] { background: #f14668; }
+.yaml-panel.yaml-fullscreen { position: fixed; inset: 0; z-index: 999; width: 100%; height: 100%; border: 0; }
+.yaml-panel.yaml-fullscreen #yaml-input { height: 93.6vh !important; }
+.yaml-panel.yaml-fullscreen .yaml-status-bar { position: fixed; left: 0; bottom: 0; width: 100%; z-index: 100; }
+.yaml-panel.yaml-fullscreen .yaml-validation { display: none; }

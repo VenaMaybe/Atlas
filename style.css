@@ -27,6 +27,24 @@ body {
     gap: var(--view-gap);
 }
 
+.top-workspace {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--view-gap);
+    margin-bottom: var(--view-gap);
+}
+
+.top-workspace > section {
+    flex: 1 1 320px;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.top-controls {
+    padding: 8px;
+    border: var(--view-border) solid #845656;
+}
+
 #map-container canvas,
 #placer-container canvas {
     cursor: none !important;

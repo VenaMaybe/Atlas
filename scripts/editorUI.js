@@ -1,6 +1,7 @@
 // @ts-check
 import { createCelestialInspector } from "./celestialInspector.js";
 import { createSceneControls } from "./sceneControls.js";
+import { createYAMLEditor } from "./yamlEditor.js";
 import { createProjectControls } from "./projectControls.js";
 // CSV import is parked until its HTML controls are enabled again.
 // import { createCatalogControls } from "../test csv data in/catalogControls.js";
@@ -49,6 +50,7 @@ export function createEditorUI({ store, selection, history, commands, context, r
 
     const inspector = createCelestialInspector({ store, selection, commands, actions });
     const sceneControls = createSceneControls({ store, selection, context, commands, renderSettings, actions });
+    const yamlEditor = createYAMLEditor();
     const project = createProjectControls({ store, commands, actions });
     // const catalog = createCatalogControls({ store, commands, actions });
     const shortcuts = createEditorShortcuts({ commands, actions, save: project.save });
@@ -75,6 +77,7 @@ export function createEditorUI({ store, selection, history, commands, context, r
             shortcuts.dispose();
             inspector.dispose();
             sceneControls.dispose();
+            yamlEditor.dispose();
             project.dispose();
             // catalog.dispose();
             unsubscribeHistory();
