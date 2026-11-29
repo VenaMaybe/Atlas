@@ -61,7 +61,10 @@ not an automatic inference of membership or a guarantee of complete component li
 
 ## Rebuilding and checking
 
-Run `node tools/build-nearby-example.mjs` from `map2` to rebuild the CSV/project from
+CSV importing is currently parked in `test csv data in/` and disconnected from the editor UI.
+The existing project JSON can still be opened normally.
+
+Run `node "test csv data in/build-nearby-example.mjs"` from `map2` to rebuild the CSV/project from
 the checked-in source subset, without network access. `--refresh` fetches the upstream
 HYG catalog, resolves its revision, extracts these rows and regenerates the examples.
 Normal tests run offline with `npm test`.

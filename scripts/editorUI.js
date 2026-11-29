@@ -1,7 +1,9 @@
 // @ts-check
-import { createSystemInspector } from "./systemInspector.js";
+import { createCelestialInspector } from "./celestialInspector.js";
+import { createSceneControls } from "./sceneControls.js";
 import { createProjectControls } from "./projectControls.js";
-import { createCatalogControls } from "./catalogControls.js";
+// CSV import is parked until its HTML controls are enabled again.
+// import { createCatalogControls } from "../test csv data in/catalogControls.js";
 import { createEditorShortcuts } from "./editorShortcuts.js";
 import { getElement, getButton } from "./uiElements.js";
 
@@ -19,8 +21,10 @@ import { getElement, getButton } from "./uiElements.js";
  * @param {import('./selectionState.js').SelectionState} options.selection
  * @param {import('./history.js').History} options.history
  * @param {import('./editorCommands.js').EditorCommands} options.commands
+ * @param {import('./editingContext.js').EditingContext} options.context
+ * @param {import('./renderSettings.js').RenderSettings} options.renderSettings
  */
-export function createEditorUI({ store, selection, history, commands }) {
+export function createEditorUI({ store, selection, history, commands, context, renderSettings }) {
     const events = new AbortController();
     const status = getElement("editor-status");
     const undo = getButton("undo");
@@ -43,9 +47,10 @@ export function createEditorUI({ store, selection, history, commands }) {
         hasDrafts() { return inspector.hasDraft() || project.hasDraft(); }
     };
 
-    const inspector = createSystemInspector({ store, selection, commands, actions });
+    const inspector = createCelestialInspector({ store, selection, commands, actions });
+    const sceneControls = createSceneControls({ store, selection, context, commands, renderSettings, actions });
     const project = createProjectControls({ store, commands, actions });
-    const catalog = createCatalogControls({ store, commands, actions });
+    // const catalog = createCatalogControls({ store, commands, actions });
     const shortcuts = createEditorShortcuts({ commands, actions, save: project.save });
 
     function renderToolbar() {
@@ -69,8 +74,9 @@ export function createEditorUI({ store, selection, history, commands }) {
             events.abort();
             shortcuts.dispose();
             inspector.dispose();
+            sceneControls.dispose();
             project.dispose();
-            catalog.dispose();
+            // catalog.dispose();
             unsubscribeHistory();
             unsubscribeSelection();
         }

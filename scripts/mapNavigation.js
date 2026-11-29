@@ -5,26 +5,39 @@
  */
 export function createMapNavigation(views, context) {
     /** Keep the viewing angle and zoom when moving to another editing origin.
-     * @param {import('./worldStore.js').Position} position
+     * @param {import('./worldStore.js').Position} position @param {number} [scaleRatio]
      */
-    function focusAt(position) {
+    function focusAt(position, scaleRatio = 1) {
         context.setOrigin(position);
         for (const { camera, controls } of views) {
-            const offset = camera.position.clone().sub(controls.target);
+            const offset = camera.position.clone().sub(controls.target).multiplyScalar(scaleRatio);
+            if ("top" in camera) offset.y = 50 * context.gridScale;
             controls.target.set(position.x, position.y, position.z);
             camera.position.copy(controls.target).add(offset);
+            if ("top" in camera) {
+                camera.top *= scaleRatio;
+                camera.bottom *= scaleRatio;
+                camera.left *= scaleRatio;
+                camera.right *= scaleRatio;
+                camera.userData.viewHeight = 20 * context.gridScale;
+                camera.updateProjectionMatrix();
+            }
             controls.update();
             controls.saveState();
         }
     }
 
-    function home() {
-        focusAt({ x: 0, y: 0, z: 0 });
+    /** @param {import('./worldStore.js').CoordinateSpace} space @param {import('./worldStore.js').Position} position @param {number} [gridSpacing] */
+    function enterSpace(space, position, gridSpacing = 1) {
+        const previousScale = context.gridScale;
+        context.setSpace(space);
+        context.setGridSpacing(gridSpacing);
+        focusAt(position, context.gridScale / previousScale);
     }
 
     function reset() {
         for (const view of views) view.controls.reset();
     }
 
-    return { focusAt, home, reset };
+    return { focusAt, enterSpace, reset };
 }

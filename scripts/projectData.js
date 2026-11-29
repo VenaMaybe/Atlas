@@ -7,7 +7,7 @@ import { isDistanceUnit } from "./units.js";
  * @property {string} id
  * @property {string} name
  * @property {import('./units.js').DistanceUnit} unit
- * @property {string | null} parentSystemId
+ * @property {string | null} parentGroupId Group anchoring this space; null means the shared world origin.
  * @property {'custom' | 'galactic-sun'} frame
  * @property {string} origin
  * @property {string} axes
@@ -26,31 +26,54 @@ import { isDistanceUnit } from "./units.js";
  * @property {Record<string, string>} fields
  */
 /**
- * @typedef {object} StarSystem
+ * @typedef {object} EntityBase
  * @property {string} id
  * @property {string} name
  * @property {string} notes
  * @property {string} spaceId
  * @property {Position} position
  * @property {Provenance | null} source
+ * @property {string | null} parentGroupId Organizational membership, independent of position.
  */
+/** @typedef {'stellarSystem' | 'planetarySystem' | 'association' | 'custom'} GroupType */
+/** @typedef {'star' | 'planet' | 'moon' | 'brownDwarf' | 'smallBody' | 'other'} ObjectType */
+/** @typedef {'inherit' | 'expanded' | 'primary'} GroupDisplay */
+/** @typedef {EntityBase & {kind: 'celestialGroup', type: GroupType, primaryObjectIds: string[], displayMode: GroupDisplay}} CelestialGroup */
+/** Physical measurements are nullable when unknown; stored units are explicit in their names.
+ * @typedef {object} PhysicalProperties
+ * @property {number | null} massKg
+ * @property {number | null} luminosityW
+ * @property {number | null} temperatureK
+ * @property {number | null} radiusKm
+ * @property {number | null} ageYears
+ */
+/** @typedef {EntityBase & {kind: 'celestialObject', type: ObjectType, properties: PhysicalProperties}} CelestialObject */
+/** @typedef {CelestialGroup | CelestialObject} CelestialEntity */
 /**
  * @typedef {object} Project
- * @property {2} version
+ * @property {3} version
  * @property {{title: string, description: string}} project
  * @property {CoordinateSpace[]} spaces
- * @property {StarSystem[]} systems
+ * @property {CelestialGroup[]} celestialGroups
+ * @property {CelestialObject[]} celestialObjects
  * @property {CatalogSource[]} sources
  */
 
 export const GALACTIC_SPACE_ID = "galaxy";
 export const CUSTOM_AXES = "Right-handed; X/Z editing floor, +Y height";
 export const GALACTIC_AXES = "Right-handed; +X toward Galactic center, +Y north Galactic pole, -Z direction of Galactic rotation";
+export const GROUP_TYPES = ["stellarSystem", "planetarySystem", "association", "custom"];
+export const OBJECT_TYPES = ["star", "planet", "moon", "brownDwarf", "smallBody", "other"];
+
+/** @returns {PhysicalProperties} */
+export function unknownProperties() {
+    return { massKg: null, luminosityW: null, temperatureK: null, radiusKm: null, ageYears: null };
+}
 
 /** @returns {Project} */
 export function emptyProject() {
-    return { version: 2, project: { title: "Untitled starmap", description: "" }, sources: [], systems: [],
-        spaces: [{ id: GALACTIC_SPACE_ID, name: "Galactic space", unit: "ly", parentSystemId: null,
+    return { version: 3, project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
+        spaces: [{ id: GALACTIC_SPACE_ID, name: "Galactic space", unit: "ly", parentGroupId: null,
             frame: "custom", origin: "Fictional origin (green cube)", axes: CUSTOM_AXES, epoch: null }] };
 }
 /** @param {unknown} value @param {string} label @returns {Record<string, unknown>} */
@@ -96,7 +119,7 @@ function array(value, label) {
 function unique(records, label) {
     if (new Set(records.map(r => r.id)).size !== records.length) throw new Error(`Duplicate ${label} IDs.`);
 }
-/** Validate completely before replacing a live project. Version 1 snapshots are migrated.
+/** Validate completely before replacing a live project. Version 1/2 snapshots are migrated.
  * @param {unknown} value @returns {Project}
  */
 export function validateProject(value) {
@@ -107,7 +130,18 @@ export function validateProject(value) {
                 axes: CUSTOM_AXES, epoch: null, ...object(value, "Space") })),
             systems: array(data.systems, "Systems").map(value => ({ notes: "", source: null, ...object(value, "System") })) };
     }
-    if (data.version !== 2) throw new Error("Unsupported project version. Expected version 2 (or legacy version 1).");
+    if (data.version === 2) {
+        data = { ...data, version: 3, celestialObjects: [],
+            celestialGroups: array(data.systems, "Legacy systems").map(value => ({
+                ...object(value, "Legacy system"), kind: "celestialGroup", type: "stellarSystem",
+                parentGroupId: null, primaryObjectIds: [], displayMode: "inherit"
+            })),
+            spaces: array(data.spaces, "Spaces").map(value => {
+                const space = object(value, "Space");
+                return { ...space, parentGroupId: space.parentSystemId };
+            }) };
+    }
+    if (data.version !== 3) throw new Error("Unsupported project version. Expected version 3 (or legacy version 1/2).");
     const metadata = object(data.project, "Project metadata");
     const sources = array(data.sources, "Sources").map(value => {
         const s = object(value, "Catalog");
@@ -123,12 +157,12 @@ export function validateProject(value) {
             throw new Error("Galactic-sun coordinates require the documented Galactic axes and Sun origin.");
         }
         return { id: id(s.id, "Space ID"), name: string(s.name, "Space name"), unit: unit(s.unit, "Space unit"),
-            parentSystemId: s.parentSystemId === null ? null : id(s.parentSystemId, "Parent system"),
+            parentGroupId: s.parentGroupId === null ? null : id(s.parentGroupId, "Space anchor group"),
             frame: s.frame, origin, axes, epoch: nullableNumber(s.epoch, "Reference epoch") };
     });
-    /** @type {StarSystem[]} */
-    const systems = array(data.systems, "Systems").map(value => {
-        const s = object(value, "System");
+    /** @param {unknown} value @returns {EntityBase} */
+    function readEntity(value) {
+        const s = object(value, "Celestial entity");
         /** @type {Provenance | null} */
         let source = null;
         if (s.source !== null) {
@@ -143,27 +177,72 @@ export function validateProject(value) {
                 epoch: nullableNumber(p.epoch, "Source epoch"), uncertainty, fields };
             if (!sources.some(c => c.id === source?.catalogId)) throw new Error("Unknown source catalog reference.");
         }
-        return { id: id(s.id, "System ID"), name: string(s.name, "System name"), notes: string(s.notes, "Notes"),
-            spaceId: id(s.spaceId, "System space"), position: readPosition(s.position), source };
+        return { id: id(s.id, "Entity ID"), name: string(s.name, "Entity name"), notes: string(s.notes, "Notes"),
+            spaceId: id(s.spaceId, "Coordinate space"), position: readPosition(s.position), source,
+            parentGroupId: s.parentGroupId === null ? null : id(s.parentGroupId, "Membership group") };
+    }
+    /** @type {CelestialGroup[]} */
+    const celestialGroups = array(data.celestialGroups, "Celestial groups").map(value => {
+        const group = object(value, "Celestial group");
+        if (group.kind !== "celestialGroup" || !GROUP_TYPES.includes(String(group.type))) throw new Error("Invalid celestialGroup type.");
+        if (!["inherit", "expanded", "primary"].includes(String(group.displayMode))) throw new Error("Invalid group display mode.");
+        const primaryObjectIds = array(group.primaryObjectIds, "Primary object IDs").map(value => id(value, "Primary object"));
+        if (new Set(primaryObjectIds).size !== primaryObjectIds.length) throw new Error("Duplicate primary object IDs.");
+        return { ...readEntity(group), kind: "celestialGroup", type: /** @type {GroupType} */ (group.type),
+            displayMode: /** @type {GroupDisplay} */ (group.displayMode), primaryObjectIds };
     });
-    unique(spaces, "space"); unique(systems, "system"); unique(sources, "catalog");
-    if (!spaces.some(s => s.id === GALACTIC_SPACE_ID && s.parentSystemId === null)) throw new Error("Missing root galaxy space.");
-    for (const system of systems) {
-        if (!spaces.some(s => s.id === system.spaceId)) throw new Error("Unknown system coordinate space.");
+    /** @type {CelestialObject[]} */
+    const celestialObjects = array(data.celestialObjects, "Celestial objects").map(value => {
+        const body = object(value, "Celestial object");
+        if (body.kind !== "celestialObject" || !OBJECT_TYPES.includes(String(body.type))) throw new Error("Invalid celestial object type.");
+        const raw = object(body.properties, "Physical properties");
+        const properties = unknownProperties();
+        for (const key of /** @type {(keyof PhysicalProperties)[]} */ (Object.keys(properties))) {
+            const value = nullableNumber(raw[key], key);
+            if (value !== null && (value < 0 || (["massKg", "radiusKm"].includes(key) && value === 0))) {
+                throw new Error(`${key} must be positive (or nonnegative for luminosity, temperature and age).`);
+            }
+            properties[key] = value;
+        }
+        return { ...readEntity(body), kind: "celestialObject", type: /** @type {ObjectType} */ (body.type), properties };
+    });
+    const entities = [...celestialGroups, ...celestialObjects];
+    unique(spaces, "space"); unique(entities, "entity"); unique(sources, "catalog");
+    if (!spaces.some(s => s.id === GALACTIC_SPACE_ID && s.parentGroupId === null)) throw new Error("Missing root galaxy space.");
+    const groupById = new Map(celestialGroups.map(group => [group.id, group]));
+    for (const entity of entities) {
+        if (!spaces.some(space => space.id === entity.spaceId)) throw new Error("Unknown entity coordinate space.");
+        const visited = new Set([entity.id]);
+        let parent = entity.parentGroupId;
+        while (parent !== null) {
+            const group = groupById.get(parent);
+            if (!group) throw new Error("Unknown parent celestialGroup.");
+            if (visited.has(parent)) throw new Error("Cyclic celestialGroup membership.");
+            visited.add(parent);
+            parent = group.parentGroupId;
+        }
+    }
+    for (const group of celestialGroups) {
+        for (const primaryId of group.primaryObjectIds) {
+            const body = celestialObjects.find(body => body.id === primaryId);
+            let parent = body?.parentGroupId ?? null;
+            while (parent && parent !== group.id) parent = groupById.get(parent)?.parentGroupId ?? null;
+            if (!body || parent !== group.id) throw new Error("A primary object must be a descendant body of its celestialGroup.");
+        }
     }
     for (const space of spaces) {
         const visited = new Set([space.id]);
         let current = space;
-        while (current.parentSystemId !== null) {
-            const parent = systems.find(s => s.id === current.parentSystemId);
-            if (!parent) throw new Error("Unknown parent system.");
+        while (current.parentGroupId !== null) {
+            const parent = groupById.get(current.parentGroupId);
+            if (!parent) throw new Error("Unknown coordinate-space anchor group.");
             const next = spaces.find(s => s.id === parent.spaceId);
             if (!next || visited.has(next.id)) throw new Error("Cyclic coordinate-space containment.");
             visited.add(next.id); current = next;
         }
     }
-    return { version: 2, project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
-        spaces, systems, sources };
+    return { version: 3, project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
+        spaces, celestialGroups, celestialObjects, sources };
 }
 /** @param {unknown} project */
 export function serializeProject(project) { return JSON.stringify(validateProject(project), null, 2) + "\n"; }

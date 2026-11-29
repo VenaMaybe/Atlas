@@ -28,6 +28,24 @@
             <span id="save-state">No unsaved changes</span>
         </div>
         <p id="editor-status" role="status" aria-live="polite" data-editor-ui></p>
+        <div class="scene-controls panel-fields" data-editor-ui>
+            <label>Place <select id="placement-type">
+                <option value="celestialGroup">celestialGroup (stellar system)</option>
+                <option value="star">Star</option><option value="planet">Planet / rogue planet</option>
+                <option value="moon">Moon</option><option value="brownDwarf">Brown dwarf</option>
+                <option value="smallBody">Small body</option><option value="other">Other object</option>
+            </select></label>
+            <button id="group-selected" type="button" disabled>Group selected</button>
+            <button id="ungroup-selected" type="button" disabled>Ungroup (preserve contents)</button>
+            <button id="enter-group" type="button" disabled>Enter selected celestialGroup</button>
+            <button id="leave-group" type="button" disabled>Leave celestialGroup</button>
+            <p id="editing-focus"></p>
+            <label>Group display <select id="group-mode">
+                <option value="expanded">Show all bodies</option><option value="primary">Show primary bodies</option>
+            </select></label>
+            <label>Body sizes: physical radii ↔ uniform markers <input id="size-compression" type="range" min="0" max="1" step="0.01" value="1"></label>
+            <p>Blend between physical radii and uniform markers. Bodies with unknown radii use uniform markers; positions stay the same.</p>
+        </div>
 
         <div class="scenes" aria-label="Star-map views">
             <div id="placer-container" aria-label="Top-down view"></div>
@@ -37,43 +55,65 @@
         <div class="editing-panels">
             <section class="keyboard-reference" data-editor-ui aria-label="Mouse and keyboard reference">
                 <h3>Mouse and keyboard reference</h3>
-                <p>Left Click: Selects a system</p>
-                <p>Double Click a Footprint: Selects and focuses that system</p>
-                <p>Shift + Left Drag: Selects multiple systems</p>
+                <p>Left Click: Selects an object or celestialGroup</p>
+                <p>Double Click a Footprint: Selects and focuses that entity</p>
+                <p>Shift + Left Drag: Selects multiple celestial entities</p>
 
                 <p>Left Drag: Orbit the 3d view</p>
                 <p>Middle Drag: Pan</p>
                 <p>Mouse Wheel: Zoom</p>
 
-                <p>Hold Right Click + Scroll: Places a system</p>
+                <p>Hold Right Click + Scroll: Places the chosen type</p>
                 <p>Shift + Scroll for fine height adjustment</p>
 
-                <p>Enter: Focuses one selected system</p>
+                <p>Enter: Focuses one selected entity</p>
                 <p>Space: Resets the cameras around current focus</p>
                 <p>Shift + Space: Focuses the grid and both cameras on the green cube</p>
-                <p>Delete: Deletes the selected systems</p>
+                <p>Delete: Deletes selected entities (groups include their contents)</p>
                 <p>Escape: Cancels placement/selection</p>
                 <p>Ctrl/Cmd + Z: Undo. Ctrl/Cmd + Shift + Z (or Ctrl + Y): Redo. Ctrl/Cmd + S: Save JSON.</p>
+                <label>All celestial entities (Ctrl/Cmd-click for several)
+                    <select id="scene-entities" multiple size="10" aria-label="Celestial hierarchy"></select>
+                </label>
             </section>
 
-            <section class="inspector-panel panel-fields" data-editor-ui aria-label="Selected system">
-                <h3>Selected system</h3>
+            <section class="inspector-panel panel-fields" data-editor-ui aria-label="Selected celestial entity">
+                <h3>Selected celestial entity</h3>
                 <p id="selection-summary">Select a footprint to name and describe a system.</p>
-                <form id="system-form" hidden>
+                <form id="entity-form" hidden>
                     <fieldset>
-                        <legend>System details</legend>
-                        <label>Name <input id="system-name"></label>
-                        <label>Notes <textarea id="system-notes" rows="4" cols="60"></textarea></label>
-                        <p id="system-space"></p>
+                        <legend>Celestial entity details</legend>
+                        <label>Name <input id="entity-name"></label>
+                        <label>Notes <textarea id="entity-notes" rows="4" cols="60"></textarea></label>
+                        <label>Type <select id="entity-type"></select></label>
+                        <label>Member of celestialGroup <select id="entity-parent"></select></label>
+                        <p id="entity-space"></p>
                         <div class="coordinate-fields">
-                            <label>X <input id="system-x" type="number" step="any" required></label>
-                            <label>Y (height) <input id="system-y" type="number" step="any" required></label>
-                            <label>Z <input id="system-z" type="number" step="any" required></label>
+                            <label>X <input id="entity-x" type="number" step="any" required></label>
+                            <label>Y (height) <input id="entity-y" type="number" step="any" required></label>
+                            <label>Z <input id="entity-z" type="number" step="any" required></label>
                         </div>
-                        <button type="submit">Apply system edits</button>
+                        <fieldset id="group-fields" hidden>
+                            <legend>How this group is shown</legend>
+                            <label>This group <select id="entity-display-mode">
+                                <option value="inherit">Follow overall group display</option>
+                                <option value="expanded">Always show all its bodies</option>
+                                <option value="primary">Always show only primary bodies</option>
+                            </select></label>
+                            <p>Primary bodies represent this group when its contents are collapsed. Choose the stars, planets or other bodies to show below. If none are chosen, a star is used when available, otherwise the first body.</p>
+                            <div id="entity-primaries"></div>
+                        </fieldset>
+                        <fieldset id="body-fields" hidden>
+                            <legend>Physical properties (blank means unknown)</legend>
+                            <label>Mass (kg) <input id="entity-mass" type="number" step="any" min="0"></label>
+                            <label>Luminosity (W) <input id="entity-luminosity" type="number" step="any" min="0"></label>
+                            <label>Temperature (K; stellar effective / chosen body temperature) <input id="entity-temperature" type="number" step="any" min="0"></label>
+                            <label>Radius (km) <input id="entity-radius" type="number" step="any" min="0"></label>
+                            <label>Age (years) <input id="entity-age" type="number" step="any" min="0"></label>
+                        </fieldset>
                         <details>
                             <summary>Record and original catalog measurements</summary>
-                            <p id="system-id"></p>
+                            <p id="entity-id"></p>
                             <pre id="source-info"></pre>
                         </details>
                     </fieldset>
@@ -87,7 +127,7 @@
             <section id="project-controls" aria-label="Project files">
                 <button id="new-project" type="button">New project</button>
                 <label>Open project JSON <input id="open-project" type="file" accept=".json,application/json"></label>
-                <p>Apply form edits to update the world. Save project downloads a JSON file for your next session.</p>
+                <p>Entity edits apply automatically. Save project downloads a JSON file for your next session.</p>
                 <p>Saving downloads a new copy; it does not overwrite the file you opened. There is no autosave.</p>
             </section>
             <form id="project-form">
@@ -109,10 +149,12 @@
             </dl>
             <p>Example project: <a href="./examples/nearby-systems.json" download>Download the Solar neighborhood JSON</a>,
                 then open it above. <a href="./examples/nearby-systems.md">Sources and grouping notes</a>.</p>
+            <p>Grouping example: <a href="./examples/celestial-groups.json" download>Download nested celestialGroups JSON</a>.
+                Fictional star, planet, moon and rogue planet, with AU/km spaces and illustrative physical properties.</p>
         </details>
 
         <!-- Import: an optional source of starting positions for worldbuilding. -->
-        <details id="import-panel" class="workspace-panel panel-fields" data-editor-ui>
+        <!-- <details id="import-panel" class="workspace-panel panel-fields" data-editor-ui>
             <summary>Import star data — optional</summary>
             <p>Add systems from a catalog to the current project. You can also build a world entirely by placing systems yourself.</p>
             <fieldset>
@@ -136,7 +178,7 @@
             <p id="import-preview"></p>
             <label><input id="catalog-systems" type="checkbox"> Each row represents one system; I have checked the grouping.</label>
             <button id="commit-catalog" type="button" disabled>Add previewed systems</button>
-        </details>
+        </details> -->
 
         <script type="module" src="./scripts/map.js"></script>
     </body>

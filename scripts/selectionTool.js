@@ -1,8 +1,9 @@
 // @ts-check
 import * as THREE from "three";
 import { createSelectionBox } from "./visualAssets.js";
+import { createFloorPointer } from "./floorPointer.js";
 
-/** @typedef {ReturnType<import('./systemLayer.js').SystemLayer['getFootprints']>[number]} Footprint */
+/** @typedef {ReturnType<import('./celestialLayer.js').CelestialLayer['getFootprints']>[number]} Footprint */
 /** @typedef {{minX: number, maxX: number, minZ: number, maxZ: number}} GroundBounds */
 
 /** Select any footprint overlapping the rectangle, including partially covered rings.
@@ -21,7 +22,7 @@ export function footprintOverlapsBounds(footprint, bounds) {
  * @param {THREE.Scene} options.scene
  * @param {import('./views.js').View[]} options.views
  * @param {import('./editingContext.js').EditingContext} options.context
- * @param {import('./systemLayer.js').SystemLayer} options.targets
+ * @param {import('./celestialLayer.js').CelestialLayer} options.targets
  * @param {import('./selectionState.js').SelectionState} options.selection
  * @param {(id: string) => void} options.onFocus
  * @param {() => boolean} [options.isBlocked] True while another tool owns input.
@@ -30,7 +31,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
     const events = new AbortController();
     const box = createSelectionBox();
     scene.add(box);
-    const raycaster = new THREE.Raycaster();
+    const floorPointer = createFloorPointer();
     const pointer = new THREE.Vector2();
     const start = new THREE.Vector3();
     const end = new THREE.Vector3();
@@ -47,9 +48,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         if (rect.width === 0 || rect.height === 0) return null;
         pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
             -(event.clientY - rect.top) / rect.height * 2 + 1);
-        view.camera.updateMatrixWorld();
-        raycaster.setFromCamera(pointer, view.camera);
-        return raycaster.ray.intersectPlane(context.getPlane(), new THREE.Vector3());
+        return floorPointer.intersect(view.camera, pointer, context.getOrigin(), new THREE.Vector3());
     }
 
     /** Release input ownership without removing a completed selection rectangle. */
@@ -71,14 +70,14 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         selection.clear();
     }
 
-    /** @param {THREE.Vector3 | null} point */
-    function selectSingle(point) {
+    /** @param {THREE.Vector3 | null} point @param {import('./views.js').View} view */
+    function selectSingle(point, view) {
         box.visible = false;
         if (!point) { selection.clear(); return null; }
         let nearestDistance = Infinity;
         /** @type {string | null} */
         let nearest = null;
-        for (const footprint of targets.getFootprints()) {
+        for (const footprint of targets.getFootprints(view)) {
             const distance = (point.x - footprint.x) ** 2 + (point.z - footprint.z) ** 2;
             if (distance <= footprint.pickRadius ** 2 && distance < nearestDistance) {
                 nearestDistance = distance;
@@ -89,8 +88,8 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         return nearest;
     }
 
-    /** @param {THREE.Vector3} point */
-    function updateBox(point) {
+    /** @param {THREE.Vector3} point @param {import('./views.js').View} view */
+    function updateBox(point, view) {
         end.copy(point);
         const bounds = {
             minX: Math.min(start.x, end.x), maxX: Math.max(start.x, end.x),
@@ -101,8 +100,9 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         box.position.set((bounds.minX + bounds.maxX) / 2, context.getOrigin().y,
             (bounds.minZ + bounds.maxZ) / 2);
         box.scale.set(Math.max(width, 0.0001), 1, Math.max(depth, 0.0001));
-        box.visible = width > 0.0001 && depth > 0.0001;
-        selection.setIds(targets.getFootprints().filter(footprint =>
+        box.visible = width > 0 && depth > 0;
+        box.scale.set(Math.max(width, Number.MIN_VALUE), context.gridScale, Math.max(depth, Number.MIN_VALUE));
+        selection.setIds(targets.getFootprints(view).filter(footprint =>
             footprintOverlapsBounds(footprint, bounds)).map(footprint => footprint.id));
     }
 
@@ -145,7 +145,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 const point = groundHit(view, event);
-                if (point) updateBox(point);
+                if (point) updateBox(point, view);
             }
         }, { capture: true, signal: events.signal });
 
@@ -157,22 +157,22 @@ export function createSelectionTool({ scene, views, context, targets, selection,
                 const point = groundHit(view, event);
                 const distance = Math.max(drag.distance,
                     (event.clientX - drag.x) ** 2 + (event.clientY - drag.y) ** 2);
-                if (distance <= 16) selectSingle(point);
-                else if (point) updateBox(point);
+                if (distance <= 16) selectSingle(point, view);
+                else if (point) updateBox(point, view);
                 finishDrag();
             } else if (click?.view === view && click.pointerId === event.pointerId) {
                 const previous = click;
                 click = null;
                 const distance = Math.max(previous.distance,
                     (event.clientX - previous.x) ** 2 + (event.clientY - previous.y) ** 2);
-                if (!isBlocked() && distance <= 16) selectSingle(groundHit(view, event));
+                if (!isBlocked() && distance <= 16) selectSingle(groundHit(view, event), view);
             }
         }, { capture: true, signal: events.signal });
 
         canvas.addEventListener("dblclick", event => {
             if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey ||
                 event.altKey || drag || isBlocked()) return;
-            const id = selectSingle(groundHit(view, event));
+            const id = selectSingle(groundHit(view, event), view);
             if (id !== null) {
                 event.preventDefault();
                 onFocus(id);

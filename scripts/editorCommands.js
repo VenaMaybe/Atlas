@@ -1,6 +1,9 @@
 // @ts-check
-/** Shared editing actions for tools, buttons and keyboard shortcuts.
- * Each world edit is one history transaction. This module has no DOM or mesh code.
+import { createCoordinateResolver, getDescendantIds } from "./celestialScene.js";
+import { convertDistance } from "./units.js";
+import { GALACTIC_SPACE_ID } from "./projectData.js";
+
+/** Shared world edits for tools, buttons and keyboard shortcuts. No DOM or mesh code.
  * @param {object} options
  * @param {import('./worldStore.js').WorldStore} options.store
  * @param {import('./selectionState.js').SelectionState} options.selection
@@ -11,45 +14,69 @@
  * @param {() => boolean} options.isBusy
  */
 export function createEditorCommands({ store, selection, history, context, navigation, cancelTools, isBusy }) {
+    /** @type {'celestialGroup' | import('./projectData.js').ObjectType} */
+    let placementType = "celestialGroup";
+
     function requireIdle() {
         if (isBusy()) throw new Error("Finish or cancel the current drag first.");
     }
+    /** @param {'celestialGroup' | import('./projectData.js').ObjectType} type */
+    function setPlacementType(type) { placementType = type; }
 
-    /** Called by placement confirmation while that tool still owns the pointer.
-     * @param {import('./worldStore.js').Position} position
+    /** A scene hit is in root units; save it in the active coordinate space's units.
+     * @param {import('./worldStore.js').Position} worldPosition
      */
-    function placeSystem(position) {
-        history.execute("place system", () => {
-            const system = store.addSystem("Unnamed system", position, context.spaceId);
-            selection.setIds([system.id]);
+    function placeEntity(worldPosition) {
+        history.execute("place celestial entity", () => {
+            const resolver = createCoordinateResolver(store.getSnapshot());
+            const position = resolver.fromWorld(worldPosition, context.spaceId);
+            const entity = placementType === "celestialGroup" ?
+                store.addCelestialGroup("Unnamed celestialGroup", position, context.spaceId, context.focusGroupId) :
+                store.addCelestialObject(`Unnamed ${placementType}`, placementType, position, context.spaceId, context.focusGroupId);
+            selection.setIds([entity.id]);
         });
     }
 
-    /** @param {string} id @param {{name: string, notes: string, position: import('./worldStore.js').Position}} changes */
-    function editSystem(id, changes) {
+    /** @param {string} id @param {import('./worldStore.js').EntityChanges} changes @param {string} [mergeKey] */
+    function editEntity(id, changes, mergeKey) {
         requireIdle();
-        history.execute("edit system", () => { store.updateSystem(id, changes); });
+        history.execute("edit celestial entity", () => { store.updateEntity(id, changes); }, mergeKey);
     }
-
     /** @param {{title: string, description: string}} details */
     function editProject(details) {
         requireIdle();
         history.execute("edit project details", () => store.updateProjectDetails(details));
     }
 
+    function groupSelected() {
+        requireIdle();
+        history.execute("group celestial entities", () => {
+            const group = store.groupEntities(selection.getIds());
+            selection.setIds([group.id]);
+        });
+    }
+    function ungroupSelected() {
+        requireIdle();
+        const ids = selection.getIds();
+        if (!ids.length || ids.some(id => store.getEntity(id)?.kind !== "celestialGroup")) throw new Error("Select celestialGroups to ungroup.");
+        history.execute("ungroup celestialGroups", () => {
+            selection.setIds(store.ungroupCelestialGroups(ids));
+        });
+    }
     function deleteSelected() {
         requireIdle();
         const ids = selection.getIds();
         if (!ids.length) return 0;
-        history.execute("delete systems", () => {
-            for (const id of ids) store.removeSystem(id);
+        let count = 0;
+        history.execute("delete celestial entities", () => {
+            count = store.removeEntities(ids);
             selection.clear();
         });
         cancelTools();
-        return ids.length;
+        return count;
     }
 
-    /** @param {ReturnType<import('./catalogImport.js').prepareCatalogImport>} preview */
+    /** @param {{project: import('./projectData.js').Project, ids: string[]}} preview */
     function importCatalog(preview) {
         requireIdle();
         history.execute("import catalog", () => {
@@ -57,53 +84,77 @@ export function createEditorCommands({ store, selection, history, context, navig
             selection.setIds(preview.ids);
         });
     }
-
-    /** Opening is a new editing session, not an undoable world edit.
-     * @param {import('./projectData.js').Project} project
-     */
+    /** @param {import('./projectData.js').Project} project */
     function openProject(project) {
         requireIdle();
         cancelTools();
         store.replaceProject(project);
-        navigation.home();
+        home();
         history.clear();
     }
-
     function undo() {
         requireIdle();
         if (!history.getState().undo) return;
         cancelTools();
         history.undo();
     }
-
     function redo() {
         requireIdle();
         if (!history.getState().redo) return;
         cancelTools();
         history.redo();
     }
-
     /** @param {string} id */
-    function focusSystem(id) {
+    function focusEntity(id) {
         requireIdle();
-        const system = store.getSystem(id);
-        if (!system || system.spaceId !== context.spaceId) throw new Error("System is not in the active space.");
-        navigation.focusAt(system.position);
+        navigation.focusAt(createCoordinateResolver(store.getSnapshot()).positionOf(id));
     }
 
+    /** Entering changes editing units/scale, while all other scene objects remain present.
+     * @param {string} id
+     */
+    function enterCelestialGroup(id) {
+        requireIdle();
+        const group = store.getEntity(id);
+        if (!group || group.kind !== "celestialGroup") throw new Error("Select one celestialGroup to enter.");
+        let space = store.getSnapshot().spaces.find(space => space.parentGroupId === id);
+        if (!space) {
+            const unit = group.type === "association" || group.type === "custom" ? context.rootUnit :
+                group.type === "planetarySystem" ? "km" : "au";
+            history.execute("create group coordinate space", () => { space = store.addSpace(`${group.name} local space`, unit, id); });
+        }
+        if (space) {
+            const project = store.getSnapshot();
+            const resolver = createCoordinateResolver(project);
+            const origin = resolver.positionOf(id);
+            const descendants = getDescendantIds(project, id);
+            let radius = 0;
+            for (const entity of store.getEntities().filter(entity => descendants.has(entity.id))) {
+                const position = resolver.positionOf(entity.id);
+                const bodyRadius = entity.kind === "celestialObject" && entity.properties.radiusKm !== null ?
+                    convertDistance(entity.properties.radiusKm, "km", context.rootUnit) : 0;
+                radius = Math.max(radius, Math.hypot(position.x - origin.x, position.y - origin.y, position.z - origin.z) + bodyRadius);
+            }
+            const localRadius = convertDistance(radius, context.rootUnit, space.unit);
+            const gridSpacing = 10 ** Math.ceil(Math.log10(Math.max(1, localRadius / 8)));
+            navigation.enterSpace(space, origin, gridSpacing);
+        }
+    }
     function home() {
         requireIdle();
-        navigation.home();
+        const root = store.getSpace(GALACTIC_SPACE_ID);
+        if (root) navigation.enterSpace(root, { x: 0, y: 0, z: 0 });
     }
-
+    function leaveCelestialGroup() {
+        const group = context.focusGroupId ? store.getEntity(context.focusGroupId) : null;
+        if (group?.parentGroupId) enterCelestialGroup(group.parentGroupId);
+        else home();
+    }
     function resetCameras() {
         requireIdle();
         navigation.reset();
     }
-
-    return {
-        placeSystem, editSystem, editProject, deleteSelected, importCatalog, openProject,
-        undo, redo, focusSystem, home, resetCameras, requireIdle
-    };
+    return { placeEntity, setPlacementType, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
+        importCatalog, openProject, undo, redo, focusEntity, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

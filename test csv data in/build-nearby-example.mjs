@@ -2,7 +2,7 @@
 // Dataset/adapted data: CC BY-SA 4.0; see examples/nearby-systems.md.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { prepareCatalogImport } from "../scripts/catalogImport.js";
+import { prepareCatalogImport } from "./catalogImport.js";
 import { emptyProject, serializeProject } from "../scripts/projectData.js";
 
 const directory = new URL("../examples/", import.meta.url);
@@ -84,7 +84,7 @@ result.project.project = { title: "Solar neighborhood — HYG sample", descripti
 // Stable example IDs make rebuilding deterministic and diffs readable.
 const catalogId = "hyg-v4.1-nearby";
 result.project.sources[0].id = catalogId;
-for (const system of result.project.systems) { system.id = `hyg-${system.source.objectId}`; system.source.catalogId = catalogId; }
+for (const system of result.project.celestialGroups) { system.id = `hyg-${system.source.objectId}`; system.source.catalogId = catalogId; }
 await writeFile(new URL("nearby-systems.csv", directory), csv);
 await writeFile(new URL("nearby-systems.json", directory), serializeProject(result.project));
 console.log(`Built ${result.count} systems from HYG commit ${source.commit}. Files: ${fileURLToPath(directory)}`);

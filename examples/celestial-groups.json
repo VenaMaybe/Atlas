@@ -1,0 +1,188 @@
+{
+  "version": 3,
+  "project": {
+    "title": "Nested celestialGroups example",
+    "description": "Fictional demonstration of nested groups and explicit units. Physical properties are illustrative, not catalog measurements."
+  },
+  "spaces": [
+    {
+      "id": "galaxy",
+      "name": "Galactic space",
+      "unit": "ly",
+      "parentGroupId": null,
+      "frame": "custom",
+      "origin": "Fictional origin (green cube)",
+      "axes": "Right-handed; X/Z editing floor, +Y height",
+      "epoch": null
+    },
+    {
+      "id": "c9465e64-56e0-4737-9aa3-77476cc91b65",
+      "name": "Stellar positions",
+      "unit": "au",
+      "parentGroupId": "3e7381a9-09c0-4bae-8e21-6db7ae88042d",
+      "frame": "custom",
+      "origin": "Example stellar system",
+      "axes": "Right-handed; X/Z editing floor, +Y height",
+      "epoch": null
+    },
+    {
+      "id": "08d4e8b3-5958-45d2-b4c6-236f72f24087",
+      "name": "Planet-moon positions",
+      "unit": "km",
+      "parentGroupId": "538447eb-4192-4249-8269-cd2e1e9488c1",
+      "frame": "custom",
+      "origin": "Planet-moon group",
+      "axes": "Right-handed; X/Z editing floor, +Y height",
+      "epoch": null
+    }
+  ],
+  "celestialGroups": [
+    {
+      "id": "3e7381a9-09c0-4bae-8e21-6db7ae88042d",
+      "name": "Example stellar system",
+      "notes": "",
+      "spaceId": "galaxy",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": 1
+      },
+      "source": null,
+      "parentGroupId": null,
+      "kind": "celestialGroup",
+      "type": "stellarSystem",
+      "displayMode": "inherit",
+      "primaryObjectIds": [
+        "ac2fa61e-aa22-42f5-830d-d6bd7d44f5ee"
+      ]
+    },
+    {
+      "id": "538447eb-4192-4249-8269-cd2e1e9488c1",
+      "name": "Planet-moon group",
+      "notes": "",
+      "spaceId": "c9465e64-56e0-4737-9aa3-77476cc91b65",
+      "position": {
+        "x": 8,
+        "y": 0,
+        "z": 0
+      },
+      "source": null,
+      "parentGroupId": "3e7381a9-09c0-4bae-8e21-6db7ae88042d",
+      "kind": "celestialGroup",
+      "type": "planetarySystem",
+      "displayMode": "inherit",
+      "primaryObjectIds": [
+        "d0306ddb-9ce9-4da7-b78b-17eb68cbcfcc",
+        "d7fb8a0a-dfad-4bf5-89c5-e3d1a178ab93"
+      ]
+    },
+    {
+      "id": "c7ad20a8-b199-48fe-bf11-2706a7e527a9",
+      "name": "Neighboring stellar system",
+      "notes": "",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": 2
+      },
+      "source": null,
+      "parentGroupId": null,
+      "kind": "celestialGroup",
+      "type": "stellarSystem",
+      "displayMode": "inherit",
+      "primaryObjectIds": []
+    }
+  ],
+  "celestialObjects": [
+    {
+      "id": "ac2fa61e-aa22-42f5-830d-d6bd7d44f5ee",
+      "name": "Example star",
+      "notes": "",
+      "spaceId": "c9465e64-56e0-4737-9aa3-77476cc91b65",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "source": null,
+      "parentGroupId": "3e7381a9-09c0-4bae-8e21-6db7ae88042d",
+      "kind": "celestialObject",
+      "type": "star",
+      "properties": {
+        "massKg": 1e+30,
+        "luminosityW": 1e+26,
+        "temperatureK": 5000,
+        "radiusKm": 500000,
+        "ageYears": 2000000000
+      }
+    },
+    {
+      "id": "d0306ddb-9ce9-4da7-b78b-17eb68cbcfcc",
+      "name": "Example planet",
+      "notes": "",
+      "spaceId": "08d4e8b3-5958-45d2-b4c6-236f72f24087",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "source": null,
+      "parentGroupId": "538447eb-4192-4249-8269-cd2e1e9488c1",
+      "kind": "celestialObject",
+      "type": "planet",
+      "properties": {
+        "massKg": 5e+24,
+        "luminosityW": null,
+        "temperatureK": 280,
+        "radiusKm": 6000,
+        "ageYears": 2000000000
+      }
+    },
+    {
+      "id": "d7fb8a0a-dfad-4bf5-89c5-e3d1a178ab93",
+      "name": "Example moon",
+      "notes": "",
+      "spaceId": "08d4e8b3-5958-45d2-b4c6-236f72f24087",
+      "position": {
+        "x": 300000,
+        "y": 15000,
+        "z": 0
+      },
+      "source": null,
+      "parentGroupId": "538447eb-4192-4249-8269-cd2e1e9488c1",
+      "kind": "celestialObject",
+      "type": "moon",
+      "properties": {
+        "massKg": 5e+22,
+        "luminosityW": null,
+        "temperatureK": null,
+        "radiusKm": 1000,
+        "ageYears": 2000000000
+      }
+    },
+    {
+      "id": "6d3467d6-98bd-4949-8169-d8d4c5a0d389",
+      "name": "Rogue planet",
+      "notes": "",
+      "spaceId": "galaxy",
+      "position": {
+        "x": -2,
+        "y": 1,
+        "z": -1
+      },
+      "source": null,
+      "parentGroupId": null,
+      "kind": "celestialObject",
+      "type": "planet",
+      "properties": {
+        "massKg": null,
+        "luminosityW": null,
+        "temperatureK": null,
+        "radiusKm": null,
+        "ageYears": null
+      }
+    }
+  ],
+  "sources": []
+}

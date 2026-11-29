@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from "three";
+import { convertDistance } from "./units.js";
 
 /**
  * An editing frame within one coordinate space. Moving the origin moves the grid,
@@ -12,6 +13,8 @@ export function createEditingContext(space) {
     /** @type {Set<() => void>} */
     const listeners = new Set();
     let activeSpace = structuredClone(space);
+    let rootUnit = space.unit;
+    let gridSpacing = 1;
 
     /** @param {import('./worldStore.js').Position} position */
     function setOrigin(position) {
@@ -28,12 +31,14 @@ export function createEditingContext(space) {
 
     /** @param {import('./worldStore.js').Position} position */
     function toWorld(position) {
-        return new THREE.Vector3(position.x, position.y, position.z).add(frame.position);
+        return new THREE.Vector3(position.x, position.y, position.z)
+            .multiplyScalar(convertDistance(1, activeSpace.unit, rootUnit)).add(frame.position);
     }
 
     /** @param {import('./worldStore.js').Position} position */
     function toLocal(position) {
-        return new THREE.Vector3(position.x, position.y, position.z).sub(frame.position);
+        return new THREE.Vector3(position.x, position.y, position.z).sub(frame.position)
+            .divideScalar(convertDistance(1, activeSpace.unit, rootUnit));
     }
 
     /** @param {() => void} listener */
@@ -43,11 +48,28 @@ export function createEditingContext(space) {
     }
 
     /** Refresh coordinate metadata after loading a project. @param {import('./worldStore.js').CoordinateSpace} next */
-    function setSpace(next) { activeSpace = structuredClone(next); }
+    function setSpace(next) {
+        activeSpace = structuredClone(next);
+        frame.scale.setScalar(convertDistance(1, activeSpace.unit, rootUnit) * gridSpacing);
+    }
+
+    /** A readable grid can use 1 AU or 100000 km per cell without changing stored units. @param {number} spacing */
+    function setGridSpacing(spacing) {
+        gridSpacing = spacing;
+        setSpace(activeSpace);
+    }
+
+    /** Scene coordinates always use the loaded project's root unit. @param {import('./units.js').DistanceUnit} unit */
+    function setRootUnit(unit) { rootUnit = unit; setSpace(activeSpace); }
 
     return {
         get spaceId() { return activeSpace.id; }, get unit() { return activeSpace.unit; }, frame,
-        getOrigin, setOrigin, toWorld, toLocal, subscribe, setSpace,
+        get focusGroupId() { return activeSpace.parentGroupId; },
+        get rootUnit() { return rootUnit; },
+        get unitScale() { return convertDistance(1, activeSpace.unit, rootUnit); },
+        get gridSpacing() { return gridSpacing; },
+        get gridScale() { return convertDistance(1, activeSpace.unit, rootUnit) * gridSpacing; },
+        getOrigin, setOrigin, toWorld, toLocal, subscribe, setSpace, setRootUnit, setGridSpacing,
         // Return a copy so raycasting callers cannot change the shared floor.
         getPlane: () => plane.clone()
     };

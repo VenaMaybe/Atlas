@@ -58,7 +58,7 @@ export function createProjectControls({ store, commands, actions }) {
 
     function save() {
         commands.requireIdle();
-        if (actions.hasDrafts()) throw new Error("Apply your form edits before saving.");
+        if (actions.hasDrafts()) throw new Error("Finish pending edits before saving.");
 
         const project = store.getSnapshot();
         const blob = new Blob([serializeProject(project)], { type: "application/json" });

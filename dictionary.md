@@ -1,0 +1,75 @@
+# JavaScript file dictionary
+
+Start with `map.js` for the wiring, `editorCommands.js` for actions, and `worldStore.js`
+for the actual world data. Read `history.js` and `projectControls.js` for undo and saving.
+Third-party files in `node_modules` are not listed here.
+
+## Application and data — `scripts/`
+
+| File | Purpose |
+| --- | --- |
+| [map.js](scripts/map.js) | Starts the editor, connects its parts, and runs rendering. |
+| [editorCommands.js](scripts/editorCommands.js) | Shared actions: place, edit, delete, undo, redo, open and focus. |
+| [worldStore.js](scripts/worldStore.js) | Holds world records and notifies listeners when they change. |
+| [history.js](scripts/history.js) | Keeps before/after copies of edits for undo and redo. |
+| [projectData.js](scripts/projectData.js) | Defines project records; validates, reads and writes project JSON. |
+| [units.js](scripts/units.js) | Converts distances between light-years, parsecs, AU and kilometers. |
+| [celestialScene.js](scripts/celestialScene.js) | Resolves nested coordinates, group descendants and primary-object representations. |
+| [renderSettings.js](scripts/renderSettings.js) | Holds view preferences and calculates schematic/physical/blended marker sizes. |
+
+## Interface — `scripts/`
+
+| File | Purpose |
+| --- | --- |
+| [editorUI.js](scripts/editorUI.js) | Connects the panels, toolbar buttons, status messages and shortcuts. |
+| [celestialInspector.js](scripts/celestialInspector.js) | Edits a body's physical data or a celestialGroup's membership/display choices. |
+| [sceneControls.js](scripts/sceneControls.js) | Connects the hierarchy, grouping, local focus, placement types and view modes. |
+| [projectControls.js](scripts/projectControls.js) | Handles project files, project details and unsaved-change tracking. |
+| [editorShortcuts.js](scripts/editorShortcuts.js) | Connects keyboard shortcuts to commands and saving. |
+| [uiElements.js](scripts/uiElements.js) | Finds HTML controls and checks their element types. |
+
+## Interaction and views — `scripts/`
+
+| File | Purpose |
+| --- | --- |
+| [views.js](scripts/views.js) | Creates/resizes the canvases and sets up mouse camera controls. |
+| [cameraClipping.js](scripts/cameraClipping.js) | Fits near/far planes to the full rendered scene, including the zoom-scaled grid. |
+| [mapNavigation.js](scripts/mapNavigation.js) | Focuses the cameras and editing grid; resets camera views. |
+| [editingContext.js](scripts/editingContext.js) | Tracks the current coordinate space, editing origin and ground plane. |
+| [cursor.js](scripts/cursor.js) | Projects the pointer onto the floor and moves the world cursor. |
+| [floorPointer.js](scripts/floorPointer.js) | Raycasts relative to the editing origin to preserve mouse precision inside small groups. |
+| [positionPlacement.js](scripts/positionPlacement.js) | Previews placement, adjusts height, and confirms or cancels a position. |
+| [selectionTool.js](scripts/selectionTool.js) | Handles footprint clicks, selection rectangles and focus gestures. |
+| [selectionState.js](scripts/selectionState.js) | Holds selected celestial entity IDs and announces selection changes. |
+
+## Drawing — `scripts/`
+
+| File | Purpose |
+| --- | --- |
+| [visualAssets.js](scripts/visualAssets.js) | Defines shared shapes, colors and materials, including the fading grid. |
+| [spatialMarker.js](scripts/spatialMarker.js) | Assembles a marker, footprint and height line. |
+| [celestialVisual.js](scripts/celestialVisual.js) | Positions one celestial marker and sizes it separately for each camera. |
+| [celestialLayer.js](scripts/celestialLayer.js) | Draws the shared celestial scene without filtering by editing focus. |
+| [screenSize.js](scripts/screenSize.js) | Scales objects to a desired size in screen pixels. |
+| [gridController.js](scripts/gridController.js) | Blends grid subdivisions with zoom and updates flat X/Z rulers in the active units. |
+
+## Parked CSV work — `test csv data in/`
+
+These files are not loaded by the editor. Their tests remain available.
+
+| File | Purpose |
+| --- | --- |
+| [catalogControls.js](<test csv data in/catalogControls.js>) | Connects the disabled CSV form, preview and import button. |
+| [catalogImport.js](<test csv data in/catalogImport.js>) | Parses CSV, checks catalog data, converts coordinates and prepares imports. |
+| [build-nearby-example.mjs](<test csv data in/build-nearby-example.mjs>) | Builds nearby-system example files from the HYG catalog subset. |
+
+## Checks — `tests/`
+
+| File | Purpose |
+| --- | --- |
+| [editor.test.js](tests/editor.test.js) | Checks world records, editing origins and placement behavior. |
+| [selection.test.js](tests/selection.test.js) | Checks selection, selection rectangles and focusing. |
+| [project.test.js](tests/project.test.js) | Checks JSON, validation, history, units and CSV parsing. |
+| [commands.test.js](tests/commands.test.js) | Checks shared actions and preservation of unchanged visuals. |
+| [nearby.test.js](tests/nearby.test.js) | Checks the real nearby-star sample, conversions and history. |
+| [celestial.test.js](tests/celestial.test.js) | Checks nested groups, invariant positions, primaries and physical-size modes. |

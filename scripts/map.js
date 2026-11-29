@@ -3,7 +3,10 @@ import * as THREE from "three";
 import { createMapView, resizeMapViews, disposeMapViews } from "./views.js";
 import { createWorldStore, GALACTIC_SPACE_ID } from "./worldStore.js";
 import { createEditingContext } from "./editingContext.js";
-import { createSystemLayer } from "./systemLayer.js";
+import { createCelestialLayer } from "./celestialLayer.js";
+import { createRenderSettings } from "./renderSettings.js";
+import { scaleMeshToPixels } from "./screenSize.js";
+import { updateCameraClipping } from "./cameraClipping.js";
 import { createCursorController } from "./cursor.js";
 import { createPositionPlacementTool } from "./positionPlacement.js";
 import { createSelectionState } from "./selectionState.js";
@@ -12,7 +15,8 @@ import { createHistory } from "./history.js";
 import { createEditorUI } from "./editorUI.js";
 import { createEditorCommands } from "./editorCommands.js";
 import { createMapNavigation } from "./mapNavigation.js";
-import { createMapGrid, createDemoCube, sceneBackground } from "./visualAssets.js";
+import { createGridController } from "./gridController.js";
+import { createMapGrid, createDemoCube, sceneBackground, originSizePixels } from "./visualAssets.js";
 
 // Composition root: connect data, editing context, visuals, and interaction tools here.
 const scene = new THREE.Scene();
@@ -24,17 +28,24 @@ const context = createEditingContext(space);
 const unsubscribeSpace = store.subscribe(change => {
     if (change.type === "project-replaced" || change.type === "project-updated") {
         const next = store.getSpace(GALACTIC_SPACE_ID);
-        if (next) context.setSpace(next);
+        if (next) {
+            context.setRootUnit(next.unit);
+            const current = store.getSpace(context.spaceId);
+            if (current) context.setSpace(current);
+            else navigation.enterSpace(next, { x: 0, y: 0, z: 0 });
+        }
     }
 });
 
 // The grid belongs to the editing frame. Saved system positions do not.
 const grid = createMapGrid();
 context.frame.add(grid);
+const gridController = createGridController(grid, context);
 scene.add(context.frame);
 const selectionState = createSelectionState();
 const history = createHistory(store, selectionState);
-const systems = createSystemLayer(scene, store, context, selectionState);
+const renderSettings = createRenderSettings();
+const celestialScene = createCelestialLayer(scene, store, context, selectionState, renderSettings);
 
 const perspectiveCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
 perspectiveCamera.position.set(4, 3, 6);
@@ -69,27 +80,27 @@ const commands = createEditorCommands({
 });
 const placement = createPositionPlacementTool({
     scene, views, cursor, context,
-    onConfirm: commands.placeSystem
+    onConfirm: commands.placeEntity
 });
 const selectionTool = createSelectionTool({
-    scene, views, context, targets: systems, selection: selectionState,
-    onFocus: commands.focusSystem,
+    scene, views, context, targets: celestialScene, selection: selectionState,
+    onFocus: commands.focusEntity,
     isBlocked: () => placement.isActive()
 });
 const editorUI = createEditorUI({
-    store, selection: selectionState, history, commands
+    store, selection: selectionState, history, commands, context, renderSettings
 });
 
 /**
  * Public integration hook: focus around a system without moving its saved position.
- * @param {string} systemId
+ * @param {string} id
  */
-export function focusOnSystem(systemId) {
-    commands.focusSystem(systemId);
+export function focusOnEntity(id) {
+    commands.focusEntity(id);
 }
 
 // Module-level integration points for future selection/inspector/persistence UI.
-export { store as worldStore, context as editingContext, selectionState, history };
+export { store as worldStore, context as editingContext, selectionState, history, commands, renderSettings, celestialScene };
 
 /** Update shared state once; apply screen-size compensation before rendering each camera.
  * @param {number} time Animation timestamp in milliseconds.
@@ -101,7 +112,12 @@ function animate(time) {
     cursor.update();
     placement.update();
     for (const view of views) {
+        celestialScene.prepareForView(view);
+        gridController.prepareForView(view);
         cursor.scaleForView(view);
+        placement.scaleForView(view);
+        cube.visible = scaleMeshToPixels(cube, view, originSizePixels, 1);
+        updateCameraClipping(scene, view.camera, view.controls.target);
         view.renderer.render(scene, view.camera);
     }
 }
@@ -117,10 +133,8 @@ function dispose() {
     selectionTool.dispose();
     placement.dispose();
     cursor.dispose();
-    systems.dispose();
-    grid.geometry.dispose();
-    const materials = Array.isArray(grid.material) ? grid.material : [grid.material];
-    for (const material of materials) material.dispose();
+    celestialScene.dispose();
+    gridController.dispose();
     disposeMapViews(views);
 }
 window.addEventListener("pagehide", event => {

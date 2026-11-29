@@ -15,7 +15,7 @@ body {
     width: var(--view-width);
     flex: 1 1 0;
     min-width: 0;
-    height: 450px;
+    height: var(--view-width);
     max-width: 100%;
     border: var(--view-border) solid #845656;
 }
@@ -83,6 +83,16 @@ p {
 
 .panel-fields input:not([type="checkbox"]), .panel-fields textarea {
     max-width: 100%;
+    box-sizing: border-box;
+}
+
+.panel-fields select {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#scene-entities {
+    width: 100%;
     box-sizing: border-box;
 }
 

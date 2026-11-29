@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { prepareCatalogImport } from "../scripts/catalogImport.js";
+import { prepareCatalogImport } from "../test csv data in/catalogImport.js";
 import { emptyProject, parseProject, serializeProject } from "../scripts/projectData.js";
 import { convertDistance } from "../scripts/units.js";
 import { createWorldStore } from "../scripts/worldStore.js";
@@ -20,21 +20,21 @@ test("real nearby catalog imports 13 curated systems with matching JSON and prov
     assert.equal(result.project.spaces[0].epoch, 2000);
     assert.equal(result.project.spaces[0].frame, "galactic-sun");
     assert.equal(result.project.spaces[0].origin, "Sun");
-    for (const saved of project.systems) {
-        const imported = result.project.systems.find(s => s.source.objectId === saved.source.objectId);
+    for (const saved of project.celestialGroups) {
+        const imported = result.project.celestialGroups.find(s => s.source.objectId === saved.source.objectId);
         assert.equal(imported.name, saved.name);
         assert.deepEqual(imported.position, saved.position);
         assert.equal(imported.source.fields.source_url, original.url);
         assert.equal(imported.source.fields.license, "CC BY-SA 4.0");
         assert.equal(imported.source.uncertainty, null);
     }
-    assert.equal(project.systems.filter(s => s.name.includes("Alpha Centauri")).length, 1);
-    assert.equal(project.systems.some(s => s.source.objectId === "70666" || s.source.objectId === "71453"), false);
+    assert.equal(project.celestialGroups.filter(s => s.name.includes("Alpha Centauri")).length, 1);
+    assert.equal(project.celestialGroups.some(s => s.source.objectId === "70666" || s.source.objectId === "71453"), false);
     assert.deepEqual(parseProject(serializeProject(project)), project);
 });
 
 test("rotation and pc-to-ly conversion preserve source XYZ lengths and keep differing catalog distances", () => {
-    for (const system of project.systems) {
+    for (const system of project.celestialGroups) {
         const row = original.records.find(r => r.id === system.source.objectId);
         const position = system.position;
         const distance = Math.hypot(position.x, position.y, position.z);
@@ -46,14 +46,14 @@ test("rotation and pc-to-ly conversion preserve source XYZ lengths and keep diff
         assert.equal(system.source.fields.hyg_equatorial_y_pc, row.y);
         assert.equal(system.source.fields.hyg_equatorial_z_pc, row.z);
     }
-    const sun = project.systems.find(s => s.name === "Solar System");
+    const sun = project.celestialGroups.find(s => s.name === "Solar System");
     assert.equal(Math.hypot(sun.position.x, sun.position.y, sun.position.z), 0);
     assert.equal(sun.source.fields.hyg_equatorial_x_pc, "0.000005"); // Explicitly retained plotting offset.
-    const ross = project.systems.find(s => s.name === "Ross 248");
+    const ross = project.celestialGroups.find(s => s.name === "Ross 248");
     const listedDistance = convertDistance(Number(ross.source.fields.hyg_dist_pc), "pc", "ly");
     assert.ok(Math.abs(Math.hypot(...Object.values(ross.position)) - listedDistance) > 0.01,
         "Known HYG distance/XYZ discrepancy remains visible; importing must not silently rescale the observation");
-    const alpha = project.systems.find(s => s.name === "Alpha Centauri");
+    const alpha = project.celestialGroups.find(s => s.name === "Alpha Centauri");
     const p = alpha.position;
     const longitude = (Math.atan2(-p.z, p.x) * 180 / Math.PI + 360) % 360;
     const latitude = Math.atan2(p.y, Math.hypot(p.x, p.z)) * 180 / Math.PI;
@@ -68,14 +68,14 @@ test("real dataset supports import undo/redo, deleting all selected records, and
     const imported = prepareCatalogImport(csv, store.getSnapshot(), catalog);
     history.execute("import", () => { store.replaceProject(imported.project); selection.setIds(imported.ids); });
     const snapshot = store.getSnapshot();
-    history.undo(); assert.equal(store.getSystems().length, 0);
+    history.undo(); assert.equal(store.getCelestialGroups().length, 0);
     history.redo(); assert.deepEqual(store.getSnapshot(), snapshot);
-    history.execute("delete neighborhood", () => { for (const id of selection.getIds()) store.removeSystem(id); selection.clear(); });
-    assert.equal(store.getSystems().length, 0);
+    history.execute("delete neighborhood", () => { for (const id of selection.getIds()) store.removeEntities([id]); selection.clear(); });
+    assert.equal(store.getCelestialGroups().length, 0);
     history.undo(); assert.deepEqual(store.getSnapshot(), snapshot); assert.equal(selection.getIds().length, 13);
-    const alpha = store.getSystems().find(s => s.name === "Alpha Centauri");
-    history.execute("worldbuilding move", () => store.updateSystem(alpha.id, { position: { x: 100, y: 20, z: 30 } }));
-    assert.deepEqual(store.getSystem(alpha.id).source, alpha.source);
+    const alpha = store.getCelestialGroups().find(s => s.name === "Alpha Centauri");
+    history.execute("worldbuilding move", () => store.updateEntity(alpha.id, { position: { x: 100, y: 20, z: 30 } }));
+    assert.deepEqual(store.getEntity(alpha.id).source, alpha.source);
     history.undo(); assert.deepEqual(store.getSnapshot(), snapshot);
     assert.throws(() => prepareCatalogImport(csv, snapshot, catalog), /duplicate/);
 });

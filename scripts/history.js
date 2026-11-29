@@ -11,6 +11,7 @@ export function createHistory(store, selection) {
      * @property {import('./projectData.js').Project} after
      * @property {string[]} beforeIds
      * @property {string[]} afterIds
+     * @property {string | undefined} mergeKey
      */
     /** @type {Entry[]} */
     const past = [];
@@ -22,8 +23,8 @@ export function createHistory(store, selection) {
     function notify() {
         for (const listener of listeners) listener();
     }
-    /** @param {string} label @param {() => void} edit */
-    function execute(label, edit) {
+    /** @param {string} label @param {() => void} edit @param {string} [mergeKey] */
+    function execute(label, edit, mergeKey) {
         const before = store.getSnapshot();
         const beforeIds = selection.getIds();
         try {
@@ -35,7 +36,12 @@ export function createHistory(store, selection) {
         }
         const after = store.getSnapshot();
         if (JSON.stringify(before) === JSON.stringify(after)) return;
-        past.push({ label, before, after, beforeIds, afterIds: selection.getIds() });
+        const previous = past.at(-1);
+        if (mergeKey && previous?.mergeKey === mergeKey && future.length === 0 &&
+            JSON.stringify(previous.after) === JSON.stringify(before)) {
+            previous.after = after;
+            previous.afterIds = selection.getIds();
+        } else past.push({ label, before, after, beforeIds, afterIds: selection.getIds(), mergeKey });
         if (past.length > 50) past.shift();
         future.length = 0;
         notify();

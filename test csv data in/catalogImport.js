@@ -1,6 +1,6 @@
 // @ts-check
-import { convertDistance, isDistanceUnit } from "./units.js";
-import { validateProject, GALACTIC_AXES } from "./projectData.js";
+import { convertDistance, isDistanceUnit } from "../scripts/units.js";
+import { validateProject, GALACTIC_AXES } from "../scripts/projectData.js";
 
 /** CSV reader supporting quoted commas, escaped quotes, CRLF and multiline fields.
  * @param {string} text @returns {Record<string, string>[]}
@@ -58,7 +58,7 @@ function numeric(text, label) {
  * Input galactic-sun Cartesian: X center, Y rotation, Z north; output scene: (X, Z, -Y).
  * 'project' coordinates already use the destination space's axes and origin.
  * @param {string} text
- * @param {import('./projectData.js').Project} current
+ * @param {import('../scripts/projectData.js').Project} current
  * @param {{name: string, release: string}} catalog
  */
 export function prepareCatalogImport(text, current, catalog) {
@@ -73,7 +73,7 @@ export function prepareCatalogImport(text, current, catalog) {
     const epochs = rows.map(r => r.epoch.trim() ? numeric(r.epoch, "Epoch (Julian year)") : null);
     if (epochs.some(epoch => epoch !== epochs[0])) throw new Error("Rows must use the same reference epoch, including unknown epochs.");
     const epoch = epochs[0];
-    const hasRootSystems = project.systems.some(s => s.spaceId === root.id);
+    const hasRootSystems = project.celestialGroups.some(s => s.spaceId === root.id);
     if (frame === "galactic-sun" && root.frame !== frame) {
         if (hasRootSystems) throw new Error("Cannot mix Sun-centered Galactic data with existing fictional coordinates. Start a new project first.");
         root.frame = frame; root.origin = "Sun"; root.axes = GALACTIC_AXES; root.epoch = epoch;
@@ -83,7 +83,7 @@ export function prepareCatalogImport(text, current, catalog) {
     const knownCatalog = project.sources.find(s => s.name === catalog.name.trim() && s.release === catalog.release.trim());
     const source = knownCatalog ?? { id: crypto.randomUUID(), name: catalog.name.trim(), release: catalog.release.trim() };
     if (!knownCatalog) project.sources.push(source);
-    const knownIds = new Set(project.systems.filter(s => s.source?.catalogId === source.id).map(s => s.source?.objectId));
+    const knownIds = new Set(project.celestialGroups.filter(s => s.source?.catalogId === source.id).map(s => s.source?.objectId));
     /** @type {string[]} */ const ids = [];
     for (const [i, fields] of rows.entries()) {
         const label = `CSV row ${i + 2}`;
@@ -100,7 +100,8 @@ export function prepareCatalogImport(text, current, catalog) {
         const uncertainty = fields.distance_uncertainty?.trim() ? numeric(fields.distance_uncertainty, `${label} distance uncertainty`) : null;
         if (uncertainty !== null && uncertainty < 0) throw new Error(`${label}: uncertainty cannot be negative.`);
         const id = crypto.randomUUID(); ids.push(id);
-        project.systems.push({ id, name: fields.name.trim() || objectId, notes: fields.notes ?? "", spaceId: root.id, position,
+        project.celestialGroups.push({ id, kind: "celestialGroup", type: "stellarSystem", parentGroupId: null,
+            primaryObjectIds: [], displayMode: "inherit", name: fields.name.trim() || objectId, notes: fields.notes ?? "", spaceId: root.id, position,
             source: { catalogId: source.id, objectId, position: original, unit, frame, epoch, uncertainty, fields: { ...fields } } });
     }
     return { project: validateProject(project), ids, frame, epoch, count: rows.length };

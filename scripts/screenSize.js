@@ -21,17 +21,18 @@ export function worldUnitsPerPixel(camera, canvas, worldPosition) {
     if (camera instanceof THREE.OrthographicCamera) {
         visibleWorldHeight = (camera.top - camera.bottom) / camera.zoom;
     } else if (camera instanceof THREE.PerspectiveCamera) {
-        const objLookedAtPosition = worldPosition.clone();
-        objLookedAtPosition.applyMatrix4(camera.matrixWorldInverse);
+        // Subtract nearby positions before rotating. Multiplying a large absolute
+        // position by the inverse matrix loses precision at planetary scales.
+        const objLookedAtPosition = worldPosition.clone().sub(camera.getWorldPosition(new THREE.Vector3()));
+        objLookedAtPosition.applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()).invert());
 
         const depth = -objLookedAtPosition.z;
 
         if (depth <= 0) return null;
 
-        const viewSize = new THREE.Vector2();
-        camera.getViewSize(depth, viewSize);
-
-        visibleWorldHeight = viewSize.y;
+        // Vertical lens scale includes FOV/zoom/view offsets without using the
+        // inverse projection matrix, which becomes unstable with extreme clip ratios.
+        visibleWorldHeight = 2 * depth / Math.abs(camera.projectionMatrix.elements[5]);
     } else {
         return null;
     }
@@ -46,7 +47,7 @@ export function worldUnitsPerPixel(camera, canvas, worldPosition) {
  * @param {import("./views.js").View} view
  * @param {number} desiredPixels
  * @param {number} originalWorldSize
- * @returns {void}
+ * @returns {boolean} Whether this view can display the mesh at a valid size.
  */
 export function scaleMeshToPixels(
     mesh,
@@ -63,10 +64,11 @@ export function scaleMeshToPixels(
         worldPosition
     );
 
-    if (unitsPerPixel === null) return;
+    if (unitsPerPixel === null) return false;
 
     const desiredWorldSize = desiredPixels * unitsPerPixel;
     const scale = desiredWorldSize / originalWorldSize;
 
     mesh.scale.setScalar(scale);
+    return true;
 }

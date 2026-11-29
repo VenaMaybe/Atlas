@@ -19,7 +19,7 @@ const inputEvents = new WeakMap();
 export function createMapView(selector, camera) {
     const element = document.querySelector(selector);
     if (!(element instanceof HTMLElement)) throw new Error(`Missing view container: ${selector}`);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     element.appendChild(renderer.domElement);
     const events = new AbortController();
@@ -30,6 +30,9 @@ export function createMapView(selector, camera) {
         if (event.button === 1) event.preventDefault();
     }, { signal: events.signal });
     const controls = new OrbitControls(camera, renderer.domElement);
+    // OrbitControls zooms multiplicatively: each wheel step changes a percentage
+    // of the current distance (or orthographic zoom), at every editing scale.
+    controls.zoomSpeed = 2;
     controls.enableRotate = camera instanceof THREE.PerspectiveCamera;
     controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN };
     controls.update();
@@ -47,9 +50,10 @@ export function resizeMapViews(views, orthographicHeight = 20) {
         if (camera instanceof THREE.PerspectiveCamera) {
             camera.aspect = width / height;
         } else {
-            camera.top = orthographicHeight / 2;
-            camera.bottom = -orthographicHeight / 2;
-            camera.left = -orthographicHeight * width / height / 2;
+            const viewHeight = camera.userData.viewHeight ?? orthographicHeight;
+            camera.top = viewHeight / 2;
+            camera.bottom = -viewHeight / 2;
+            camera.left = -viewHeight * width / height / 2;
             camera.right = -camera.left;
         }
         camera.updateProjectionMatrix();

@@ -1,6 +1,8 @@
 // @ts-check
 import * as THREE from "three";
 import { createSpatialMarker } from "./spatialMarker.js";
+import { worldUnitsPerPixel } from "./screenSize.js";
+import { footprintRadius, footprintSizePixels } from "./visualAssets.js";
 
 /**
  * Reusable position tool: hold right mouse, scroll to set height, release to confirm.
@@ -78,7 +80,12 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
             // Capture phase keeps OrbitControls from consuming placement wheel events.
             event.stopImmediatePropagation();
             const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
-            height -= event.deltaY * unit * (event.shiftKey ? 0.001 : 0.01);
+            // Use the cursor's depth and camera zoom, rather than the grid's unit size.
+            // One wheel pixel moves half a screen pixel's worth of world distance;
+            // Shift gives ten times finer control. Line/page wheels are normalized above.
+            const unitsPerPixel = worldUnitsPerPixel(view.camera, canvas, position);
+            if (unitsPerPixel === null) return;
+            height -= event.deltaY * unit * (event.shiftKey ? 0.05 : 0.5) * unitsPerPixel;
             update();
         }, { capture: true, passive: false, signal: events.signal });
 
@@ -116,5 +123,14 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         preview.dispose();
     }
 
-    return { update, cancel, isActive: () => activeDrag !== null, dispose };
+    /** @param {import('./views.js').View} view */
+    function scaleForView(view) {
+        if (!activeDrag) return;
+        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, basePosition);
+        preview.footprint.visible = units !== null;
+        if (units === null) return;
+        preview.footprint.scale.setScalar(footprintSizePixels * units / (2 * footprintRadius));
+        preview.footprint.position.y = units * 0.5;
+    }
+    return { update, cancel, scaleForView, isActive: () => activeDrag !== null, dispose };
 }

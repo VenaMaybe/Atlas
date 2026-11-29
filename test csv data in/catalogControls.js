@@ -1,12 +1,12 @@
 // @ts-check
 import { prepareCatalogImport } from "./catalogImport.js";
-import { getElement, getInput, getButton } from "./uiElements.js";
+import { getElement, getInput, getButton } from "../scripts/uiElements.js";
 
 /** The optional catalog workflow: choose a file, review a preview, then import it.
  * @param {object} options
- * @param {import('./worldStore.js').WorldStore} options.store
- * @param {import('./editorCommands.js').EditorCommands} options.commands
- * @param {import('./editorUI.js').PanelActions} options.actions
+ * @param {import('../scripts/worldStore.js').WorldStore} options.store
+ * @param {import('../scripts/editorCommands.js').EditorCommands} options.commands
+ * @param {import('../scripts/editorUI.js').PanelActions} options.actions
  */
 export function createCatalogControls({ store, commands, actions }) {
     const events = new AbortController();
@@ -45,7 +45,7 @@ export function createCatalogControls({ store, commands, actions }) {
             preview = prepareCatalogImport(text, store.getSnapshot(), catalog);
             const unit = preview.project.spaces.find(space => space.id === "galaxy")?.unit;
             const importedIds = new Set(preview.ids);
-            const samples = preview.project.systems.filter(system => importedIds.has(system.id)).slice(0, 3);
+            const samples = preview.project.celestialGroups.filter(system => importedIds.has(system.id)).slice(0, 3);
             const sampleText = samples.map(system => {
                 const { x, y, z } = system.position;
                 return `${system.name}: (${x}, ${y}, ${z}) ${unit}`;

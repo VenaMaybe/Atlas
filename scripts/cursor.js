@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from "three";
 import { scaleMeshToPixels } from "./screenSize.js";
+import { createFloorPointer } from "./floorPointer.js";
 import { createCursorMarker, cursorDiameter, cursorSizePixels } from "./visualAssets.js";
 
 /**
@@ -10,7 +11,7 @@ import { createCursorMarker, cursorDiameter, cursorSizePixels } from "./visualAs
  * @param {import('./editingContext.js').EditingContext} context
  */
 export function createCursorController(scene, views, context) {
-    const raycaster = new THREE.Raycaster();
+    const floorPointer = createFloorPointer();
     const mousePointer = new THREE.Vector2();
     const intersection = new THREE.Vector3();
     const marker = createCursorMarker();
@@ -25,9 +26,7 @@ export function createCursorController(scene, views, context) {
     /** Return a fresh floor hit, or null when this view cannot see the editing plane. */
     function update() {
         if (!followingPointer || activeView === null) return;
-        activeView.camera.updateMatrixWorld();
-        raycaster.setFromCamera(mousePointer, activeView.camera);
-        valid = raycaster.ray.intersectPlane(context.getPlane(), intersection) !== null;
+        valid = floorPointer.intersect(activeView.camera, mousePointer, context.getOrigin(), intersection) !== null;
         marker.visible = valid;
         if (valid) marker.position.copy(intersection);
     }
@@ -67,7 +66,7 @@ export function createCursorController(scene, views, context) {
 
     /** @param {import('./views.js').View} view */
     function scaleForView(view) {
-        scaleMeshToPixels(marker, view, cursorSizePixels, cursorDiameter);
+        marker.visible = valid && scaleMeshToPixels(marker, view, cursorSizePixels, cursorDiameter);
     }
 
     /** Never report an old/default position as a valid new placement. @returns {THREE.Vector3 | null} */

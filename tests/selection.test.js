@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { createWorldStore, GALACTIC_SPACE_ID } from "../scripts/worldStore.js";
 import { createEditingContext } from "../scripts/editingContext.js";
 import { createSelectionState } from "../scripts/selectionState.js";
-import { createSystemLayer } from "../scripts/systemLayer.js";
+import { createCelestialLayer } from "../scripts/celestialLayer.js";
 import { createSelectionTool, footprintOverlapsBounds } from "../scripts/selectionTool.js";
 
 class Canvas extends EventTarget {
@@ -35,12 +35,13 @@ function setup(t) {
     const context = createEditingContext(store.getSpace(GALACTIC_SPACE_ID));
     context.setOrigin({ x: 100, y: 20, z: 50 });
     const selection = createSelectionState();
-    const layer = createSystemLayer(scene, store, context, selection);
-    const first = store.addSystem("High", { x: 99, y: 90, z: 49 });
-    const second = store.addSystem("Below", { x: 102, y: -10, z: 52 });
-    const outside = store.addSystem("Outside", { x: 108, y: 0, z: 58 });
+    const layer = createCelestialLayer(scene, store, context, selection);
+    store.subscribe(() => layer.refresh());
+    const first = store.addCelestialGroup("High", { x: 99, y: 90, z: 49 });
+    const second = store.addCelestialGroup("Below", { x: 102, y: -10, z: 52 });
+    const outside = store.addCelestialGroup("Outside", { x: 108, y: 0, z: 58 });
     const otherSpace = store.addSpace("Other space", "ly");
-    store.addSystem("Hidden", { x: 99, y: 0, z: 49 }, otherSpace.id);
+    store.addCelestialGroup("Other-space neighbor", { x: 90, y: 0, z: 40 }, otherSpace.id);
     const top = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
     top.position.set(100, 70, 50);
     top.up.set(0, 0, -1);
@@ -55,11 +56,11 @@ function setup(t) {
     const focused = [];
     const tool = createSelectionTool({
         scene, views, context, targets: layer, selection,
-        onFocus: id => { focused.push(id); context.setOrigin(store.getSystem(id).position); },
+        onFocus: id => { focused.push(id); context.setOrigin(store.getEntity(id).position); },
         isBlocked: () => blocked
     });
     const box = scene.children.find(child => child.userData.role === "selection-box");
-    const visual = id => scene.children.find(child => child.userData.systemId === id);
+    const visual = id => scene.children.find(child => child.userData.entityId === id);
     const dot = id => visual(id).children.find(child => child.userData.role === "selection-indicator");
 
     function position(viewIndex, x, z) {
@@ -209,7 +210,7 @@ test("Escape during a drag restores control states and deletion removes stale se
     assert.deepEqual(selection.getIds(), []);
     click(99, 49);
     assert.equal(dot(first.id).visible, true);
-    store.removeSystem(first.id);
+    store.removeEntities([first.id]);
     assert.deepEqual(selection.getIds(), []);
     tool.dispose();
     click(102, 52);

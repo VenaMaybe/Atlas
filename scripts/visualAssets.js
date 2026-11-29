@@ -12,17 +12,71 @@ import * as THREE from "three";
 export const sceneBackground = "#181a1b";
 /** Cursor diameter on screen in CSS pixels, independent of system size and zoom. */
 export const cursorSizePixels = 6;
+/** Shared screen sizes keep visible markers and selection hit areas in agreement. */
+export const markerSizePixels = 16;
+export const footprintSizePixels = 24;
+export const footprintPickSizePixels = 48;
+export const originSizePixels = 42;
 /** System marker radius in scene units; markers grow on screen when zooming in. */
-export const systemMarkerRadius = 0.15;
+export const celestialMarkerRadius = 0.15;
 
 const cursorRadius = 0.15;
 /** Unscaled cursor diameter used to calculate its screen-size compensation. */
 export const cursorDiameter = cursorRadius * 2;
 
 const cursorGeometry = new THREE.SphereGeometry(cursorRadius, 16, 12);
-const systemGeometry = new THREE.SphereGeometry(systemMarkerRadius, 16, 12);
+const systemGeometry = new THREE.SphereGeometry(celestialMarkerRadius, 16, 12);
 const cursorMaterial = new THREE.MeshBasicMaterial({ color: "#ffdd66" });
 const systemMaterial = new THREE.MeshBasicMaterial({ color: "#ffe36d" });
+const celestialMaterials = {
+    celestialGroup: systemMaterial,
+    star: new THREE.MeshBasicMaterial({ color: "#ffe36d" }),
+    planet: new THREE.MeshBasicMaterial({ color: "#86bfff" }),
+    moon: new THREE.MeshBasicMaterial({ color: "#d6d6d6" }),
+    brownDwarf: new THREE.MeshBasicMaterial({ color: "#ce997b" }),
+    smallBody: new THREE.MeshBasicMaterial({ color: "#b1bcaa" }),
+    other: new THREE.MeshBasicMaterial({ color: "#dab0ee" })
+};
+/** Marker presets: add shapes/sizes here without changing world records or tool code.
+ * sizePixels is the nominal shape height; outlines are centered on its edges.
+ * @type {Record<string, {shape: 'sphere' | 'triangle', sizePixels: number, borderPixels: number, billboard: boolean}>}
+ */
+export const markerStyles = {
+    body: { shape: "sphere", sizePixels: markerSizePixels, borderPixels: 0, billboard: false },
+    celestialGroup: { shape: "triangle", sizePixels: 12, borderPixels: 2, billboard: true }
+};
+
+/** @param {string} type */
+export function getCelestialMarkerStyle(type) {
+    return markerStyles[type] ?? markerStyles.body;
+}
+
+/** Shared triangle geometry has a nominal height of one, centered on its centroid.
+ * A centered border preserves a real hole even for a thick stroke on a small icon.
+ * @param {number} borderRatio Stroke width divided by nominal height.
+ */
+function triangleOutlineGeometry(borderRatio) {
+    const offset = borderRatio / 2;
+    const outerScale = 1 + 3 * offset;
+    const innerScale = 1 - 3 * offset;
+    if (innerScale <= 0) throw new Error("Triangle border must be less than two-thirds of its nominal size.");
+    const triangle = (/** @type {number} */ scale) => [
+        new THREE.Vector2(0, 2 / 3 * scale),
+        new THREE.Vector2(-1 / Math.sqrt(3) * scale, -1 / 3 * scale),
+        new THREE.Vector2(1 / Math.sqrt(3) * scale, -1 / 3 * scale)
+    ];
+    const shape = new THREE.Shape(triangle(outerScale));
+    shape.holes.push(new THREE.Path(triangle(innerScale).reverse()));
+    return new THREE.ShapeGeometry(shape);
+}
+
+/** @type {Map<string, THREE.BufferGeometry>} */
+const markerGeometries = new Map();
+const flatMarkerMaterials = Object.fromEntries(Object.entries(celestialMaterials).map(([type, material]) => {
+    const flat = material.clone();
+    flat.side = THREE.DoubleSide;
+    return [type, flat];
+}));
 const stemMaterial = new THREE.LineBasicMaterial({
     color: "#ffe36d",
     transparent: true,
@@ -100,9 +154,20 @@ export function createCursorMarker() {
     return new THREE.Mesh(cursorGeometry, cursorMaterial);
 }
 
-/** Create an independently movable star-system marker using shared resources. */
-export function createSystemMarker() {
-    return new THREE.Mesh(systemGeometry, systemMaterial);
+/** Create a marker from its visual preset, sharing geometry and materials. @param {string} type */
+export function createCelestialMarker(type = "celestialGroup") {
+    const style = getCelestialMarkerStyle(type);
+    if (style.shape === "triangle") {
+        const key = `triangle:${style.borderPixels / style.sizePixels}`;
+        let geometry = markerGeometries.get(key);
+        if (!geometry) {
+            geometry = triangleOutlineGeometry(style.borderPixels / style.sizePixels);
+            markerGeometries.set(key, geometry);
+        }
+        return new THREE.Mesh(geometry, flatMarkerMaterials[type] ?? flatMarkerMaterials.celestialGroup);
+    }
+    const material = celestialMaterials[/** @type {keyof typeof celestialMaterials} */ (type)] ?? systemMaterial;
+    return new THREE.Mesh(systemGeometry, material);
 }
 
 /**
@@ -117,7 +182,8 @@ export function createHeightStem() {
 export function createFootprint() {
     const footprint = new THREE.Mesh(footprintGeometry, footprintMaterial);
     footprint.rotation.x = -Math.PI / 2;
-    footprint.position.y = 0.015;
+    // The per-view screen-size calculation supplies a scale-appropriate floor offset.
+    footprint.position.y = 0;
     return footprint;
 }
 
@@ -125,27 +191,99 @@ export function createFootprint() {
 export const gridFadeStart = 9;
 export const gridFadeEnd = 10;
 
-/** Create a one-unit grid, fading smoothly to a circle around the editing origin. */
+/** Grid geometry, shaders and ruler typography live here; the controller supplies scale. */
+export const gridAppearance = {
+    radiusPixels: 500,
+    targetCellPixels: 80,
+    unitTransitionMs: 100,
+    labelHeightPixels: 22,
+    labelOffsetPixels: 18,
+    /** 0 = center, 1 = circular edge. */
+    axisLabelRadiusFraction: 0.58,
+    /** Sideways gap from the axis, as a multiple of labelOffsetPixels. */
+    axisLabelOffsetMultiplier: 3
+};
+
+/** A flat, antialiased grid. Fine subdivisions fade in without moving existing lines. */
 export function createMapGrid() {
-    const grid = new THREE.GridHelper(20, 20, "#eeeeee", "#939393");
-    grid.material.transparent = true;
-    grid.material.opacity = 0.35;
-    grid.material.depthWrite = false;
-    // Fade each fragment, rather than the line endpoints, so long lines fade smoothly too.
-    grid.material.onBeforeCompile = shader => {
-        shader.uniforms.gridFadeStart = { value: gridFadeStart };
-        shader.uniforms.gridFadeEnd = { value: gridFadeEnd };
-        shader.vertexShader = `varying vec2 vGridPosition;\n${shader.vertexShader}`
-            .replace("#include <begin_vertex>",
-                "#include <begin_vertex>\nvGridPosition = position.xz;");
-        shader.fragmentShader = `varying vec2 vGridPosition;
-            uniform float gridFadeStart;
-            uniform float gridFadeEnd;\n${shader.fragmentShader}`
-            .replace("#include <color_fragment>", `#include <color_fragment>
-                diffuseColor.a *= 1.0 - smoothstep(gridFadeStart, gridFadeEnd, length(vGridPosition));`);
-    };
-    grid.material.customProgramCacheKey = () => "circular-grid-fade";
-    return grid;
+    const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    const material = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: {
+            fineSpacing: { value: 0.1 }, fineOpacity: { value: 1 },
+            previousFineSpacing: { value: 0.1 }, previousFineOpacity: { value: 1 }, scaleBlend: { value: 1 },
+            fadeStart: { value: gridFadeStart / gridFadeEnd },
+            gridColor: { value: new THREE.Color("#939393") },
+            axisColor: { value: new THREE.Color("#eeeeee") }
+        },
+        vertexShader: `
+            varying vec2 gridPosition;
+            #include <common>
+            #include <logdepthbuf_pars_vertex>
+            void main() {
+                gridPosition = position.xz;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                #include <logdepthbuf_vertex>
+            }`,
+        fragmentShader: `
+            varying vec2 gridPosition;
+            uniform float fineSpacing;
+            uniform float fineOpacity;
+            uniform float previousFineSpacing;
+            uniform float previousFineOpacity;
+            uniform float scaleBlend;
+            uniform float fadeStart;
+            uniform vec3 gridColor;
+            uniform vec3 axisColor;
+            #include <common>
+            #include <logdepthbuf_pars_fragment>
+            float lines(float spacing) {
+                vec2 cell = gridPosition / spacing;
+                vec2 distanceToLine = abs(fract(cell - 0.5) - 0.5) / max(fwidth(cell), vec2(0.000001));
+                return 1.0 - min(min(distanceToLine.x, distanceToLine.y), 1.0);
+            }
+            void main() {
+                #include <logdepthbuf_fragment>
+                float currentGrid = max(lines(fineSpacing) * fineOpacity, lines(fineSpacing * 10.0));
+                float previousGrid = max(lines(previousFineSpacing) * previousFineOpacity, lines(previousFineSpacing * 10.0));
+                float grid = mix(previousGrid, currentGrid, scaleBlend);
+                vec2 axisDistance = abs(gridPosition) / max(fwidth(gridPosition), vec2(0.000001));
+                float axis = 1.0 - min(min(axisDistance.x, axisDistance.y), 1.0);
+                float fade = 1.0 - smoothstep(fadeStart, 1.0, length(gridPosition));
+                gl_FragColor = vec4(mix(gridColor, axisColor, axis), max(grid * 0.35, axis * 0.5) * fade);
+                #include <colorspace_fragment>
+            }`
+    });
+    return new THREE.Mesh(geometry, material);
+}
+
+const rulerLabelGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+/** Flat text on the X/Z floor, with its own disposable texture and material.
+ * @param {string} text
+ */
+export function createGridRulerLabel(text) {
+    const canvas = document.createElement("canvas");
+    const drawing = canvas.getContext("2d");
+    if (!drawing) throw new Error("Cannot create grid ruler text.");
+    drawing.font = "28px sans-serif";
+    canvas.width = Math.ceil(drawing.measureText(text).width) + 16;
+    canvas.height = 44;
+    drawing.font = "28px sans-serif";
+    drawing.fillStyle = "#c5ceca";
+    drawing.textAlign = "center";
+    drawing.textBaseline = "middle";
+    drawing.fillText(text, canvas.width / 2, canvas.height / 2);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({
+        map: texture, transparent: true, depthWrite: false,
+        side: THREE.DoubleSide, toneMapped: false
+    });
+    const mesh = new THREE.Mesh(rulerLabelGeometry, material);
+    mesh.renderOrder = 1;
+    return { mesh, aspect: canvas.width / canvas.height,
+        dispose() { mesh.removeFromParent(); material.dispose(); texture.dispose(); } };
 }
 
 /** Create the translucent demonstration cube. */

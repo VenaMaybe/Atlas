@@ -4,10 +4,10 @@ import * as THREE from "three";
 import { createWorldStore } from "../scripts/worldStore.js";
 import { createSelectionState } from "../scripts/selectionState.js";
 import { createEditingContext } from "../scripts/editingContext.js";
-import { createSystemLayer } from "../scripts/systemLayer.js";
+import { createCelestialLayer } from "../scripts/celestialLayer.js";
 import { createHistory } from "../scripts/history.js";
 import { createEditorCommands } from "../scripts/editorCommands.js";
-import { prepareCatalogImport } from "../scripts/catalogImport.js";
+import { prepareCatalogImport } from "../test csv data in/catalogImport.js";
 
 function setup() {
     const store = createWorldStore();
@@ -20,7 +20,7 @@ function setup() {
         store, selection, history, context,
         navigation: {
             focusAt: position => navigated.push(position),
-            home: () => navigated.push("home"),
+            enterSpace: (space, position) => { context.setSpace(space); context.setOrigin(position); navigated.push("home"); },
             reset: () => navigated.push("reset")
         },
         cancelTools: () => selection.clear(),
@@ -29,25 +29,44 @@ function setup() {
     return { store, selection, context, history, commands, navigated, setBusy: value => { busy = value; } };
 }
 
+test("live edits to one field undo as one action, with separate sessions kept separate", () => {
+    const { store, commands } = setup();
+    const record = store.addCelestialGroup("Original", { x: 0, y: 0, z: 0 });
+    commands.editEntity(record.id, { name: "N" }, "name:1");
+    commands.editEntity(record.id, { name: "Ne" }, "name:1");
+    commands.editEntity(record.id, { name: "New" }, "name:1");
+    commands.editEntity(record.id, { notes: "A note" }, "notes:2");
+    commands.undo();
+    assert.equal(store.getEntity(record.id).name, "New");
+    assert.equal(store.getEntity(record.id).notes, "");
+    commands.undo();
+    assert.equal(store.getEntity(record.id).name, "Original");
+    commands.redo();
+    assert.equal(store.getEntity(record.id).name, "New");
+    commands.editEntity(record.id, { name: "Different" }, "name:1");
+    commands.undo();
+    assert.equal(store.getEntity(record.id).name, "New");
+});
+
 test("shared commands place, edit, delete and navigate through a consistent history", () => {
     const { store, selection, commands, history, navigated, setBusy } = setup();
-    commands.placeSystem({ x: 10, y: 2, z: 3 });
+    commands.placeEntity({ x: 10, y: 2, z: 3 });
     const [id] = selection.getIds();
-    commands.editSystem(id, { name: "Eidolon", notes: "A settlement", position: { x: 10, y: 2, z: 3 } });
-    commands.focusSystem(id);
+    commands.editEntity(id, { name: "Eidolon", notes: "A settlement", position: { x: 10, y: 2, z: 3 } });
+    commands.focusEntity(id);
     assert.deepEqual(navigated, [{ x: 10, y: 2, z: 3 }]);
     commands.editProject({ title: "World", description: "Description" });
     assert.equal(store.getSnapshot().project.title, "World");
     assert.equal(commands.deleteSelected(), 1);
-    assert.equal(store.getSystems().length, 0);
+    assert.equal(store.getCelestialGroups().length, 0);
     commands.undo();
-    assert.equal(store.getSystem(id).name, "Eidolon");
+    assert.equal(store.getEntity(id).name, "Eidolon");
     assert.deepEqual(selection.getIds(), [id]);
     commands.redo();
-    assert.equal(store.getSystems().length, 0);
+    assert.equal(store.getCelestialGroups().length, 0);
     setBusy(true);
     assert.throws(() => commands.undo(), /current drag/);
-    assert.equal(history.getState().undo, "delete systems");
+    assert.equal(history.getState().undo, "delete celestial entities");
     setBusy(false);
     commands.openProject(createWorldStore().getSnapshot());
     assert.equal(navigated.at(-1), "home");
@@ -57,15 +76,16 @@ test("shared commands place, edit, delete and navigate through a consistent hist
 test("metadata changes, imports and undo preserve unaffected scene objects", () => {
     const { store, selection, context, commands } = setup();
     const scene = new THREE.Scene();
-    const layer = createSystemLayer(scene, store, context, selection);
-    commands.placeSystem({ x: 1, y: 2, z: 3 });
+    const layer = createCelestialLayer(scene, store, context, selection);
+    store.subscribe(() => layer.refresh());
+    commands.placeEntity({ x: 1, y: 2, z: 3 });
     const first = scene.children[0];
-    const id = first.userData.systemId;
+    const id = first.userData.entityId;
     commands.editProject({ title: "Renamed world", description: "No mesh changes" });
     assert.equal(scene.children[0], first);
     commands.undo();
     assert.equal(scene.children[0], first);
-    commands.editSystem(id, { name: "Changed", notes: "", position: { x: 2, y: 3, z: 4 } });
+    commands.editEntity(id, { name: "Changed", notes: "", position: { x: 2, y: 3, z: 4 } });
     assert.equal(scene.children[0], first);
     commands.undo();
     assert.equal(scene.children[0], first);
@@ -84,14 +104,16 @@ test("metadata changes, imports and undo preserve unaffected scene objects", () 
     layer.dispose();
 });
 
-test("a rejected batch deletion restores records and selection without losing protected contents", () => {
+test("deleting a celestialGroup removes its local space and undo restores the complete container", () => {
     const { store, selection, commands } = setup();
-    const first = store.addSystem("Ordinary", { x: 0, y: 0, z: 0 });
-    const parent = store.addSystem("Has contents", { x: 1, y: 0, z: 0 });
+    const first = store.addCelestialGroup("Ordinary", { x: 0, y: 0, z: 0 });
+    const parent = store.addCelestialGroup("Has contents", { x: 1, y: 0, z: 0 });
     store.addSpace("Contents", "au", parent.id);
     selection.setIds([first.id, parent.id]);
     const original = store.getSnapshot();
-    assert.throws(() => commands.deleteSelected(), /internal coordinate space/);
+    commands.deleteSelected();
+    assert.equal(store.getEntities().length, 0);
+    commands.undo();
     assert.deepEqual(store.getSnapshot(), original);
     assert.deepEqual(selection.getIds(), [first.id, parent.id]);
 });
