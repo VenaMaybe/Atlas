@@ -113,13 +113,73 @@ These are static records, not simulated motion, orbital solutions or automatic s
 
 ## Projects, saving and undo
 
-The YAML panel above the views is a separate scratch editor and starts empty. It uses the reference
-site's Ace 1.36.2 settings, Material Icons, and YAMLJS 0.3.0 validation. Ace's YAML worker supplies
-gutter errors; the checkmark opens validation output below using the reference's error format.
-Fullscreen is an in-page overlay, with Escape to return. The history icon restores the last nonempty
-text saved in this browser; ordinary undo/redo uses Ace's keyboard shortcuts. The disk icon downloads
-a local YAML file instead of publishing online. Text and undo are independent of the map and project JSON.
-All dependencies, fonts, and workers are served locally; third-party assets and licenses are in `assets/vendor`.
+The YAML panel defines the same world as the map and forms. Start with `Locations: []`, paste a
+Locations outline, open a YAML file with the folder icon, or click Sample. Opening YAML replaces
+the outline as an undoable edit; it does not merge two worlds. Each location has a
+`name`, `type` list, optional `info`, and optional nested `contains`. A planet with moons remains a
+body, not a group marker. `[City, Planet]` means one planet with descriptive tags; it creates no city map.
+`[Label]` creates atlas-style text, with an editing footprint only while selected.
+
+`[Star, Main]` (or another spatial type with `Main`) automatically sits at its parent's local
+origin, or the scene origin at the root. Only one Main is allowed per parent. It follows the
+parent without appearing in the unplaced list. Main overrides an explicit position; coordinates
+are removed from its YAML because the tag defines the position. Remove Main to place it manually.
+
+A standalone `[City]` nested under a planet is attached information: it inherits the planet's
+location, has no independent marker, and is not offered for placement. Its name, info and other
+YAML fields remain editable and saved. `[City, Planet]` is still one physical planet with a city;
+it needs placement unless it is also Main. A standalone City must have a parent. Use `[Label, Surface]` for coasts, islands, regions and
+other text belonging to a planet's surface map. These are attached information too, retained in
+YAML without star-map markers or placement prompts. `[Label]` remains a placeable star-map label.
+
+Other locations without a saved position appear in **Unplaced objects**. Place the parent first, then choose
+**Place** beside an entry. The existing right-click/scroll/release tool positions that entry, rather
+than creating a duplicate. Escape cancels the pending placement. **Place / move selected** reuses the
+tool for an existing object. Choosing Place/Move changes the editing frame while preserving
+the camera position, target and zoom. Enter a body or group to work in its local frame. Moving a parent
+moves all placed descendants; an unplaced descendant stays unplaced. No layout or orbit is invented.
+
+In a portable YAML export, a position looks like `position: {x: 2, y: 0, z: -1, unit: au}` and is relative to its parent
+(or the shared origin for a root entry). Units are explicit once placed: ly/pc/au/km. Without an
+explicit unit, root entries and generic groups use the project's root unit, stellar-system contents
+use AU, and children of planets/moons use km. The existing adaptive ruler remains display-only.
+Local coordinates are preserved directly when writing YAML, avoiding subtraction of large world
+positions for tiny offsets. Political and physical nesting share the same hierarchy for now.
+
+The editor shows a clean worldbuilding outline. IDs, coordinates, primary-body IDs and group display
+settings live in the project, not in hidden or folded editor lines. Ordinary typing, selection,
+copying and the YAML disk download contain only the visible outline. Optional `physical` measurements
+remain readable world data, using massKg, luminosityW, temperatureK, radiusKm and ageYears.
+
+Project `sceneBindings` links outline entry paths to stable object IDs. While typing, source offsets
+track entries through name edits. Cut/paste and reordering can also match uniquely named objects.
+Ambiguous replacements pause updates and ask which existing object to retain, or whether to create a
+new unplaced object. They never silently guess using list position. Selecting an existing match shows
+it in the inspector; undo includes the identity links, map records and authored text together.
+Comments, custom fields and quotes are retained. Placement alone does not change outline text; form
+edits can update its names or physical properties. Changes that rewrite the document may normalize
+indentation to the standard outline layout. Scene-generated entries automatically use block lists,
+inline type tags and double-quoted info. Use **Format** to apply this layout to existing text; this
+is undoable and keeps object identities and placement intact. Ordinary typing is left alone. Older JSON projects with metadata in YAML are converted automatically.
+
+Valid YAML applies after a 350ms pause or when leaving the editor. Invalid syntax or scene data
+keeps the last valid scene visible and explains why updates paused. Map edits are blocked while
+an invalid draft remains, protecting it from accidental overwrite. Fix it or use Ctrl+Z in the
+editor to discard the incomplete draft. Valid text edits, form edits and map actions share the
+same undo/redo history; comments-only edits count too. A short typing burst forms one undo step.
+
+**Save project (.json)** preserves the complete workspace: the clean outline, identity links,
+positions, unplaced entries, project metadata and original catalog data. Open this file to resume.
+The YAML disk icon downloads only the clean outline, so opening it in an empty project starts with
+unplaced objects (except Main and attached information). **Export YAML with placement data** explicitly
+includes IDs, positions and group settings for a self-contained scene that can be opened with the
+YAML folder icon. Neither download automatically overwrites files or provides a backend.
+The history icon restores this browser's previous nonempty outline as an undoable edit.
+
+Ace's YAML worker still supplies gutter errors, and the checkmark opens syntax-validation output
+below the input. The scene status separately reports outline/coordinate errors. Fullscreen remains
+an in-page overlay with Escape to return. All dependencies, fonts and workers are served locally;
+third-party assets and licenses are in `assets/vendor`.
 
 Entity edits apply automatically as valid values are entered. Project details retain their own Apply button.
 **Save project** downloads a readable JSON file.
@@ -134,7 +194,7 @@ Nothing infers a star count or invents a central star. Source records and origin
 remain separate from editable worldbuilding positions.
 
 The history controller keeps up to 50 before/after world snapshots, along with selection IDs.
-One placement, grouping, ungrouping, deletion batch or field-editing session is one action.
+One placement, grouping, ungrouping, deletion batch, field-editing session or YAML typing burst is one action.
 Failures roll back the entire edit. Undo/redo restore changed records without recreating unaffected
 visuals. Saving leaves history intact; opening/new project clears it. History, selection and camera
 state are not written to the project JSON.

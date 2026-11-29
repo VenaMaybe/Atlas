@@ -22,7 +22,12 @@ Third-party files in `node_modules` are not listed here.
 | File | Purpose |
 | --- | --- |
 | [editorUI.js](scripts/editorUI.js) | Connects the panels, toolbar buttons, status messages and shortcuts. |
-| [yamlEditor.js](scripts/yamlEditor.js) | Runs the independent YAML scratch editor, local file tools, validation and text status. |
+| [yamlSceneController.js](scripts/yamlSceneController.js) | Connects live YAML, unplaced entries, placement and shared undo. |
+| [entityPlacement.js](scripts/entityPlacement.js) | Defines manual, Main-at-origin and attached City placement behavior. |
+| [sceneOutline.js](scripts/sceneOutline.js) | Keeps editor YAML clean, tracks object identity through text edits, and exports portable scenes. |
+| [yamlFormat.js](scripts/yamlFormat.js) | Formats scene YAML as readable blocks with inline type tags and quoted descriptions. |
+| [yamlScene.js](scripts/yamlScene.js) | Translates the Locations outline to world records and patches YAML without discarding comments. |
+| [yamlEditor.js](scripts/yamlEditor.js) | Runs Ace, YAML file tools, syntax validation, text status. |
 | [celestialInspector.js](scripts/celestialInspector.js) | Edits a body's physical data or a celestialGroup's membership/display choices. |
 | [sceneControls.js](scripts/sceneControls.js) | Connects the hierarchy, grouping, local focus, placement types and view modes. |
 | [projectControls.js](scripts/projectControls.js) | Handles project files, project details and unsaved-change tracking. |
@@ -33,6 +38,7 @@ Third-party files in `node_modules` are not listed here.
 
 | File | Purpose |
 | --- | --- |
+| [orthographicZoom.js](scripts/orthographicZoom.js) | Anchors orthographic zoom at the pointer without depending on clipping distances. |
 | [views.js](scripts/views.js) | Creates/resizes the canvases and sets up mouse camera controls. |
 | [cameraClipping.js](scripts/cameraClipping.js) | Fits near/far planes to the full rendered scene, including the zoom-scaled grid. |
 | [mapNavigation.js](scripts/mapNavigation.js) | Focuses the cameras and editing grid; resets camera views. |

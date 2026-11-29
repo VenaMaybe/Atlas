@@ -1,4 +1,5 @@
 // @ts-check
+import { isSpatialEntity } from "./entityPlacement.js";
 import { convertDistance } from "./units.js";
 /** @typedef {import('./projectData.js').Project} Project */
 /** @typedef {import('./projectData.js').Position} Position */
@@ -68,7 +69,7 @@ export function getDescendantIds(project, groupId) {
         for (const entity of entities) {
             if (entity.parentGroupId === parent && !ids.has(entity.id)) {
                 ids.add(entity.id);
-                if (entity.kind === "celestialGroup") pending.push(entity.id);
+                pending.push(entity.id);
             }
         }
     }
@@ -83,20 +84,23 @@ export function getRenderEntries(project, defaultMode) {
     /** @type {{entity: import('./projectData.js').CelestialEntity, selectionId: string}[]} */
     const entries = [];
 
+    const placed = (/** @type {import('./projectData.js').CelestialEntity} */ entity) => entity.placed !== false;
     /** @param {import('./projectData.js').CelestialEntity} entity */
     function visit(entity) {
+        if (!placed(entity) || !isSpatialEntity(entity)) return;
         if (entity.kind === "celestialObject") {
             entries.push({ entity, selectionId: entity.id });
+            for (const child of entities.filter(child => child.parentGroupId === entity.id)) visit(child);
             return;
         }
-        const children = entities.filter(child => child.parentGroupId === entity.id);
+        const children = entities.filter(child => child.parentGroupId === entity.id && placed(child) && isSpatialEntity(child));
         const mode = entity.displayMode === "inherit" ? defaultMode : entity.displayMode;
         if (mode === "expanded" && children.length) {
             for (const child of children) visit(child);
             return;
         }
         const descendants = getDescendantIds(project, entity.id);
-        const bodies = project.celestialObjects.filter(body => descendants.has(body.id));
+        const bodies = project.celestialObjects.filter(body => descendants.has(body.id) && placed(body) && isSpatialEntity(body));
         const primary = bodies.filter(body => entity.primaryObjectIds.includes(body.id));
         if (primary.length) {
             for (const body of primary) entries.push({ entity: body, selectionId: entity.id });
@@ -108,4 +112,17 @@ export function getRenderEntries(project, defaultMode) {
 
     for (const entity of entities.filter(entity => entity.parentGroupId === null)) visit(entity);
     return entries;
+}
+
+/** A child with local coordinates still waits for its unplaced ancestors.
+ * @param {Project} project @param {string} id
+ */
+export function isEntityPlaced(project, id) {
+    const entities = new Map([...project.celestialGroups, ...project.celestialObjects].map(entity => [entity.id, entity]));
+    let entity = entities.get(id);
+    while (entity) {
+        if (entity.placed === false) return false;
+        entity = entity.parentGroupId ? entities.get(entity.parentGroupId) : undefined;
+    }
+    return entities.has(id);
 }

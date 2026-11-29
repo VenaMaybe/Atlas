@@ -26,7 +26,7 @@ export function createSceneControls({ store, selection, context, commands, rende
         function addChildren(parentId, depth) {
             for (const entity of entities.filter(entity => entity.parentGroupId === parentId)) {
                 options.push(new Option(`${"— ".repeat(depth)}${entity.name} [${entity.kind === "celestialGroup" ? "celestialGroup: " : ""}${entity.type}]`, entity.id, false, selected.has(entity.id)));
-                if (entity.kind === "celestialGroup") addChildren(entity.id, depth + 1);
+                addChildren(entity.id, depth + 1);
             }
         }
         addChildren(null, 0);
@@ -34,7 +34,7 @@ export function createSceneControls({ store, selection, context, commands, rende
         const groupsSelected = selection.getIds().length > 0 && selection.getIds().every(id => store.getEntity(id)?.kind === "celestialGroup");
         getButton("group-selected").disabled = selected.size === 0;
         getButton("ungroup-selected").disabled = !groupsSelected;
-        getButton("enter-group").disabled = !groupsSelected || selected.size !== 1;
+        getButton("enter-group").disabled = selected.size !== 1;
         getButton("leave-group").disabled = context.focusGroupId === null;
         const focus = context.focusGroupId ? store.getEntity(context.focusGroupId)?.name : "Root scene";
         getElement("editing-focus").textContent = `Editing focus: ${focus}. Editing units: ${context.unit}. Ruler units adapt to each view's zoom. All celestial entities remain in the scene.`;

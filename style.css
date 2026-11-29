@@ -32,6 +32,7 @@ body {
     flex-wrap: wrap;
     gap: var(--view-gap);
     margin-bottom: var(--view-gap);
+    max-height: 700px;
 }
 
 .top-workspace > section {

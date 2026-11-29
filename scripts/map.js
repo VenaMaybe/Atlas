@@ -80,7 +80,13 @@ const commands = createEditorCommands({
 });
 const placement = createPositionPlacementTool({
     scene, views, cursor, context,
-    onConfirm: commands.placeEntity
+    onConfirm(position) {
+        try { commands.placeEntity(position); }
+        catch (error) {
+            const status = document.getElementById("editor-status");
+            if (status) status.textContent = error instanceof Error ? error.message : String(error);
+        }
+    }
 });
 const selectionTool = createSelectionTool({
     scene, views, context, targets: celestialScene, selection: selectionState,

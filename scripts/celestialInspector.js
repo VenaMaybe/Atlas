@@ -1,6 +1,7 @@
 // @ts-check
 import { getElement, getInput, getTextarea } from "./uiElements.js";
 import { GROUP_TYPES, OBJECT_TYPES } from "./projectData.js";
+import { placementBehavior, isSpatialEntity } from "./entityPlacement.js";
 import { getDescendantIds } from "./celestialScene.js";
 
 /** Inspect one body or celestialGroup. Fields map directly to the saved record.
@@ -47,23 +48,26 @@ export function createCelestialInspector({ store, selection, commands, actions }
 
         name.value = record.name; notes.value = record.notes;
         x.value = String(record.position.x); y.value = String(record.position.y); z.value = String(record.position.z);
+        const behavior = placementBehavior(record);
+        for (const input of [x, y, z]) input.readOnly = behavior !== "manual";
         const types = record.kind === "celestialGroup" ? GROUP_TYPES : OBJECT_TYPES;
         type.replaceChildren(...types.map(value => new Option(value, value, false, value === record.type)));
         const project = store.getSnapshot();
-        const descendants = record.kind === "celestialGroup" ? getDescendantIds(project, record.id) : new Set();
-        parent.replaceChildren(new Option("None — root scene", ""), ...project.celestialGroups
+        const descendants = getDescendantIds(project, record.id);
+        parent.replaceChildren(new Option("None — root scene", ""), ...store.getEntities()
             .filter(group => group.id !== record.id && !descendants.has(group.id))
             .map(group => new Option(group.name, group.id)));
         parent.value = record.parentGroupId ?? "";
         const space = store.getSpace(record.spaceId);
-        getElement("entity-space").textContent = `Position in ${space?.name}; unit: ${space?.unit}. Changing membership does not change position.`;
+        getElement("entity-space").textContent = behavior === "origin" ? "Main: automatically at the parent?s local origin (0, 0, 0)." :
+            behavior === "attached" ? "Attached information: inherits its parent?s location and has no separate star-map marker." : `Position in ${space?.name}; unit: ${space?.unit}. Changing membership does not change position.`;
         getElement("entity-id").textContent = `ID: ${record.id}`;
         getElement("group-fields").hidden = record.kind !== "celestialGroup";
         getElement("body-fields").hidden = record.kind !== "celestialObject";
 
         if (record.kind === "celestialGroup") {
             displayMode.value = record.displayMode;
-            const bodies = project.celestialObjects.filter(body => descendants.has(body.id));
+            const bodies = project.celestialObjects.filter(body => descendants.has(body.id) && isSpatialEntity(body));
             primaryList.replaceChildren();
             for (const body of bodies) {
                 const label = document.createElement("label");

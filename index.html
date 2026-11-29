@@ -13,6 +13,7 @@
         <script type="importmap">
             {
                 "imports": {
+                    "yaml": "./node_modules/yaml/browser/index.js",
                     "three": "./node_modules/three/build/three.module.js",
                     "three/addons/": "./node_modules/three/examples/jsm/"
                 }
@@ -40,11 +41,11 @@
                         <option value="celestialGroup">celestialGroup (stellar system)</option>
                         <option value="star">Star</option><option value="planet">Planet / rogue planet</option>
                         <option value="moon">Moon</option><option value="brownDwarf">Brown dwarf</option>
-                        <option value="smallBody">Small body</option><option value="other">Other object</option>
+                        <option value="smallBody">Small body</option><option value="label">Label</option><option value="other">Other object</option>
                     </select></label>
                     <button id="group-selected" type="button" disabled>Group selected</button>
                     <button id="ungroup-selected" type="button" disabled>Ungroup (preserve contents)</button>
-                    <button id="enter-group" type="button" disabled>Enter selected celestialGroup</button>
+                    <button id="enter-group" type="button" disabled>Enter selected object / group</button>
                     <button id="leave-group" type="button" disabled>Leave celestialGroup</button>
                     <p id="editing-focus"></p>
                     <label>Group display <select id="group-mode">
@@ -55,7 +56,7 @@
                 </div>
 
             </section>
-            <section id="yaml-panel" class="yaml-panel" data-editor-ui aria-label="Standalone YAML editor">
+            <section id="yaml-panel" class="yaml-panel" data-editor-ui aria-label="Scene YAML editor">
                 <header class="yaml-toolbar">
                     <span class="yaml-heading"><i>Input/Edit YAML</i></span>
                     <div class="yaml-actions" role="toolbar" aria-label="YAML editor tools">
@@ -69,6 +70,15 @@
                     </div>
                     <button type="button" class="yaml-sample" data-yaml-action="sample" title="Sample YAML Data"><i>Sample</i></button>
                 </header>
+                <div class="yaml-scene-tools">
+                    <div class="yaml-scene-actions">
+                        <button id="yaml-export-scene" type="button">Export YAML with placement data</button>
+                        <button id="yaml-copy-scene" type="button" title="Copy YAML with placement data">Copy</button>
+                        <button id="yaml-format" type="button" data-yaml-action="format" title="Format YAML">Format</button>
+                    </div>
+                    <p id="yaml-scene-status" role="status" aria-live="polite"></p>
+                </div>
+                <div id="yaml-match" hidden data-editor-ui></div>
                 <div id="yaml-input" aria-label="YAML input"></div>
                 <footer class="yaml-status-bar">
                     <span id="yaml-position">Ln: 1 Col: 0</span>
@@ -90,6 +100,14 @@
             </section>
         </div>
 
+        <section data-editor-ui aria-label="Unplaced objects">
+            <strong>Unplaced objects</strong> <button id="move-selected" type="button" disabled>Place / move selected</button>
+            <p id="unplaced-instructions">Choose an entry, then hold right click in either view, scroll to set height, and release to place it. Place parents before their contents.</p>
+            <div id="unplaced-list"></div>
+            <p id="placement-pending"></p>
+            <button id="cancel-pending" type="button" hidden>Cancel placement</button>
+        </section>
+
         <div class="scenes" aria-label="Star-map views">
             <div id="placer-container" aria-label="Top-down view"></div>
             <div id="map-container" aria-label="Perspective view"></div>
@@ -102,7 +120,7 @@
                 <p>Double Click a Footprint: Selects and focuses that entity</p>
                 <p>Shift + Left Drag: Selects multiple celestial entities</p>
 
-                <p>Left Drag: Orbit the 3d view</p>
+                <p>Left Drag: Pan the top-down view / orbit the 3d view</p>
                 <p>Middle Drag: Pan</p>
                 <p>Mouse Wheel: Zoom</p>
 

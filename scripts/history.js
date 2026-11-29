@@ -20,6 +20,10 @@ export function createHistory(store, selection) {
     /** @type {Set<() => void>} */
     const listeners = new Set();
 
+    /** @type {Set<() => void>} */
+    const commitHooks = new Set();
+    /** Keep derived document data inside the same undo transaction. @param {() => void} hook */
+    function beforeCommit(hook) { commitHooks.add(hook); return () => { commitHooks.delete(hook); }; }
     function notify() {
         for (const listener of listeners) listener();
     }
@@ -29,6 +33,7 @@ export function createHistory(store, selection) {
         const beforeIds = selection.getIds();
         try {
             edit();
+            for (const hook of commitHooks) hook();
         } catch (error) {
             store.restoreSnapshot(before);
             selection.setIds(beforeIds);
@@ -74,7 +79,7 @@ export function createHistory(store, selection) {
         listeners.add(listener);
         return () => { listeners.delete(listener); };
     }
-    return { execute, undo, redo, clear, subscribe,
+    return { execute, undo, redo, clear, subscribe, beforeCommit,
         getState: () => ({ undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }) };
 }
 /** @typedef {ReturnType<typeof createHistory>} History */

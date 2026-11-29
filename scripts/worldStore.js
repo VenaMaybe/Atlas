@@ -9,7 +9,7 @@ export { GALACTIC_SPACE_ID } from "./projectData.js";
 /** @typedef {import('./projectData.js').CelestialGroup} CelestialGroup */
 /** @typedef {import('./projectData.js').CelestialObject} CelestialObject */
 /** @typedef {{type: 'entity-added' | 'entity-updated' | 'entity-removed' | 'project-updated' | 'project-replaced', entity?: CelestialEntity}} WorldChange */
-/** @typedef {{name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay}} EntityChanges */
+/** @typedef {{placed?: boolean, tags?: string[], name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay}} EntityChanges */
 
 /** Plain world records. Group membership and coordinate anchors are separate relationships. */
 export function createWorldStore() {
@@ -33,8 +33,8 @@ export function createWorldStore() {
         const next = validateProject(value);
         const previous = project;
         project = next;
-        if (JSON.stringify([previous.project, previous.spaces, previous.sources]) !==
-            JSON.stringify([next.project, next.spaces, next.sources])) notify({ type: "project-updated" });
+        if (JSON.stringify([previous.project, previous.spaces, previous.sources, previous.sceneYAML, previous.sceneBindings]) !==
+            JSON.stringify([next.project, next.spaces, next.sources, next.sceneYAML, next.sceneBindings])) notify({ type: "project-updated" });
         const oldEntities = new Map([...previous.celestialGroups, ...previous.celestialObjects].map(entity => [entity.id, entity]));
         const newEntities = new Map([...next.celestialGroups, ...next.celestialObjects].map(entity => [entity.id, entity]));
         for (const entity of oldEntities.values()) {
@@ -135,7 +135,7 @@ export function createWorldStore() {
             let parent = entity.parentGroupId;
             while (parent) {
                 if (selected.has(parent)) return false;
-                parent = snapshot.celestialGroups.find(group => group.id === parent)?.parentGroupId ?? null;
+                parent = [...snapshot.celestialGroups, ...snapshot.celestialObjects].find(group => group.id === parent)?.parentGroupId ?? null;
             }
             return true;
         });
@@ -162,7 +162,15 @@ export function createWorldStore() {
         const group = { id: crypto.randomUUID(), kind: "celestialGroup", name: "New celestialGroup", notes: "", source: null,
             spaceId: GALACTIC_SPACE_ID, position: center, parentGroupId, type: "custom", primaryObjectIds: [], displayMode: "inherit" };
         next.celestialGroups.push(group);
-        for (const entity of entities) entity.parentGroupId = group.id;
+        const localSpace = { ...next.spaces.find(space => space.id === GALACTIC_SPACE_ID),
+            id: crypto.randomUUID(), name: `${group.name} local space`, parentGroupId: group.id };
+        next.spaces.push(/** @type {CoordinateSpace} */ (localSpace));
+        for (const entity of entities) {
+            const world = resolver.positionOf(entity.id);
+            entity.parentGroupId = group.id;
+            entity.spaceId = localSpace.id;
+            entity.position = { x: world.x - center.x, y: world.y - center.y, z: world.z - center.z };
+        }
         prunePrimaries(next);
         restoreSnapshot(next);
         return structuredClone(group);
@@ -204,13 +212,20 @@ export function createWorldStore() {
         const next = getSnapshot();
         const removed = new Set(topLevelIds(ids));
         for (const id of [...removed]) {
-            if (next.celestialGroups.some(group => group.id === id)) {
+            if (getEntity(id)) {
                 for (const child of getDescendantIds(next, id)) removed.add(child);
             }
         }
-        for (const group of [...next.celestialGroups].reverse()) {
-            if (removed.has(group.id)) dissolveGroup(next, group.id);
+        const resolver = createCoordinateResolver(next);
+        const removedSpaces = new Set(next.spaces.filter(space => space.parentGroupId && removed.has(space.parentGroupId)).map(space => space.id));
+        for (const entity of [...next.celestialGroups, ...next.celestialObjects]) {
+            if (!removed.has(entity.id) && removedSpaces.has(entity.spaceId)) {
+                entity.position = resolver.positionOf(entity.id);
+                entity.spaceId = GALACTIC_SPACE_ID;
+            }
         }
+        next.spaces = next.spaces.filter(space => !removedSpaces.has(space.id));
+        next.celestialGroups = next.celestialGroups.filter(group => !removed.has(group.id));
         next.celestialObjects = next.celestialObjects.filter(body => !removed.has(body.id));
         prunePrimaries(next);
         restoreSnapshot(next);

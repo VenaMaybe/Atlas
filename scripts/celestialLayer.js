@@ -1,7 +1,7 @@
 // @ts-check
 import * as THREE from "three";
 import { createCelestialVisual } from "./celestialVisual.js";
-import { createCoordinateResolver, getDescendantIds, getRenderEntries } from "./celestialScene.js";
+import { createCoordinateResolver, getDescendantIds, getRenderEntries, isEntityPlaced } from "./celestialScene.js";
 import { createRenderSettings } from "./renderSettings.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { footprintRadius, footprintPickRadius, footprintSizePixels, footprintPickSizePixels } from "./visualAssets.js";
@@ -23,7 +23,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         const selected = new Set(selection.getIds());
         const project = store.getSnapshot();
         for (const id of selection.getIds()) {
-            if (project.celestialGroups.some(group => group.id === id)) {
+            if (store.getEntity(id)) {
                 for (const member of getDescendantIds(project, id)) selected.add(member);
             }
         }
@@ -41,6 +41,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         const entries = getRenderEntries(project, settings.get().groupMode);
         const remaining = new Set();
         for (const { entity, selectionId } of entries) {
+            if (!isEntityPlaced(project, entity.id)) continue;
             const key = `${selectionId}:${entity.id}`;
             remaining.add(key);
             let entry = visuals.get(key);

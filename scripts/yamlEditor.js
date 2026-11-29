@@ -1,15 +1,33 @@
 // @ts-check
+import { formatSceneYAML } from "./yamlFormat.js";
 import { getElement, getInput } from "./uiElements.js";
 
-// Same optional sample as the reference. The editor always starts empty.
-const sampleYAML = `InsuranceCompanies:
-    "Top Insurance Companies":
-     -Name: "Berkshire Hathaway ( BRK.A)"
-     -Market Capitalization: "$655 billion" `;
+// A small worldbuilding outline; the scene starts empty until the user writes or opens one.
+const sampleYAML = `Locations:
+    - name: Gelidum System
+      type: [Group, Star System]
+      info: "Home of the twin planets"
+      contains:
+        - name: Dawn
+          type: [Star, Main]
+          info: ""
+        - name: Caelifer
+          type: [Planet, Gas Giant]
+          info: "A gas giant with inhabited moons"
+          contains:
+            - name: Aurion
+              type: [Moon]
+              info: "A giant moon"
+    - name: Far Space
+      type: [Label]
+      info: "Starless space"
+`;
 const storageKey = "starmap.yaml-editor.previous";
 
-/** Reference editor behavior, isolated from worldStore and project history. */
-export function createYAMLEditor() {
+/** Ace presentation and file tools. Scene synchronization is injected by yamlSceneController.
+ * @param {{onChange?: (delta: import('ace-builds').Ace.Delta) => void, onBlur?: () => void, undo?: () => void, redo?: () => void, format?: () => void}} [callbacks]
+ */
+export function createYAMLEditor(callbacks = {}) {
     const panel = getElement("yaml-panel");
     const input = getElement("yaml-input");
     const feedback = getElement("yaml-feedback");
@@ -137,6 +155,12 @@ export function createYAMLEditor() {
                 }
                 case "open": fileInput.click(); break;
                 case "save": save(); break;
+                case "format": {
+                    if (callbacks.format) { callbacks.format(); editor.focus(); break; }
+                    const selection = editor.selection.toJSON();
+                    editor.session.setValue(formatSceneYAML(editor.getValue()));
+                    editor.selection.fromJSON(selection); editor.focus(); break;
+                }
                 case "validate": validate(); break;
                 case "close-validation": validationPanel.hidden = true; break;
                 case "clear": editor.setValue("", -1); editor.focus(); break;
@@ -172,6 +196,10 @@ export function createYAMLEditor() {
         if (modifier && event.key.toLowerCase() === "a") {
             (inOutput && output ? output : editor).selectAll();
             event.preventDefault(); event.stopPropagation();
+        } else if (modifier && (event.key.toLowerCase() === "z" || event.key.toLowerCase() === "y") && callbacks.undo && !inOutput) {
+            if (event.shiftKey || event.key.toLowerCase() === "y") callbacks.redo?.();
+            else callbacks.undo();
+            event.preventDefault(); event.stopPropagation();
         } else if (modifier && event.key.toLowerCase() === "s") {
             save(); event.preventDefault(); event.stopPropagation();
         }
@@ -193,8 +221,11 @@ export function createYAMLEditor() {
         finally { fileInput.value = ""; }
     }, { signal: events.signal });
 
-    function onChange() {
+    let settingText = false;
+/** @param {import('ace-builds').Ace.Delta} delta */
+    function onChange(delta) {
         updateStatus();
+        if (!settingText) callbacks.onChange?.(delta);
         // Same Ace YAML worker as the original: gutter annotations and hover errors.
         if (editor.getValue().length) {
             editor.session.setUseWorker(true);
@@ -202,16 +233,29 @@ export function createYAMLEditor() {
         }
     }
     editor.on("change", onChange);
+    const onBlur = () => callbacks.onBlur?.();
+    editor.on("blur", onBlur);
     editor.selection.on("changeCursor", updateStatus);
     const observer = new ResizeObserver(() => { editor.resize(); output?.resize(); });
     observer.observe(input);
     updateStatus();
     editor.focus();
 
-    return { dispose() {
+    return {
+        getText: () => editor.getValue(),
+        /** Replace text without moving the caret to the beginning or creating a second undo history. @param {string} text */
+        setText(text) {
+            if (text === editor.getValue()) return;
+            const selection = editor.selection.toJSON();
+            const scroll = editor.session.getScrollTop();
+            settingText = true;
+            try { editor.session.setValue(text); editor.selection.fromJSON(selection); editor.session.setScrollTop(scroll); }
+            finally { settingText = false; }
+        },
+        dispose() {
         if (fullscreen) toggleFullscreen();
         disposed = true; events.abort(); observer.disconnect(); clearTimeout(toastTimer);
-        editor.off("change", onChange); editor.selection.off("changeCursor", updateStatus);
+        editor.off("change", onChange); editor.off("blur", onBlur); editor.selection.off("changeCursor", updateStatus);
         editor.session.setUseWorker(false); editor.destroy(); output?.destroy();
     } };
 }

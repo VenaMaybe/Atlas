@@ -1,5 +1,6 @@
 // @ts-check
-import { createCoordinateResolver, getDescendantIds } from "./celestialScene.js";
+import { createCoordinateResolver, getDescendantIds, isEntityPlaced } from "./celestialScene.js";
+import { placementBehavior } from "./entityPlacement.js";
 import { convertDistance } from "./units.js";
 import { GALACTIC_SPACE_ID } from "./projectData.js";
 
@@ -17,6 +18,28 @@ export function createEditorCommands({ store, selection, history, context, navig
     /** @type {'celestialGroup' | import('./projectData.js').ObjectType} */
     let placementType = "celestialGroup";
 
+    /** @type {string | null} */
+    let pendingPlacementId = null;
+    /** @type {Set<() => void>} */
+    const placementListeners = new Set();
+    function cancelPendingPlacement() { pendingPlacementId = null; for (const listener of placementListeners) listener(); }
+    /** Choose an existing outline entry for the normal right-click placement tool. @param {string} id */
+    function beginPlacement(id) {
+        requireIdle();
+        const entity = store.getEntity(id);
+        if (!entity) throw new Error("Unknown object.");
+        if (placementBehavior(entity) !== "manual") throw new Error("This entry inherits its location. Remove Main, City, or Surface as appropriate in YAML to place it separately.");
+        if (entity.parentGroupId && !isEntityPlaced(store.getSnapshot(), entity.parentGroupId)) throw new Error("Place the parent first.");
+        const space = store.getSpace(entity.spaceId);
+        if (!space) throw new Error("Missing coordinate space.");
+        const origin = space.parentGroupId ? createCoordinateResolver(store.getSnapshot()).positionOf(space.parentGroupId) : { x: 0, y: 0, z: 0 };
+        navigation.enterSpace(space, origin, undefined, { preserveView: true });
+        pendingPlacementId = id;
+        selection.setIds([id]);
+        for (const listener of placementListeners) listener();
+    }
+    /** @param {() => void} listener */
+    function subscribePlacement(listener) { placementListeners.add(listener); return () => { placementListeners.delete(listener); }; }
     function requireIdle() {
         if (isBusy()) throw new Error("Finish or cancel the current drag first.");
     }
@@ -30,11 +53,19 @@ export function createEditorCommands({ store, selection, history, context, navig
         history.execute("place celestial entity", () => {
             const resolver = createCoordinateResolver(store.getSnapshot());
             const position = resolver.fromWorld(worldPosition, context.spaceId);
+            if (pendingPlacementId) {
+                const entity = store.getEntity(pendingPlacementId);
+                if (!entity) throw new Error("This object no longer exists.");
+                store.updateEntity(entity.id, { position: resolver.fromWorld(worldPosition, entity.spaceId), placed: true });
+                selection.setIds([entity.id]);
+                return;
+            }
             const entity = placementType === "celestialGroup" ?
                 store.addCelestialGroup("Unnamed celestialGroup", position, context.spaceId, context.focusGroupId) :
                 store.addCelestialObject(`Unnamed ${placementType}`, placementType, position, context.spaceId, context.focusGroupId);
             selection.setIds([entity.id]);
         });
+        cancelPendingPlacement();
     }
 
     /** @param {string} id @param {import('./worldStore.js').EntityChanges} changes @param {string} [mergeKey] */
@@ -73,6 +104,7 @@ export function createEditorCommands({ store, selection, history, context, navig
             selection.clear();
         });
         cancelTools();
+        cancelPendingPlacement();
         return count;
     }
 
@@ -88,6 +120,7 @@ export function createEditorCommands({ store, selection, history, context, navig
     function openProject(project) {
         requireIdle();
         cancelTools();
+        cancelPendingPlacement();
         store.replaceProject(project);
         home();
         history.clear();
@@ -96,17 +129,20 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         if (!history.getState().undo) return;
         cancelTools();
+        cancelPendingPlacement();
         history.undo();
     }
     function redo() {
         requireIdle();
         if (!history.getState().redo) return;
         cancelTools();
+        cancelPendingPlacement();
         history.redo();
     }
     /** @param {string} id */
     function focusEntity(id) {
         requireIdle();
+        if (!isEntityPlaced(store.getSnapshot(), id)) throw new Error("Place this object and its parents before focusing it.");
         navigation.focusAt(createCoordinateResolver(store.getSnapshot()).positionOf(id));
     }
 
@@ -116,10 +152,10 @@ export function createEditorCommands({ store, selection, history, context, navig
     function enterCelestialGroup(id) {
         requireIdle();
         const group = store.getEntity(id);
-        if (!group || group.kind !== "celestialGroup") throw new Error("Select one celestialGroup to enter.");
+        if (!group || !isEntityPlaced(store.getSnapshot(), id)) throw new Error("Select a placed object to enter.");
         let space = store.getSnapshot().spaces.find(space => space.parentGroupId === id);
         if (!space) {
-            const unit = group.type === "association" || group.type === "custom" ? context.rootUnit :
+            const unit = group.kind === "celestialObject" ? "km" : group.type === "association" || group.type === "custom" ? context.rootUnit :
                 group.type === "planetarySystem" ? "km" : "au";
             history.execute("create group coordinate space", () => { space = store.addSpace(`${group.name} local space`, unit, id); });
         }
@@ -129,7 +165,7 @@ export function createEditorCommands({ store, selection, history, context, navig
             const origin = resolver.positionOf(id);
             const descendants = getDescendantIds(project, id);
             let radius = 0;
-            for (const entity of store.getEntities().filter(entity => descendants.has(entity.id))) {
+            for (const entity of store.getEntities().filter(entity => descendants.has(entity.id) && isEntityPlaced(project, entity.id))) {
                 const position = resolver.positionOf(entity.id);
                 const bodyRadius = entity.kind === "celestialObject" && entity.properties.radiusKm !== null ?
                     convertDistance(entity.properties.radiusKm, "km", context.rootUnit) : 0;
@@ -154,7 +190,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         navigation.reset();
     }
-    return { placeEntity, setPlacementType, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
+    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, placeEntity, setPlacementType, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
         importCatalog, openProject, undo, redo, focusEntity, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

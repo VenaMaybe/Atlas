@@ -1,7 +1,7 @@
 // @ts-check
 import { createSpatialMarker } from "./spatialMarker.js";
 import * as THREE from "three";
-import { createSelectionIndicator, footprintRadius, footprintSizePixels, getCelestialMarkerStyle, markerStyles } from "./visualAssets.js";
+import { createAtlasLabel, createSelectionIndicator, footprintRadius, footprintSizePixels, getCelestialMarkerStyle, markerStyles } from "./visualAssets.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { markerDiameter } from "./renderSettings.js";
 import { convertDistance } from "./units.js";
@@ -19,6 +19,8 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     let current = structuredClone(entity);
     let currentPosition = new THREE.Vector3();
     let selected = false;
+    let label = entity.type === "label" ? createAtlasLabel(entity.name) : null;
+    if (label) visual.group.add(label.sprite);
 
     /**
      * Update from data, optionally changing the plane used for the height stem.
@@ -27,6 +29,9 @@ export function createCelestialVisual(entity, floorHeight = 0) {
      * @param {number} [floor]
      */
     function update(record, position, floor = floorHeight) {
+        if (label && current.name !== record.name) {
+            label.dispose(); label = createAtlasLabel(record.name); visual.group.add(label.sprite);
+        }
         current = structuredClone(record);
         floorHeight = floor;
         currentPosition.set(position.x, position.y, position.z);
@@ -40,7 +45,15 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit */
     function scaleForView(view, settings, rootUnit) {
         const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, currentPosition);
-        if (units !== null && current.kind === "celestialObject") {
+        if (label) {
+            visual.marker.visible = false; visual.stem.visible = false;
+            visual.footprint.visible = false; selectionIndicator.visible = false;
+            label.sprite.visible = units !== null;
+            if (units !== null) {
+                label.sprite.position.set(0, currentPosition.y - floorHeight, 0);
+                label.sprite.scale.set(label.heightPixels * units * label.aspect, label.heightPixels * units, 1);
+            }
+        } else if (units !== null && current.kind === "celestialObject") {
             const radius = current.kind === "celestialObject" ? current.properties.radiusKm : null;
             const diameter = radius === null ? null : convertDistance(2 * radius, "km", rootUnit);
             const preferences = settings.get();
@@ -52,7 +65,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         // Imprints remain selectable even when physical planets are smaller than one pixel.
         const floor = new THREE.Vector3(currentPosition.x, floorHeight, currentPosition.z);
         const floorUnits = worldUnitsPerPixel(view.camera, view.renderer.domElement, floor);
-        visual.footprint.visible = floorUnits !== null;
+        visual.footprint.visible = floorUnits !== null && (!label || selected);
         selectionIndicator.visible = selected && floorUnits !== null;
         if (floorUnits === null) return;
         const footprintScale = footprintSizePixels * floorUnits / (2 * footprintRadius);
@@ -63,5 +76,6 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     }
 
     return { ...visual, update, setSelected, scaleForView,
+        dispose() { label?.dispose(); visual.dispose(); },
         setFloor: (/** @type {number} */ floor) => update(current, currentPosition, floor) };
 }

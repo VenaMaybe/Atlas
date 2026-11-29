@@ -290,3 +290,26 @@ export function createGridRulerLabel(text) {
 export function createDemoCube() {
     return new THREE.Mesh(cubeGeometry, cubeMaterial);
 }
+
+/** Atlas-style text: all label texture/material creation lives with the other assets.
+ * @param {string} text
+ */
+export function createAtlasLabel(text) {
+    const canvas = document.createElement("canvas");
+    const drawing = canvas.getContext("2d");
+    if (!drawing) throw new Error("Cannot draw scene label.");
+    drawing.font = "32px sans-serif";
+    canvas.width = Math.ceil(drawing.measureText(text).width) + 16;
+    canvas.height = 48;
+    drawing.font = "32px sans-serif";
+    drawing.fillStyle = "#d5dfdb";
+    drawing.textAlign = "center";
+    drawing.textBaseline = "middle";
+    drawing.fillText(text, canvas.width / 2, canvas.height / 2);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
+    const sprite = new THREE.Sprite(material);
+    return { sprite, aspect: canvas.width / canvas.height, heightPixels: 24,
+        dispose() { sprite.removeFromParent(); material.dispose(); texture.dispose(); } };
+}
