@@ -1,6 +1,7 @@
 // @ts-check
 import { readLayout, findArea, splitArea, joinAreas, joinBounds, neighborSide, closeArea, swapEditors, dockArea, resizeBoundary, boundaryEdges, topology, right, bottom } from './layout.js';
 import { dockingTarget, splitFactor } from './gestures.js';
+import { createDropdown } from './dropdown.js';
 
 /** @typedef {import('./layout.js').Layout} Layout */
 /** @typedef {import('./layout.js').Area} Area */
@@ -14,16 +15,16 @@ import { dockingTarget, splitFactor } from './gestures.js';
  * @property {(visible: boolean) => void} [visibility]
  * @property {() => void} [dispose]
  */
-/** @typedef {{label: string, icon: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void}) => EditorInstance}} EditorDefinition */
+/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void}) => EditorInstance}} EditorDefinition */
 /** @typedef {{element: HTMLElement, instance: EditorInstance}} MountedEditor */
-/** @typedef {{element: HTMLElement, select: HTMLSelectElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController}} MountedArea */
+/** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController}} MountedArea */
 /** @typedef {{kind: 'resize' | 'corner' | 'move' | 'split' | 'join' | 'duplicate', before: Layout, sourceId: string, edgeId: string,
  * axis: 'x' | 'y', start: Point, current: Point, targetId: string | null, side: Side | 'center', factor: number,
  * pointerId: number | null, corner: string, moved: boolean, shift: boolean, preview: Layout | null}} Interaction */
 
 /** Blender-style areas rendered with ordinary HTML. No docking library or UI framework.
  * @param {HTMLElement} root
- * @param {{layout: Layout, editors: Record<string, EditorDefinition>, onChange?: (layout: Layout) => void,
+ * @param {{layout: Layout, editors: Record<string, EditorDefinition>, theme?: string, onChange?: (layout: Layout) => void,
  * onStatus?: (message: string) => void, onPopout?: (area: Area) => void}} options
  */
 export function createWorkspace(root, options) {
@@ -54,6 +55,7 @@ export function createWorkspace(root, options) {
     const guide = document.createElement('div');
     guide.className = 'split-guide'; guide.hidden = true;
     root.classList.add('blender-workspace');
+    root.dataset.workspaceTheme = options.theme ?? 'blender';
     root.tabIndex = 0;
     root.append(areaLayer, edgeLayer, overlay, guide);
 
@@ -92,6 +94,7 @@ export function createWorkspace(root, options) {
     function changed() { if (!disposed) options.onChange?.(snapshot()); }
     /** @param {MountedArea} area */
     function disposeArea(area) {
+        area.dropdown.dispose();
         area.events.abort();
         for (const editor of area.editors.values()) editor.instance.dispose?.();
         area.element.remove();
@@ -122,19 +125,26 @@ export function createWorkspace(root, options) {
         element.className = 'workspace-area'; element.dataset.area = area.id;
         element.setAttribute('aria-label', 'Editor area');
         const header = document.createElement('header'); header.className = 'area-header';
+        const tab = document.createElement('div'); tab.className = 'area-editor-tab';
+        const icon = document.createElement('span'); icon.className = 'area-editor-icon'; icon.setAttribute('aria-hidden', 'true');
         const select = document.createElement('select'); select.className = 'editor-select';
         select.setAttribute('aria-label', 'Editor type');
         for (const [id, definition] of Object.entries(options.editors)) select.add(new Option(`${definition.icon}  ${definition.label}`, id));
         select.addEventListener('change', () => run(() => setEditor(area.id, select.value)), { signal: areaEvents.signal });
+        const arrow = document.createElement('span'); arrow.className = 'area-editor-arrow'; arrow.dataset.icon = 'expand_more'; arrow.setAttribute('aria-hidden', 'true');
+        tab.append(icon, select, arrow);
         const title = document.createElement('span'); title.className = 'area-title-drag';
+        title.dataset.icon = 'drag_indicator';
         title.textContent = '⠿'; title.title = 'Drag to dock this editor; drop in the center to swap';
         const maximize = document.createElement('button'); maximize.type = 'button'; maximize.textContent = '⛶';
+        maximize.dataset.icon = 'expand_content';
         maximize.title = 'Maximize area (Ctrl + Space)'; maximize.setAttribute('aria-label', 'Maximize area');
         maximize.addEventListener('click', () => toggleMaximize(area.id), { signal: areaEvents.signal });
         const more = document.createElement('button'); more.type = 'button'; more.textContent = '⋮';
+        more.dataset.icon = 'more_horiz';
         more.title = 'Area options'; more.setAttribute('aria-label', 'Area options');
         more.addEventListener('click', () => { const r = more.getBoundingClientRect(); openMenu(area.id, r.left, r.bottom); }, { signal: areaEvents.signal });
-        header.append(select, title, maximize, more);
+        header.append(tab, title, maximize, more);
         const body = document.createElement('div'); body.className = 'area-body';
         element.append(header, body);
         for (const corner of ['tl', 'tr', 'bl', 'br']) {
@@ -143,7 +153,12 @@ export function createWorkspace(root, options) {
             element.append(handle);
         }
         areaLayer.append(element);
-        return { element, select, body, editors: new Map(), events: areaEvents };
+        const dropdown = createDropdown(select, {
+            theme: () => root.dataset.workspaceTheme ?? 'blender',
+            icon: value => options.editors[value]?.symbol,
+            onOpen: () => { if (interaction) cancel(); closeMenu(); }
+        });
+        return { element, select, dropdown, icon, maximize, body, editors: new Map(), events: areaEvents };
     }
     function resizeEditors() {
         for (const area of layout.areas) {
@@ -170,6 +185,14 @@ export function createWorkspace(root, options) {
             view.element.classList.toggle('maximized', layout.maximized === area.id);
             place(view.element, layout.maximized === area.id ? { x: 0, y: 0, width: 1, height: 1 } : area);
             view.select.value = area.editor;
+            view.icon.dataset.icon = options.editors[area.editor]?.symbol ?? 'article';
+            view.maximize.dataset.icon = layout.maximized === area.id ? 'collapse_content' : 'expand_content';
+            for (const option of view.select.options) {
+                const definition = options.editors[option.value];
+                const text = root.dataset.workspaceTheme === 'visual-studio' ? definition.label : `${definition.icon}  ${definition.label}`;
+                if (option.text !== text) option.text = text;
+            }
+            view.dropdown.refresh();
             if (!view.editors.has(area.editor)) {
                 const definition = options.editors[area.editor];
                 const host = document.createElement('div'); host.className = 'editor-host';
@@ -229,6 +252,7 @@ export function createWorkspace(root, options) {
         if (interaction) cancel();
         activeId = id;
         menu = document.createElement('div'); menu.className = 'area-menu'; menu.setAttribute('role', 'menu');
+        menu.dataset.workspaceTheme = root.dataset.workspaceTheme;
         const currentMenuEvents = new AbortController(); menuEvents = currentMenuEvents;
         /** @param {string} label @param {() => void} action @param {boolean} [disabled] */
         function item(label, action, disabled = false) {
@@ -410,7 +434,7 @@ export function createWorkspace(root, options) {
         if (interaction) {
             if (interaction.pointerId !== null && interaction.pointerId !== event.pointerId) return;
             event.preventDefault(); updateInteraction(p, event.ctrlKey, event.altKey);
-        } else if (activeId !== hoveredId) { activeId = hoveredId; updateActive(); }
+        } else if (root.dataset.workspaceTheme !== 'visual-studio' && activeId !== hoveredId) { activeId = hoveredId; updateActive(); }
     }, { signal: events.signal });
     root.addEventListener('pointerup', event => {
         if (interaction?.pointerId !== event.pointerId || event.button !== 0) return;
@@ -505,6 +529,15 @@ export function createWorkspace(root, options) {
 
     return {
         getLayout: snapshot,
+        /** Switch presentation without rebuilding editors or adding a layout history entry.
+         * @param {string} theme
+         */
+        setTheme(theme) {
+            if (interaction) cancel();
+            root.dataset.workspaceTheme = theme;
+            if (menu) menu.dataset.workspaceTheme = theme;
+            render();
+        },
         /** @param {unknown} value */
         load(value) {
             const next = readLayout(value); // Validate before disposing a working editor.
@@ -522,6 +555,7 @@ export function createWorkspace(root, options) {
             disposed = true; events.abort(); observer.disconnect(); closeMenu(); clearEditors();
             areaLayer.remove(); edgeLayer.remove(); overlay.remove(); guide.remove();
             root.classList.remove('blender-workspace');
+            delete root.dataset.workspaceTheme;
         }
     };
 }

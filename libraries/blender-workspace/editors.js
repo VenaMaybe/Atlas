@@ -45,7 +45,7 @@ export function createDemoEditors() {
     /** @type {Record<string, EditorDefinition>} */
     const editors = {
         viewport: {
-            label: '3D Viewport', icon: '◈',
+            label: '3D Viewport', icon: '◈', symbol: 'view_in_ar',
             create(host, saved, context) {
                 host.classList.add('viewport-editor');
                 const canvas = document.createElement('canvas'); canvas.tabIndex = 0;
@@ -79,7 +79,7 @@ export function createDemoEditors() {
             }
         },
         text: {
-            label: 'Text Editor', icon: '≡',
+            label: 'Text Editor', icon: '≡', symbol: 'article',
             create(host, saved, context) {
                 host.classList.add('text-editor');
                 const textarea = document.createElement('textarea'); textarea.spellcheck = false;
@@ -104,7 +104,7 @@ export function createDemoEditors() {
             }
         },
         outliner: {
-            label: 'Outliner', icon: '☷',
+            label: 'Outliner', icon: '☷', symbol: 'account_tree',
             create(host, saved, context) {
                 host.classList.add('outliner-editor');
                 const state = record(saved);
@@ -121,7 +121,7 @@ export function createDemoEditors() {
             }
         },
         properties: {
-            label: 'Properties', icon: '⚙',
+            label: 'Properties', icon: '⚙', symbol: 'tune',
             create(host, saved, context) {
                 host.classList.add('properties-editor');
                 const state = record(saved), events = new AbortController();
@@ -141,7 +141,7 @@ export function createDemoEditors() {
             }
         },
         timeline: {
-            label: 'Timeline', icon: '◷',
+            label: 'Timeline', icon: '◷', symbol: 'schedule',
             create(host, saved, context) {
                 host.classList.add('timeline-editor');
                 const state = record(saved), input = document.createElement('input'); input.type = 'range'; input.min = '1'; input.max = '250';

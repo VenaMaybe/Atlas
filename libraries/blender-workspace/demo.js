@@ -2,6 +2,7 @@
 import { createWorkspace } from './workspace.js';
 import { createDemoEditors } from './editors.js';
 import { singleArea, splitArea, readLayout } from './layout.js';
+import { createDropdown } from './dropdown.js';
 
 /** @param {string} id */
 function element(id) {
@@ -28,11 +29,14 @@ function initialLayout(preset = 'default') {
     return layout;
 }
 const storageKey = 'starmap.blender-workspace-lab.v1';
+const themeStorageKey = 'starmap.blender-workspace-lab.theme.v1';
 const registry = createDemoEditors();
 let saveTimer = 0;
 let starting = initialLayout();
 let initialMessage = '';
+let startingTheme = 'visual-studio';
 try {
+    if (localStorage.getItem(themeStorageKey) === 'blender') startingTheme = 'blender';
     const hash = new URLSearchParams(location.hash.slice(1));
     const duplicate = hash.get('area');
     const stored = localStorage.getItem(storageKey);
@@ -42,8 +46,10 @@ try {
         initialMessage = 'Duplicated editor in a separate browser window. Editor states are independent.';
     } else if (stored) starting = readLayout(JSON.parse(stored));
 } catch { initialMessage = 'Saved layout could not be loaded. The default workspace is shown.'; }
+document.documentElement.dataset.workspaceTheme = startingTheme;
 const workspace = createWorkspace(element('workspace'), {
     layout: starting,
+    theme: startingTheme,
     editors: registry.editors,
     onStatus(message) { element('status').textContent = message; },
     onChange(layout) {
@@ -61,11 +67,24 @@ const workspace = createWorkspace(element('workspace'), {
     }
 });
 if (initialMessage) element('status').textContent = initialMessage;
+
+const theme = /** @type {HTMLSelectElement} */ (element('theme'));
+theme.value = startingTheme;
+theme.addEventListener('change', () => {
+    document.documentElement.dataset.workspaceTheme = theme.value;
+    workspace.setTheme(theme.value);
+    for (const dropdown of toolbarDropdowns) dropdown.refresh();
+    try { localStorage.setItem(themeStorageKey, theme.value); } catch { /* The theme still works without storage. */ }
+});
 element('undo').addEventListener('click', workspace.undo);
 element('redo').addEventListener('click', workspace.redo);
 const preset = /** @type {HTMLSelectElement} */ (element('preset'));
-element('reset').addEventListener('click', () => { workspace.load(initialLayout()); preset.value = 'default'; });
+element('reset').addEventListener('click', () => {
+    workspace.load(initialLayout()); preset.value = 'default';
+    for (const dropdown of toolbarDropdowns) dropdown.refresh();
+});
 preset.addEventListener('change', () => workspace.load(initialLayout(preset.value)));
+const toolbarDropdowns = [theme, preset].map(select => createDropdown(select));
 element('save').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(workspace.getLayout(), null, 2)], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = 'workspace-layout.json'; link.click();
@@ -85,6 +104,7 @@ window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     clearTimeout(saveTimer);
     if (!location.hash.includes('area=')) try { localStorage.setItem(storageKey, JSON.stringify(workspace.getLayout())); } catch { /* Storage may be disabled. */ }
+    for (const dropdown of toolbarDropdowns) dropdown.dispose();
     workspace.dispose(); registry.dispose();
 });
 // Read-only access to the same public API used by an integrating application.

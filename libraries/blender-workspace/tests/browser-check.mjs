@@ -57,7 +57,7 @@ try {
         if (!passed) {
             const screenshot = await call('Page.captureScreenshot', { format: 'png' });
             await fs.writeFile(path.join(profile, 'failure.png'), Buffer.from(screenshot.data, 'base64'));
-            console.error('Failure details:', await evaluate(`({status:document.getElementById('status')?.textContent,layout:workspaceLab.getLayout()})`));
+            console.error('Failure details:', await evaluate(`({status:document.getElementById('status')?.textContent,layout:workspaceLab.getLayout(),events:window.gestureEvents})`));
             console.error(path.join(profile, 'failure.png'));
         }
         assert.ok(passed, label); console.log('PASS ' + label);
@@ -76,13 +76,48 @@ try {
     }
     async function undo() { await evaluate(`document.getElementById('undo').click()`); await wait(70); }
     await call('Runtime.enable'); await call('Page.enable');
-    await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/test/blender-workspace/` });
+    await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/libraries/blender-workspace/` });
     for (let i = 0; i < 100; i++) {
         if (await evaluate(`typeof workspaceLab!=='undefined' && document.querySelectorAll('.workspace-area').length===4`)) break;
         await wait(100);
     }
     await wait(300);
+    await evaluate(`document.fonts.ready`);
+    await evaluate(`window.gestureEvents=[];for(const type of ['blur','pointercancel','lostpointercapture'])window.addEventListener(type,event=>{gestureEvents.push({type,target:event.target?.className,pointerId:event.pointerId});if(gestureEvents.length>12)gestureEvents.shift();},true)`);
     await check(`workspaceLab.getLayout().areas.length===4 && !!document.querySelector('.viewport-editor canvas')`, 'default workspace and live 3D editor load');
+    await evaluate(`window.originalCanvas=document.querySelector('.viewport-editor canvas');window.originalAreas=workspaceLab.getLayout().areas.map(({id,x,y,width,height})=>({id,x,y,width,height}));window.changeTheme=value=>{const select=document.getElementById('theme');select.value=value;select.dispatchEvent(new Event('change'));};changeTheme('blender');`);
+    await check(`document.getElementById('workspace').dataset.workspaceTheme==='blender' && document.querySelector('.viewport-editor canvas')===originalCanvas`, 'theme switching retains the mounted 3D editor');
+    await evaluate(`changeTheme('visual-studio')`);
+    await check(`document.getElementById('workspace').dataset.workspaceTheme==='visual-studio' && JSON.stringify(workspaceLab.getLayout().areas.map(({id,x,y,width,height})=>({id,x,y,width,height})))===JSON.stringify(originalAreas)`, 'Visual Studio theme changes presentation without changing layout geometry');
+    await evaluate(`workspaceLab.undo()`);
+    await check(`document.getElementById('status').textContent==='Nothing to undo.'`, 'theme changes do not create layout undo entries');
+    const click = async selector => {
+        const box = await bounds(selector), point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        await mouse('mouseMoved', point);
+        await mouse('mousePressed', point, { button: 'left', buttons: 1, clickCount: 1 });
+        await mouse('mouseReleased', point, { button: 'left', buttons: 0, clickCount: 1 });
+    };
+    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await check(`document.querySelectorAll('.workspace-dropdown-menu [role="option"]').length===5 && document.querySelector('.area-editor-tab select').hidden`, 'editor dropdown opens the themed list instead of a native popup');
+    const dropdownShot = await call('Page.captureScreenshot', { format: 'png' });
+    await fs.writeFile(path.join(profile, 'dropdown.png'), Buffer.from(dropdownShot.data, 'base64'));
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown' });
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+    await check(`!document.querySelector('.workspace-dropdown-menu') && document.querySelector('.area-editor-tab select').value==='viewport' && document.activeElement?.getAttribute('role')==='combobox'`, 'Escape cancels dropdown navigation and returns focus without changing editor');
+    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 't', code: 'KeyT' });
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter' });
+    await check(`document.querySelector('.area-editor-tab select').value==='text' && !!document.querySelector('.text-editor textarea') && !document.querySelector('.workspace-dropdown-menu')`, 'typing and Enter select an editor through the existing change event');
+    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await click('.workspace-dropdown-option[data-index="0"]');
+    await check(`document.querySelector('.area-editor-tab select').value==='viewport' && document.querySelector('.viewport-editor canvas')===originalCanvas`, 'mouse selection switches back without recreating the cached editor');
+    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await click('#save');
+    await check(`!document.querySelector('.workspace-dropdown-menu')`, 'clicking outside dismisses a dropdown');
+    await evaluate(`document.getElementById('theme').nextElementSibling.click()`);
+    await click('.workspace-dropdown-option[data-index="1"]');
+    await check(`document.getElementById('theme').value==='blender' && !document.getElementById('theme').hidden && !document.querySelector('.workspace-dropdown-menu')`, 'theme selection restores native controls cleanly in the Blender theme');
+    await evaluate(`changeTheme('visual-studio')`);
     const canvas = await bounds('.viewport-editor canvas');
     const orbitStart = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
     await evaluate(`window.cameraBefore=workspaceLab.getLayout().areas[0].states.viewport`);
@@ -108,7 +143,7 @@ try {
     let edge = await bounds('.area-edge.x');
     await mouse('mouseMoved', { x: edge.x + edge.width / 2, y: edge.y + edge.height / 2 });
     await wait(120);
-    await check(`(()=>{const e=document.querySelector('.area-edge.x'),p=getComputedStyle(e,'::after'),c=p.backgroundColor.match(/[\\d.]+/g);return e.getBoundingClientRect().width===7&&p.width==='3px'&&p.opacity==='1'&&c[0]===c[1]&&c[1]===c[2]&&getComputedStyle(document.getElementById('workspace')).outlineStyle==='none'})()`, 'separator retains a 7px grab zone with a thin neutral rounded hover highlight');
+    await check(`(()=>{const e=document.querySelector('.area-edge.x'),p=getComputedStyle(e,'::after'),c=p.backgroundColor.match(/[\\d.]+/g);return e.getBoundingClientRect().width===7&&p.width==='1px'&&p.opacity==='1'&&c[0]===c[1]&&c[1]===c[2]&&getComputedStyle(document.getElementById('workspace')).outlineStyle==='none'})()`, 'Visual Studio separator retains a 7px grab zone with a centered 1px visible line');
     const borderShot = await call('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(path.join(profile, 'border-hover.png'), Buffer.from(borderShot.data, 'base64'));
     const beforeWidth = await evaluate(`workspaceLab.getLayout().areas.find(a=>a.id===mainId).width`);

@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-workspace-theme="visual-studio">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Blender-style workspace lab</title>
         <link rel="stylesheet" href="workspace.css">
         <link rel="stylesheet" href="demo.css">
+        <link rel="stylesheet" href="themes/visual-studio.css">
         <script type="importmap">
             { "imports": {
                 "three": "../../node_modules/three/build/three.module.js",
@@ -14,21 +15,22 @@
         </script>
     </head>
     <body>
-        <header class="lab-toolbar">
-            <strong><span aria-hidden="true">◈</span> Workspace lab</strong>
+        <header class="workspace-toolbar lab-toolbar">
+            <strong><span aria-hidden="true" data-icon="view_quilt">◈</span> Workspace lab</strong>
             <span class="lab-caption">Blender-style area system · isolated test</span>
-            <div class="lab-actions">
-                <button id="undo" type="button" title="Undo workspace change (Ctrl + Z)">Undo</button>
-                <button id="redo" type="button" title="Redo workspace change (Ctrl + Shift + Z)">Redo</button>
+            <div class="workspace-toolbar-actions lab-actions">
+                <button id="undo" type="button" title="Undo workspace change (Ctrl + Z)"><span aria-hidden="true" data-icon="undo"></span>Undo</button>
+                <button id="redo" type="button" title="Redo workspace change (Ctrl + Shift + Z)"><span aria-hidden="true" data-icon="redo"></span>Redo</button>
+                <label>Theme <select id="theme"><option value="visual-studio">Visual Studio</option><option value="blender">Blender</option></select></label>
                 <label>Layout <select id="preset"><option value="default">Default</option><option value="quad">Editors</option><option value="single">Single area</option></select></label>
-                <button id="save" type="button">Save layout</button>
-                <label class="file-button">Load layout<input id="load" type="file" accept=".json,application/json"></label>
-                <button id="reset" type="button">Reset</button>
-                <button id="show-help" type="button">How to use</button>
+                <button id="save" type="button"><span aria-hidden="true" data-icon="save"></span>Save layout</button>
+                <label class="workspace-file-button file-button"><span aria-hidden="true" data-icon="upload_file"></span>Load layout<input id="load" type="file" accept=".json,application/json"></label>
+                <button id="reset" type="button"><span aria-hidden="true" data-icon="restart_alt"></span>Reset</button>
+                <button id="show-help" type="button"><span aria-hidden="true" data-icon="help"></span>How to use</button>
             </div>
         </header>
         <main id="workspace" aria-label="Resizable editor workspace"></main>
-        <footer class="lab-status"><span id="status" role="status" aria-live="polite"></span><span>JS + JSDoc · No Dockview</span></footer>
+        <footer class="workspace-statusbar lab-status"><span id="status" role="status" aria-live="polite"></span><span>JS + JSDoc · No Dockview</span></footer>
         <dialog id="help">
             <h2>Try the area gestures</h2>
             <p>This page is separate from your star-map project. Text, camera positions and layout changes stay in this test workspace.</p>
@@ -38,7 +40,7 @@
                 <dt>Join</dt><dd>Drag a corner outward into a neighboring editor. The preview shows the combined region; your starting editor is kept. Unmatched strips remain as separate areas.</dd>
                 <dt>Swap</dt><dd>Ctrl-drag a corner onto another editor. The areas keep their sizes and exchange their editor contents.</dd>
                 <dt>Duplicate</dt><dd>Shift-drag a corner to open an independent copy in a new browser window.</dd>
-                <dt>Move / dock</dt><dd>Drag the ⠿ handle in a header. Drop near another editor's edge to dock, or in its center to swap. Move the pointer to adjust the share; Ctrl snaps to eighths.</dd>
+                <dt>Move / dock</dt><dd>Drag the empty header space (its grip appears on hover). Drop near another editor's edge to dock, or in its center to swap. Move the pointer to adjust the share; Ctrl snaps to eighths.</dd>
                 <dt>Change editor</dt><dd>Use the selector in any header. Change away and back: the previous editor's text and camera state are retained.</dd>
                 <dt>Maximize</dt><dd>Ctrl + Space over an editor, or its ⛶ button. Repeat to restore the layout.</dd>
                 <dt>Confirm / cancel</dt><dd>Release a drag to confirm. For menu-launched operations, move then click. Escape cancels; middle click flips a menu split's direction.</dd>

@@ -132,6 +132,43 @@ test('closing prefers matching edge lengths over an earlier larger neighbor', ()
     invariants(closed);
 });
 
+test('moving the wide lower text editor extends the upper editors without duplicating Properties', () => {
+    const original = readLayout({ version: 1, maximized: null, areas: [
+        { id: 'view', editor: 'viewport', states: {}, x: 0, y: 0, width: 0.38, height: 0.5 },
+        { id: 'text', editor: 'text', states: { text: { text: 'Destination' } }, x: 0.38, y: 0, width: 0.38, height: 0.5 },
+        { id: 'source', editor: 'text', states: { text: { text: 'Moving editor' } }, x: 0, y: 0.5, width: 0.76, height: 0.5 },
+        { id: 'outliner', editor: 'outliner', states: {}, x: 0.76, y: 0, width: 0.24, height: 0.4 },
+        { id: 'properties', editor: 'properties', states: { properties: { name: 'Keep me' } }, x: 0.76, y: 0.4, width: 0.24, height: 0.6 }
+    ] });
+    // Rotate the screenshot to exercise the same fill decision on every side.
+    for (let turns = 0; turns < 4; turns++) {
+        const layout = structuredClone(original);
+        for (let turn = 0; turn < turns; turn++) for (const area of layout.areas) {
+            Object.assign(area, { x: Number((1 - bottom(area)).toFixed(10)), y: area.x,
+                width: area.height, height: area.width });
+        }
+        const before = structuredClone(layout);
+        const closed = closeArea(layout, 'source');
+        const docked = dockArea(layout, 'source', 'text', ['bottom', 'left', 'top', 'right'][turns], 0.04, 0.2);
+        for (const result of [closed, docked]) {
+            invariants(result);
+            assert.equal(result.areas.length, layout.areas.length - (result === closed ? 1 : 0));
+            for (const id of ['properties', 'outliner']) {
+                assert.deepEqual(result.areas.find(area => area.id === id), layout.areas.find(area => area.id === id));
+            }
+            assert.equal(result.areas.filter(area => area.editor === 'properties').length, 1);
+            assert.equal(result.areas.filter(area => area.editor === 'viewport').length, 1);
+            for (const area of result.areas) assert.deepEqual(area.states, layout.areas.find(old => old.id === area.id).states);
+        }
+        if (turns === 0) {
+            assert.deepEqual(rect(docked.areas.find(area => area.id === 'view')), [0, 0, 0.38, 1]);
+            assert.deepEqual(rect(docked.areas.find(area => area.id === 'text')), [0.38, 0, 0.38, 0.4]);
+            assert.deepEqual(rect(docked.areas.find(area => area.id === 'source')), [0.38, 0.4, 0.38, 0.6]);
+        }
+        assert.deepEqual(layout, before);
+    }
+});
+
 test('docking preserves the original target bounds on all four sides and honors the requested fraction', () => {
     const original = screenshotLayout();
     for (const side of ['left', 'right', 'top', 'bottom']) for (const factor of [0.25, 0.5, 0.7]) {

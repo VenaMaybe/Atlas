@@ -1,8 +1,11 @@
-# Blender-style workspace experiment
+# Blender-style workspace library
 
 From `map2`, run `python -m http.server 8000`, then open
-<http://localhost:8000/test/blender-workspace/>. No build step or extra npm dependencies.
+<http://localhost:8000/libraries/blender-workspace/>. No build step or extra npm dependencies.
 The existing star-map application and its data are not connected to this test page.
+The default Visual Studio theme translates Dockview's actual CSS; use Theme → Blender
+to compare with the original presentation. See [THEMES.md](THEMES.md) for CSS sources,
+measured values, local font licenses and the theme API.
 
 ## Try it
 
@@ -31,8 +34,11 @@ The existing star-map application and its data are not connected to this test pa
 | --- | --- |
 | `layout.js` | Pure layout data, shared vertex/edge graph, split/join/resize/close/dock, validation. |
 | `gestures.js` | Pointer-based docking targets and split snapping, without DOM dependencies. |
+| `dropdown.js` | Keyboard-accessible themed select popups, keeping native values/change events. |
 | `workspace.js` | Reusable HTML workspace: pointer gestures, menus, previews, editor lifecycle, history. |
 | `workspace.css` | Reusable styling for the area system, independent of the demo page. |
+| `themes/visual-studio.css` | Optional compact Visual Studio theme and locally hosted icon/font declarations. |
+| `THEMES.md`, `assets/` | Theme reference, fonts, icon subset and third-party licenses. |
 | `types.d.ts` | Recursive JSON state type used by the JavaScript JSDoc hints. No runtime code. |
 | `editors.js` | Demo 3D viewport, text editor, outliner, properties and timeline implementations. |
 | `demo.js`, `demo.css`, `index.html` | Test-page assembly, local persistence, import/export and help. |
@@ -45,9 +51,23 @@ project's strict checking configuration. The application-level configuration is 
 An integrating application supplies an element, an initial layout, and an editor registry
 to `createWorkspace`. Each editor factory receives its host element, saved JSON state and
 a `changed` callback. It returns optional `save`, `resize`, `visibility`, and `dispose` methods.
-The returned workspace exposes `getLayout`, `load`, `split`, `maximize`, `undo`, `redo`, and `dispose`.
+The returned workspace exposes `getLayout`, `load`, `split`, `maximize`, `setTheme`, `undo`, `redo`, and `dispose`.
 Keep world data outside these editor instances: several map editors can share the same world store
 while each saves its own camera state. Supply an `onChange` callback to choose how layouts persist.
+
+From a script in `map2/scripts`, import the library directly:
+
+```js
+import { createWorkspace } from '../libraries/blender-workspace/workspace.js';
+import { singleArea } from '../libraries/blender-workspace/layout.js';
+```
+
+Load `libraries/blender-workspace/workspace.css` in the application HTML, followed by
+`libraries/blender-workspace/themes/visual-studio.css` if using that theme. The host element
+needs an explicit height or a sized grid/flex container. Register application editors with
+`createWorkspace`; do not import `demo.js` or `editors.js` into the star-map application.
+The workspace runtime has no Three.js dependency; Three.js is used only by the demo editors.
+The fonts and their licenses travel with the library in `assets/`.
 
 Areas are normalized rectangles, not nodes in a split tree. Shared vertices and atomic edge segments
 are rebuilt from their boundaries, including T-junctions. This keeps the model easy to serialize and
@@ -89,7 +109,8 @@ drawing, file serialization and operating-system window layer are not carried ov
   second editor during the drag.
 - Unequal joins retain rectangular remainders. Blender also has pixel-dependent cleanup of
   small remainders; this prototype keeps them rather than silently removing extra editors.
-  Closing fills the complete best-aligned side without Blender's recursive remainder closing.
+  Closing extends a complete neighboring side, preferring the side that creates the fewest
+  extra panels, then matching edge lengths. It does not use Blender's recursive remainder closing.
 - Splits and border drags respect pixel-based minimum sizes. A highly fragmented layout loaded
   on a much smaller screen scales proportionally; it does not automatically collapse editors.
 - Workspaces are capped at 100 areas; layout undo retains the most recent 60 changes.
@@ -98,8 +119,10 @@ drawing, file serialization and operating-system window layer are not carried ov
 ## Interaction review (2026-11-30)
 
 Compared the geometry, modal gestures, editor switching and drawing paths above with the browser
-implementation. Docking now splits its target before closing the source. Closing prefers matching
-edge lengths; ties favor leaving the docking target alone. This prevents the screenshot case from
+implementation. Docking now splits its target before closing the source. Closing compares complete
+sides and prefers avoiding extra panels before matching edge lengths; ties favor leaving the docking
+target alone. This prevents a wide bottom editor from duplicating Properties when the upper editors
+can extend downward together. It also prevents the earlier screenshot case from
 stretching the destination and leaving an unexpected viewport strip. The preview uses the same
 layout calculation as the committed operation.
 
@@ -117,8 +140,8 @@ differences listed above, rather than a claim of complete Blender parity or abse
 
 ## Checks
 
-`node --test test/blender-workspace/tests/*.test.js` from `map2` runs the geometry checks.
+`node --test libraries/blender-workspace/tests/*.test.js` from `map2` runs the geometry checks.
 
-`node test/blender-workspace/tests/browser-check.mjs` runs the browser checks with a temporary
+`node libraries/blender-workspace/tests/browser-check.mjs` runs the browser checks with a temporary
 local server and Chrome profile. On Windows it defaults to the normal Chrome installation;
 set `CHROME_BIN` for another installation. Screenshots are saved to the printed temporary path.

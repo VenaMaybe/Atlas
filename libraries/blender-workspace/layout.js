@@ -191,18 +191,30 @@ export function joinAreas(layout, keepId, removeId) {
 export function closeArea(layout, id, preserve = []) {
     if (layout.areas.length === 1) throw new Error('The last area cannot be closed.');
     const area = findArea(layout, id);
-    // Blender's screen_area_close favors matching edge lengths, not neighbor count.
-    // In particular, prefer an aligned Properties area over trimming a larger viewport.
-    const choices = layout.areas.flatMap(neighbor => {
-        if (neighbor.id === id) return [];
-        const side = neighborSide(area, neighbor);
-        if (!side) return [];
+    // Blender closes trimmed remainders recursively. We preserve editor contents instead,
+    // so rank complete sides by the extra panels they would create before edge alignment.
+    /** @type {Side[]} */
+    const sides = ['left', 'right', 'top', 'bottom'];
+    const choices = sides.flatMap(side => {
+        const neighbors = layout.areas.filter(candidate => candidate.id !== id && neighborSide(area, candidate) === side);
+        if (!neighbors.length) return [];
         const horizontal = side === 'left' || side === 'right';
         const length = horizontal ? area.height : area.width;
-        const neighborLength = horizontal ? neighbor.height : neighbor.width;
-        const touchesPreserved = layout.areas.some(candidate => preserve.includes(candidate.id) && neighborSide(area, candidate) === side);
-        return [{ side, alignment: Math.min(length, neighborLength) / Math.max(length, neighborLength), touchesPreserved }];
-    }).sort((a, b) => b.alignment - a.alignment || Number(a.touchesPreserved) - Number(b.touchesPreserved));
+        const start = horizontal ? area.y : area.x;
+        const end = horizontal ? bottom(area) : right(area);
+        let extraPanels = 0, alignment = 0;
+        for (const neighbor of neighbors) {
+            const neighborStart = horizontal ? neighbor.y : neighbor.x;
+            const neighborEnd = horizontal ? bottom(neighbor) : right(neighbor);
+            const neighborLength = horizontal ? neighbor.height : neighbor.width;
+            if (neighborStart < start - EPSILON) extraPanels++;
+            if (neighborEnd > end + EPSILON) extraPanels++;
+            alignment = Math.max(alignment, Math.min(length, neighborLength) / Math.max(length, neighborLength));
+        }
+        const touchesPreserved = neighbors.some(neighbor => preserve.includes(neighbor.id));
+        return [{ side, extraPanels, alignment, touchesPreserved }];
+    }).sort((a, b) => a.extraPanels - b.extraPanels || b.alignment - a.alignment ||
+        Number(a.touchesPreserved) - Number(b.touchesPreserved));
     const side = choices[0]?.side;
     if (!side) throw new Error('No neighboring editor can fill this area.');
     const neighbors = layout.areas.filter(candidate => candidate.id !== id && neighborSide(area, candidate) === side);

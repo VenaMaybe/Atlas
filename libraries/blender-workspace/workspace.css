@@ -8,6 +8,8 @@
 .area-header { flex-shrink: 0; height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 7px; background: #3a3a3e; border: 1px solid #48484e; border-bottom: 1px solid #252529; border-radius: 5px 5px 0 0; }
 .active > .area-header { background: #414146; }
 .area-header select { font-size: 11px; width: min(170px, 70%); max-width: 70%; border: 0; background: #303034; padding: 3px 4px; }
+.area-editor-tab { display: contents; }
+.area-editor-icon, .area-editor-arrow { display: none; }
 .area-header button { border: 0; padding: 1px 6px; font-size: 16px; background: none; height: 25px; line-height: 1; }
 .area-title-drag { flex: 1; padding: 0 6px; min-width: 8px; color: #8c8c95; text-align: right; font-size: 18px; cursor: grab; user-select: none; }
 .area-body { flex: 1; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid #44444a; border-top: 0; border-radius: 0 0 5px 5px; background: #303034; position: relative; }
@@ -49,3 +51,24 @@
 .blender-workspace [hidden] { display: none !important; }
 .area-header select, .area-header button, .area-menu button { font-family: inherit; color: inherit; }
 .area-menu { font: 12px/1.5 "Segoe UI", sans-serif; color: #c8c8cd; }
+
+/* Optional application chrome. The application supplies its own HTML and actions. */
+.workspace-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 46px; padding: 8px 12px; background: #27272b; border-bottom: 1px solid #121214; color: #c8c8cd; font: 12px/1.5 "Segoe UI", sans-serif; }
+.workspace-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-left: auto; font-size: 11px; }
+.workspace-toolbar-actions label { display: flex; align-items: center; gap: 5px; }
+.workspace-toolbar :is(button, select, .workspace-file-button) { color: inherit; font: inherit; background: #3b3b40; border: 1px solid #53535b; border-radius: 4px; padding: 4px 9px; }
+.workspace-toolbar :is(button, .workspace-file-button) { cursor: pointer; }
+.workspace-toolbar :is(button, .workspace-file-button):hover { background: #4a4a51; }
+.workspace-file-button input { display: none; }
+.workspace-statusbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 20px; padding: 0 10px; font: 10px/1.5 "Segoe UI", sans-serif; color: #a2a2ab; background: #27272b; }
+.workspace-statusbar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-toolbar[hidden], .workspace-toolbar [hidden], .workspace-statusbar[hidden], .workspace-statusbar [hidden] { display: none !important; }
+
+.workspace-dropdown-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; color: inherit; cursor: pointer; }
+.workspace-dropdown-trigger[hidden] { display: none !important; }
+.workspace-dropdown-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-dropdown-trigger > [data-icon] { display: inline-flex; flex-shrink: 0; }
+.workspace-dropdown-menu { position: fixed; z-index: 400; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: min(320px, calc(100vh - 16px)); overflow: auto; overscroll-behavior: contain; }
+.workspace-dropdown-menu *, .workspace-dropdown-menu *::before, .workspace-dropdown-menu *::after { box-sizing: border-box; }
+.workspace-dropdown-option { position: relative; display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; user-select: none; }
+.workspace-dropdown-option[aria-disabled="true"] { opacity: 0.4; cursor: default; }
