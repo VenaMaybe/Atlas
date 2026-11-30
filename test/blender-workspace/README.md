@@ -1,0 +1,124 @@
+# Blender-style workspace experiment
+
+From `map2`, run `python -m http.server 8000`, then open
+<http://localhost:8000/test/blender-workspace/>. No build step or extra npm dependencies.
+The existing star-map application and its data are not connected to this test page.
+
+## Try it
+
+- Drag a striped area corner inward to split; drag just across a neighboring edge to join.
+  Moving deeper into the neighbor offers docking instead.
+  The starting editor is retained. Unequal edge lengths leave rectangular remainder areas.
+- Ctrl-drag a corner to swap editor contents without changing the areas' bounds.
+  Shift-drag duplicates the editor into an independent browser window.
+- Drag a shared border to resize. Ctrl snaps to fractional positions and neighboring edges.
+  Shift also moves disconnected aligned borders.
+- Drag the dotted header handle onto another editor: near an edge docks there, center swaps.
+  Docking follows the pointer rather than always taking half; Ctrl snaps to eighths.
+- Right-click a border/header, or use the header's three-dot button, for area operations.
+  Menu splits follow the mouse; middle click changes direction; click confirms.
+- Escape cancels a gesture and restores its initial layout. Ctrl-Space over an editor maximizes
+  it; repeat to restore. Border handles also accept arrow keys.
+- Choose a different editor in any area. Inactive editors retain their contents and camera state.
+- Ctrl-Z / Ctrl-Shift-Z undo and redo workspace changes outside editable fields. The toolbar
+  buttons work while a text field is focused. Text editing retains its own undo behavior.
+- Layout and editor contents are remembered in this demo's own localStorage key.
+  Save/Load downloads or opens human-readable JSON; Reset is itself undoable.
+
+## Files and integration
+
+| File | Responsibility |
+| --- | --- |
+| `layout.js` | Pure layout data, shared vertex/edge graph, split/join/resize/close/dock, validation. |
+| `gestures.js` | Pointer-based docking targets and split snapping, without DOM dependencies. |
+| `workspace.js` | Reusable HTML workspace: pointer gestures, menus, previews, editor lifecycle, history. |
+| `workspace.css` | Reusable styling for the area system, independent of the demo page. |
+| `types.d.ts` | Recursive JSON state type used by the JavaScript JSDoc hints. No runtime code. |
+| `editors.js` | Demo 3D viewport, text editor, outliner, properties and timeline implementations. |
+| `demo.js`, `demo.css`, `index.html` | Test-page assembly, local persistence, import/export and help. |
+| `tests/layout.test.js` | Geometry, state transfer, rejection of invalid input and mixed operation sequences. |
+| `tests/browser-check.mjs` | Headless Chrome checks using real pointer/keyboard gestures and editor persistence. |
+
+All JavaScript uses `// @ts-check` and JSDoc types. The local `jsconfig.json` extends the
+project's strict checking configuration. The application-level configuration is unchanged.
+
+An integrating application supplies an element, an initial layout, and an editor registry
+to `createWorkspace`. Each editor factory receives its host element, saved JSON state and
+a `changed` callback. It returns optional `save`, `resize`, `visibility`, and `dispose` methods.
+The returned workspace exposes `getLayout`, `load`, `split`, `maximize`, `undo`, `redo`, and `dispose`.
+Keep world data outside these editor instances: several map editors can share the same world store
+while each saves its own camera state. Supply an `onChange` callback to choose how layouts persist.
+
+Areas are normalized rectangles, not nodes in a split tree. Shared vertices and atomic edge segments
+are rebuilt from their boundaries, including T-junctions. This keeps the model easy to serialize and
+allows joining areas independently of which previous split created them. All operations produce
+validated copies: non-overlapping rectangles must cover the entire workspace.
+
+The demo shares one offscreen WebGL renderer among its viewport canvases to avoid exhausting browser
+GPU-context limits during repeated splits. That rendering choice belongs to the demo, not the library.
+
+## Blender source studied
+
+This is a new browser implementation of the area interaction model, not a C++ translation or an
+embedded Blender build. The behavioral and structural references are:
+
+- [DNA_screen_types.h](https://github.com/blender/blender/blob/main/source/blender/makesdna/DNA_screen_types.h):
+  screen, area, shared vertices/edges and remembered editor state.
+- [screen_geometry.cc](https://github.com/blender/blender/blob/main/source/blender/editors/screen/screen_geometry.cc):
+  connected boundary selection, split limits and geometry updates.
+- [screen_edit.cc](https://github.com/blender/blender/blob/main/source/blender/editors/screen/screen_edit.cc):
+  splitting and copying area contents.
+- [screen_ops.cc](https://github.com/blender/blender/blob/main/source/blender/editors/screen/screen_ops.cc):
+  modal resize/split/join gestures, snapping, confirmation/cancellation and docking.
+- [area.cc](https://github.com/blender/blender/blob/main/source/blender/editors/screen/area.cc):
+  switching editors while retaining their previous state.
+- [screen_draw.cc](https://github.com/blender/blender/blob/main/source/blender/editors/screen/screen_draw.cc):
+  neutral, rounded area borders and resize highlights.
+- [blender_default.py](https://github.com/blender/blender/blob/main/scripts/presets/keyconfig/keymap_data/blender_default.py):
+  Ctrl-corner swap, Shift-corner duplication and workspace shortcuts.
+
+The browser uses top-left coordinates and Pointer Events. Blender's native event routing, GPU UI
+drawing, file serialization and operating-system window layer are not carried over.
+
+## Prototype limits
+
+- This tests the workspace interaction, not Blender's complete UI or its editor features.
+- Popout duplicates are independent browser windows. Native windows, synchronized project data
+  across windows, and dragging areas between separate windows are not implemented.
+- Corner splitting is previewed and applied on release. It does not continuously instantiate a
+  second editor during the drag.
+- Unequal joins retain rectangular remainders. Blender also has pixel-dependent cleanup of
+  small remainders; this prototype keeps them rather than silently removing extra editors.
+  Closing fills the complete best-aligned side without Blender's recursive remainder closing.
+- Splits and border drags respect pixel-based minimum sizes. A highly fragmented layout loaded
+  on a much smaller screen scales proportionally; it does not automatically collapse editors.
+- Workspaces are capped at 100 areas; layout undo retains the most recent 60 changes.
+- Demo text uses a textarea; plugging in the existing Ace editor is a separate integration step.
+
+## Interaction review (2026-11-30)
+
+Compared the geometry, modal gestures, editor switching and drawing paths above with the browser
+implementation. Docking now splits its target before closing the source. Closing prefers matching
+edge lengths; ties favor leaving the docking target alone. This prevents the screenshot case from
+stretching the destination and leaving an unexpected viewport strip. The preview uses the same
+layout calculation as the committed operation.
+
+Resizing uses mouse displacement from the original grab point, keeps the highlight on the selected
+connected edges during pointer capture, and cancels on Escape, right click, lost capture or window
+blur. Visible separators are neutral rounded strokes; their invisible grab zones remain 7px wide.
+Split/dock snapping and corner modifiers were checked against Blender's current source. Keyboard
+shortcuts are scoped so separate workspace instances do not all react to one keypress.
+The initial ResizeObserver notification does not cancel a drag unless the workspace actually changed size.
+
+Regression checks cover the screenshot arrangement, all four docking sides, adjacent and distant
+targets, editor identity/state, snapping, minimum sizes, pointer cancellation, history, reload and
+popouts. These checks establish the tested behavior; this remains a browser prototype with the
+differences listed above, rather than a claim of complete Blender parity or absence of every bug.
+
+## Checks
+
+`node --test test/blender-workspace/tests/*.test.js` from `map2` runs the geometry checks.
+
+`node test/blender-workspace/tests/browser-check.mjs` runs the browser checks with a temporary
+local server and Chrome profile. On Windows it defaults to the normal Chrome installation;
+set `CHROME_BIN` for another installation. Screenshots are saved to the printed temporary path.

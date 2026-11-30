@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Blender-style workspace lab</title>
+        <link rel="stylesheet" href="workspace.css">
+        <link rel="stylesheet" href="demo.css">
+        <script type="importmap">
+            { "imports": {
+                "three": "../../node_modules/three/build/three.module.js",
+                "three/addons/": "../../node_modules/three/examples/jsm/"
+            } }
+        </script>
+    </head>
+    <body>
+        <header class="lab-toolbar">
+            <strong><span aria-hidden="true">◈</span> Workspace lab</strong>
+            <span class="lab-caption">Blender-style area system · isolated test</span>
+            <div class="lab-actions">
+                <button id="undo" type="button" title="Undo workspace change (Ctrl + Z)">Undo</button>
+                <button id="redo" type="button" title="Redo workspace change (Ctrl + Shift + Z)">Redo</button>
+                <label>Layout <select id="preset"><option value="default">Default</option><option value="quad">Editors</option><option value="single">Single area</option></select></label>
+                <button id="save" type="button">Save layout</button>
+                <label class="file-button">Load layout<input id="load" type="file" accept=".json,application/json"></label>
+                <button id="reset" type="button">Reset</button>
+                <button id="show-help" type="button">How to use</button>
+            </div>
+        </header>
+        <main id="workspace" aria-label="Resizable editor workspace"></main>
+        <footer class="lab-status"><span id="status" role="status" aria-live="polite"></span><span>JS + JSDoc · No Dockview</span></footer>
+        <dialog id="help">
+            <h2>Try the area gestures</h2>
+            <p>This page is separate from your star-map project. Text, camera positions and layout changes stay in this test workspace.</p>
+            <dl>
+                <dt>Resize</dt><dd>Drag the boundary between editors. Hold Ctrl to snap. Shift extends a drag to other aligned boundaries.</dd>
+                <dt>Split</dt><dd>Grab a small striped corner and drag inward. Release to split. You can also right-click a border and choose a split direction.</dd>
+                <dt>Join</dt><dd>Drag a corner outward into a neighboring editor. The preview shows the combined region; your starting editor is kept. Unmatched strips remain as separate areas.</dd>
+                <dt>Swap</dt><dd>Ctrl-drag a corner onto another editor. The areas keep their sizes and exchange their editor contents.</dd>
+                <dt>Duplicate</dt><dd>Shift-drag a corner to open an independent copy in a new browser window.</dd>
+                <dt>Move / dock</dt><dd>Drag the ⠿ handle in a header. Drop near another editor's edge to dock, or in its center to swap. Move the pointer to adjust the share; Ctrl snaps to eighths.</dd>
+                <dt>Change editor</dt><dd>Use the selector in any header. Change away and back: the previous editor's text and camera state are retained.</dd>
+                <dt>Maximize</dt><dd>Ctrl + Space over an editor, or its ⛶ button. Repeat to restore the layout.</dd>
+                <dt>Confirm / cancel</dt><dd>Release a drag to confirm. For menu-launched operations, move then click. Escape cancels; middle click flips a menu split's direction.</dd>
+                <dt>Undo / redo</dt><dd>Ctrl + Z and Ctrl + Shift + Z outside text fields, or the toolbar buttons. Text fields retain their normal text undo.</dd>
+                <dt>Keep a workspace</dt><dd>The page remembers the layout locally. Save / Load layout also preserves the demo editor contents in a readable JSON file.</dd>
+            </dl>
+            <p>Right-click headers and borders for area options. Native Blender windows and cross-window docking are not reproduced; “Duplicate into new window” makes an independent browser copy.</p>
+            <button id="close-help" type="button">Back to workspace</button>
+        </dialog>
+        <script type="module" src="demo.js"></script>
+    </body>
+</html>

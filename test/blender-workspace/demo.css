@@ -1,0 +1,48 @@
+:root { color-scheme: dark; font: 12px/1.5 "Segoe UI", sans-serif; background: #202023; color: #c8c8cd; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0,1fr) 25px; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select, .file-button { background: #3b3b40; border: 1px solid #53535b; border-radius: 4px; padding: 4px 9px; }
+button, .file-button { cursor: pointer; }
+button:hover:not(:disabled), .file-button:hover { background: #4a4a51; }
+button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 2px solid #81adf6; outline-offset: -2px; }
+.lab-toolbar { min-height: 46px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; background: #27272b; border-bottom: 1px solid #121214; }
+.lab-toolbar strong { color: #ececf0; white-space: nowrap; }
+.lab-toolbar strong span { color: #ed9a51; padding-right: 5px; }
+.lab-caption { font-size: 11px; color: #8e8e97; }
+.lab-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; }
+.lab-actions label { display: flex; align-items: center; gap: 5px; }
+.file-button input { display: none; }
+.lab-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 10px; font-size: 10px; color: #a2a2ab; background: #27272b; }
+.lab-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-status span:last-child { flex-shrink: 0; color: #777781; }
+.viewport-editor canvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+.viewport-info { position: absolute; top: 12px; left: 12px; font-size: 11px; line-height: 1.8; color: #c2c2cb; white-space: pre-line; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.viewport-help { position: absolute; bottom: 8px; left: 10px; font-size: 10px; color: #9999a2; pointer-events: none; }
+.text-editor { display: flex; background: #242428; }
+.text-gutter { width: 42px; flex-shrink: 0; padding: 12px 10px; color: #767681; white-space: pre; overflow: hidden; text-align: right; font: 12px/1.8 Consolas, monospace; background: #29292d; }
+.text-editor textarea { flex: 1; width: 0; min-width: 0; height: 100%; resize: none; border: 0; padding: 12px; margin: 0; font: 12px/1.8 Consolas, monospace; color: #c4cce0; background: transparent; tab-size: 4; outline: none; white-space: pre; overflow: auto; }
+.outliner-editor { padding: 5px 0; overflow: auto; background: #28282d; font-size: 12px; }
+.outliner-editor p { margin: 6px 10px; }
+.outliner-editor button { width: 100%; text-align: left; white-space: pre; border: 0; border-radius: 0; background: none; padding: 4px 18px; }
+.outliner-editor button.selected { background: #3b557b; color: #eef3ff; }
+.properties-editor { padding: 14px; overflow: auto; background: #303034; }
+.properties-editor h3, .properties-editor h4 { font-weight: 500; font-size: 12px; margin: 0 0 15px; }
+.properties-editor h4 { border-top: 1px solid #47474d; margin-top: 20px; padding-top: 10px; }
+.properties-editor label { display: flex; align-items: center; gap: 12px; margin: 8px 0; justify-content: space-between; font-size: 11px; }
+.properties-editor input { min-width: 0; width: 65%; padding: 4px 6px; border: 1px solid #242428; border-radius: 4px; background: #424248; }
+.editor-note { margin-top: 25px; color: #92929d; font-size: 11px; }
+.timeline-editor { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #27272b; }
+.timeline-ticks { display: flex; justify-content: space-between; font-size: 10px; color: #9a9aa5; border-bottom: 1px solid #4a4a52; padding-bottom: 7px; }
+.timeline-editor input { width: 100%; accent-color: #71acd6; margin: 0; }
+.timeline-editor > span { font-size: 10px; color: #b4b4bf; }
+dialog { max-width: 700px; max-height: 85dvh; overflow: auto; background: #303034; color: #d1d1d8; border: 1px solid #666672; border-radius: 8px; padding: 25px; font-size: 12px; }
+dialog::backdrop { background: #0008; }
+dialog h2 { font-size: 18px; margin-top: 0; }
+dialog dl { display: grid; grid-template-columns: 100px 1fr; gap: 12px 16px; margin: 24px 0; }
+dialog dt { color: #e3bc88; }
+dialog dd { margin: 0; }
+@media (max-width: 1050px) { .lab-caption { display: none; } }
+@media (max-width: 650px) { .lab-actions { margin: 0; } .lab-status span:last-child { display: none; } .area-header { gap: 0; padding: 0 3px; } .area-header select { font-size: 10px; } }

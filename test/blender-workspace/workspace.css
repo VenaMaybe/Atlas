@@ -1,0 +1,51 @@
+/* Reusable area-system styles. Demo chrome and editor styling live in demo.css. */
+.blender-workspace { font: 12px/1.5 "Segoe UI", sans-serif; color-scheme: dark; color: #c8c8cd; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #202020; outline: none; touch-action: none; }
+.blender-workspace:focus-visible { outline: none; }
+.area-layer, .edge-layer { position: absolute; inset: 0; pointer-events: none; }
+.workspace-area { position: absolute; padding: 3px; display: flex; flex-direction: column; pointer-events: auto; min-width: 0; min-height: 0; }
+.workspace-area::before { content: ""; position: absolute; inset: 2px; z-index: 45; pointer-events: none; border: 1px solid #3d3d3d; border-radius: 6px; }
+.workspace-area.active::before { border-color: #747474; }
+.area-header { flex-shrink: 0; height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 7px; background: #3a3a3e; border: 1px solid #48484e; border-bottom: 1px solid #252529; border-radius: 5px 5px 0 0; }
+.active > .area-header { background: #414146; }
+.area-header select { font-size: 11px; width: min(170px, 70%); max-width: 70%; border: 0; background: #303034; padding: 3px 4px; }
+.area-header button { border: 0; padding: 1px 6px; font-size: 16px; background: none; height: 25px; line-height: 1; }
+.area-title-drag { flex: 1; padding: 0 6px; min-width: 8px; color: #8c8c95; text-align: right; font-size: 18px; cursor: grab; user-select: none; }
+.area-body { flex: 1; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid #44444a; border-top: 0; border-radius: 0 0 5px 5px; background: #303034; position: relative; }
+.editor-host { position: absolute; inset: 0; min-width: 0; min-height: 0; }
+.area-corner { position: absolute; width: 14px; height: 14px; z-index: 40; cursor: crosshair; opacity: .25; touch-action: none; }
+.area-corner::after { content: ""; position: absolute; inset: 3px; background: repeating-linear-gradient(135deg, #ddd 0 1px, transparent 1px 3px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.area-corner:hover { opacity: .95; }
+.area-corner.tl { top: 3px; left: 3px; transform: rotate(180deg); }
+.area-corner.tr { top: 3px; right: 3px; transform: rotate(-90deg); }
+.area-corner.bl { bottom: 3px; left: 3px; transform: rotate(90deg); }
+.area-corner.br { bottom: 3px; right: 3px; }
+.maximized .area-corner { display: none; }
+.edge-layer { z-index: 20; }
+/* Keep the full 7px grab zone. Only its neutral, rounded center is drawn. */
+.area-edge { position: absolute; pointer-events: auto; touch-action: none; outline: none; }
+.area-edge:focus-visible { outline: none; }
+.area-edge.x { width: 7px; transform: translateX(-50%); cursor: col-resize; }
+.area-edge.y { height: 7px; transform: translateY(-50%); cursor: row-resize; }
+.area-edge::after { content: ""; position: absolute; box-sizing: border-box; background: #ffffff38; border: 1px solid #17171780; border-radius: 3px; opacity: 0; transition: opacity 100ms ease-out; pointer-events: none; }
+.area-edge.x::after { width: 3px; top: 3px; bottom: 3px; left: 50%; transform: translateX(-50%); }
+.area-edge.y::after { height: 3px; left: 3px; right: 3px; top: 50%; transform: translateY(-50%); }
+.area-edge:hover::after, .area-edge:focus-visible::after, .area-edge.resizing::after { opacity: 1; }
+.area-edge.resizing::after { background: #ffffff66; }
+.blender-workspace.resizing-x, .blender-workspace.resizing-x * { cursor: col-resize !important; }
+.blender-workspace.resizing-y, .blender-workspace.resizing-y * { cursor: row-resize !important; }
+.operation-preview { position: absolute; z-index: 90; pointer-events: none; border: 1px solid #ffffff66; border-radius: 5px; background: #ffffff26; display: flex; align-items: center; justify-content: center; font-size: 14px; color: white; text-shadow: 0 1px 5px black; }
+.operation-preview[data-kind="join"] { background: #0008; border-color: #eee; }
+.operation-preview[data-kind="swap"] { background: #d59c4d30; border-color: #e6b97d; }
+.split-guide { position: absolute; z-index: 100; pointer-events: none; background: #ebebef; box-shadow: 0 0 0 1px #000b; }
+.split-guide.x { width: 2px; transform: translateX(-50%); }
+.split-guide.y { height: 2px; transform: translateY(-50%); }
+.modal { user-select: none; }
+.modal .editor-host { pointer-events: none; }
+.area-menu { position: fixed; z-index: 200; min-width: 235px; padding: 5px; border: 1px solid #606069; background: #252529; box-shadow: 0 6px 24px #0008; border-radius: 5px; }
+.area-menu button { display: block; text-align: left; width: 100%; border: 0; background: transparent; padding: 6px 10px; font-size: 12px; }
+.area-menu button:hover:not(:disabled), .area-menu button:focus-visible { background: #47628b; }
+
+.blender-workspace *, .area-menu, .area-menu * { box-sizing: border-box; }
+.blender-workspace [hidden] { display: none !important; }
+.area-header select, .area-header button, .area-menu button { font-family: inherit; color: inherit; }
+.area-menu { font: 12px/1.5 "Segoe UI", sans-serif; color: #c8c8cd; }
