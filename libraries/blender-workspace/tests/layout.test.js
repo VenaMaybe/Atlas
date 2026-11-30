@@ -56,14 +56,41 @@ test('joining aligned areas removes the boundary and retains the chosen editor a
     assert.deepEqual(joined.areas.find(area => area.id === side).states, layout.areas[1].states);
 });
 
-test('joining across unequal edge lengths preserves unmatched strips with no overlap or missing space', () => {
+test('joining across unequal edge lengths fills the source strip without duplicating its editor', () => {
     const { layout, main, side } = fixture();
     const joined = joinAreas(layout, main, side);
     invariants(joined);
-    assert.equal(joined.areas.length, 3);
+    assert.equal(joined.areas.length, 2);
     const keep = joined.areas.find(area => area.id === main);
     assert.deepEqual([keep.x, keep.y, keep.width, keep.height], [0, 0, 1, 0.4]);
     assert.equal(joined.areas.some(area => area.id === side), false);
+    assert.deepEqual(rect(joined.areas.find(area => area.editor === 'properties')), [0, 0.4, 1, 0.6]);
+    assert.equal(joined.areas.filter(area => area.editor === 'viewport').length, 1);
+});
+
+test('screenshot join expands Outliner across the top and retains just one viewport in every orientation', () => {
+    for (let turns = 0; turns < 4; turns++) {
+        const layout = screenshotLayout();
+        layout.areas.find(area => area.id === 'side').editor = 'outliner';
+        for (let turn = 0; turn < turns; turn++) for (const area of layout.areas) {
+            Object.assign(area, { x: Number((1 - bottom(area)).toFixed(10)), y: area.x,
+                width: area.height, height: area.width });
+        }
+        const before = structuredClone(layout);
+        const joined = joinAreas(layout, 'main', 'properties');
+        invariants(joined);
+        assert.equal(joined.areas.length, 4);
+        assert.equal(joined.areas.filter(area => area.editor === 'viewport').length, 1);
+        assert.deepEqual(joined.areas.find(area => area.id === 'main').states, layout.areas.find(area => area.id === 'main').states);
+        assert.deepEqual(joined.areas.find(area => area.id === 'side').states, layout.areas.find(area => area.id === 'side').states);
+        assert.deepEqual(joined.areas.find(area => area.id === 'timeline'), layout.areas.find(area => area.id === 'timeline'));
+        if (turns === 0) {
+            assert.deepEqual(rect(joined.areas.find(area => area.id === 'side')), [0, 0, 1, 0.4]);
+            assert.deepEqual(rect(joined.areas.find(area => area.id === 'main')), [0, 0.4, 1, 0.4]);
+            assert.deepEqual(rect(joined.areas.find(area => area.editor === 'properties')), [0.76, 0.8, 0.24, 0.2]);
+        }
+        assert.deepEqual(layout, before);
+    }
 });
 
 test('continuous boundary resizing moves shared T-junction vertices and clamps minimum widths', () => {

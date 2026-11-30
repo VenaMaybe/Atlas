@@ -11,7 +11,8 @@ measured values, local font licenses and the theme API.
 
 - Drag a striped area corner inward to split; drag just across a neighboring edge to join.
   Moving deeper into the neighbor offers docking instead.
-  The starting editor is retained. Unequal edge lengths leave rectangular remainder areas.
+  The starting editor is retained once. Neighbors fill unmatched parts of its old area;
+  unmatched parts of the other editor remain available.
 - Ctrl-drag a corner to swap editor contents without changing the areas' bounds.
   Shift-drag duplicates the editor into an independent browser window.
 - Drag a shared border to resize. Ctrl snaps to fractional positions and neighboring edges.
@@ -107,8 +108,9 @@ drawing, file serialization and operating-system window layer are not carried ov
   across windows, and dragging areas between separate windows are not implemented.
 - Corner splitting is previewed and applied on release. It does not continuously instantiate a
   second editor during the drag.
-- Unequal joins retain rectangular remainders. Blender also has pixel-dependent cleanup of
-  small remainders; this prototype keeps them rather than silently removing extra editors.
+- Unequal joins fill the retained editor's leftover strips with neighboring editors instead of
+  duplicating it. Unmatched parts of the removed editor remain. Blender also has pixel-dependent
+  cleanup of small remainders that this prototype does not implement.
   Closing extends a complete neighboring side, preferring the side that creates the fewest
   extra panels, then matching edge lengths. It does not use Blender's recursive remainder closing.
 - Splits and border drags respect pixel-based minimum sizes. A highly fragmented layout loaded

@@ -28,6 +28,9 @@ The implementation plan is in [celestial-plan.md](celestial-plan.md).
 
 ## Building and selecting
 
+Names appear beside bodies and groups at a consistent screen size. They avoid nearby markers
+and other names, with selected names taking priority. Label appearance is in `visualAssets.js`.
+
 - Choose what to place: a stellar-system celestialGroup or an individual body type.
 - Hold right mouse to anchor the footprint, scroll to adjust height, then release to commit.
   Height adjustment follows the camera's world-units-per-pixel conversion, so zooming in

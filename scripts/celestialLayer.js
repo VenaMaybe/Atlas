@@ -4,7 +4,8 @@ import { createCelestialVisual } from "./celestialVisual.js";
 import { createCoordinateResolver, getDescendantIds, getRenderEntries, isEntityPlaced } from "./celestialScene.js";
 import { createRenderSettings } from "./renderSettings.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
-import { footprintRadius, footprintPickRadius, footprintSizePixels, footprintPickSizePixels } from "./visualAssets.js";
+import { footprintRadius, footprintPickRadius, footprintSizePixels, footprintPickSizePixels, nameLabelAppearance } from "./visualAssets.js";
+import { projectToView } from "./screenProjection.js";
 
 /** Render the entire celestial scene. Focus is deliberately absent from visibility decisions.
  * @param {THREE.Scene} scene
@@ -14,7 +15,7 @@ import { footprintRadius, footprintPickRadius, footprintSizePixels, footprintPic
  * @param {import('./renderSettings.js').RenderSettings} [settings]
  */
 export function createCelestialLayer(scene, store, context, selection, settings = createRenderSettings()) {
-    /** @type {Map<string, {visual: ReturnType<typeof createCelestialVisual>, entityId: string, selectionId: string, position: import('./projectData.js').Position, type: string}>} */
+    /** @type {Map<string, {visual: ReturnType<typeof createCelestialVisual>, entityId: string, selectionId: string, position: import('./projectData.js').Position, type: string, name: string}>} */
     const visuals = new Map();
     let rootUnit = context.unit;
     let dirty = true;
@@ -52,12 +53,13 @@ export function createCelestialLayer(scene, store, context, selection, settings 
             }
             const position = resolver.positionOf(entity.id);
             if (!entry) {
-                entry = { visual: createCelestialVisual(entity), entityId: entity.id, selectionId, position, type: entity.type };
+                entry = { visual: createCelestialVisual(entity), entityId: entity.id, selectionId, position, type: entity.type, name: entity.name };
                 entry.visual.group.userData.selectionId = selectionId;
                 visuals.set(key, entry);
                 scene.add(entry.visual.group);
             }
             entry.position = position;
+            entry.name = entity.name;
             entry.visual.update(entity, position, context.getOrigin().y);
         }
         for (const [key, entry] of visuals) {
@@ -102,6 +104,27 @@ export function createCelestialLayer(scene, store, context, selection, settings 
             camera.lookAt(controls.target);
         }
         for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit);
+        // Names use screen-space collision checks independently for each camera.
+        // Selected names take priority; ordinary names yield to bodies and other names.
+        const canvas = view.renderer.domElement;
+        const entries = [...visuals.values()].map(entry => ({ entry, point: projectToView(entry.position, view) }));
+        const occupied = entries.flatMap(({ point }) => point ?
+            [{ x: point.x - 10, y: point.y - 10, width: 20, height: 20 }] : []);
+        entries.sort((a, b) => Number(b.entry.visual.isSelected()) - Number(a.entry.visual.isSelected()));
+        for (const { entry, point } of entries) {
+            let visible = point !== null;
+            if (point) {
+                const width = Math.min(nameLabelAppearance.labelMaxWidthPixels, entry.name.length * 7 + 14);
+                const box = { x: point.x + entry.visual.getNameOffsetPixels(),
+                    y: point.y - nameLabelAppearance.labelPixels / 2, width, height: nameLabelAppearance.labelPixels };
+                visible = box.x >= 0 && box.y >= 0 && box.x + width < canvas.clientWidth && box.y + box.height < canvas.clientHeight;
+                if (visible && !entry.visual.isSelected()) visible = !occupied.some(other =>
+                    box.x < other.x + other.width + 4 && box.x + box.width + 4 > other.x &&
+                    box.y < other.y + other.height + 4 && box.y + box.height + 4 > other.y);
+                if (visible) occupied.push(box);
+            }
+            entry.visual.showNameForView(view, visible);
+        }
     }
 
     function dispose() {

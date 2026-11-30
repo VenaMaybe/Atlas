@@ -169,26 +169,31 @@ function remainders(area, cut) {
         .map(piece => ({ ...structuredClone(area), ...piece, id: newId() }));
 }
 
-/** Keep the source editor; split off unmatched strips rather than leaving gaps.
+/** Keep one source editor; neighbors fill any unmatched parts of its old rectangle.
  * @param {Layout} layout @param {string} keepId @param {string} removeId @returns {Layout}
  */
 export function joinAreas(layout, keepId, removeId) {
     const keep = findArea(layout, keepId), remove = findArea(layout, removeId);
     const combined = joinBounds(keep, remove);
     if (!combined) throw new Error('Choose an area sharing an edge.');
-    const next = structuredClone(layout);
+    let next = structuredClone(layout);
     next.areas = next.areas.filter(area => area.id !== keepId && area.id !== removeId);
-    next.areas.push(...remainders(keep, combined), ...remainders(remove, combined), { ...structuredClone(keep), ...combined });
+    const sourceRemainders = remainders(keep, combined);
+    next.areas.push(...sourceRemainders, ...remainders(remove, combined), { ...structuredClone(keep), ...combined });
     next.maximized = null;
+    // The retained editor belongs only in the joined band. Expanding neighboring editors
+    // into its old strips avoids silently creating additional instances of that editor.
+    for (const remainder of sourceRemainders) next = closeArea(next, remainder.id, [], [keepId]);
     return readLayout(next);
 }
 
 /** Fill a closed area's space by extending all neighbors along one complete side.
  * @param {Layout} layout @param {string} id
  * @param {string[]} [preserve] Prefer leaving these areas alone when edge alignments tie.
+ * @param {string[]} [exclude] Never trim or expand these areas while filling the hole.
  * @returns {Layout}
  */
-export function closeArea(layout, id, preserve = []) {
+export function closeArea(layout, id, preserve = [], exclude = []) {
     if (layout.areas.length === 1) throw new Error('The last area cannot be closed.');
     const area = findArea(layout, id);
     // Blender closes trimmed remainders recursively. We preserve editor contents instead,
@@ -197,7 +202,7 @@ export function closeArea(layout, id, preserve = []) {
     const sides = ['left', 'right', 'top', 'bottom'];
     const choices = sides.flatMap(side => {
         const neighbors = layout.areas.filter(candidate => candidate.id !== id && neighborSide(area, candidate) === side);
-        if (!neighbors.length) return [];
+        if (!neighbors.length || neighbors.some(neighbor => exclude.includes(neighbor.id))) return [];
         const horizontal = side === 'left' || side === 'right';
         const length = horizontal ? area.height : area.width;
         const start = horizontal ? area.y : area.x;

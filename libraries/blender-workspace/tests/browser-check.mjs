@@ -68,7 +68,12 @@ try {
         const buttons = button === 'middle' ? 4 : 1;
         await mouse('mouseMoved', from);
         await mouse('mousePressed', from, { button, buttons, clickCount: 1, modifiers });
-        for (let i = 1; i <= 6; i++) await mouse('mouseMoved', { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }, { buttons, modifiers });
+        // Pace synthetic moves like a real drag so capture and rendering can settle.
+        await wait(20);
+        for (let i = 1; i <= 6; i++) {
+            await mouse('mouseMoved', { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }, { button, buttons, modifiers });
+            await wait(20);
+        }
         await inspect();
         if (cancel) await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
         await mouse('mouseReleased', to, { button, buttons: 0, clickCount: 1, modifiers });
@@ -83,7 +88,7 @@ try {
     }
     await wait(300);
     await evaluate(`document.fonts.ready`);
-    await evaluate(`window.gestureEvents=[];for(const type of ['blur','pointercancel','lostpointercapture'])window.addEventListener(type,event=>{gestureEvents.push({type,target:event.target?.className,pointerId:event.pointerId});if(gestureEvents.length>12)gestureEvents.shift();},true)`);
+    await evaluate(`window.gestureEvents=[];for(const type of ['blur','pointerdown','pointerup','pointercancel','gotpointercapture','lostpointercapture'])window.addEventListener(type,event=>{gestureEvents.push({type,target:event.target?.className,pointerId:event.pointerId,button:event.button,buttons:event.buttons,captured:event.pointerId&&document.getElementById('workspace').hasPointerCapture(event.pointerId)});if(gestureEvents.length>18)gestureEvents.shift();},true)`);
     await check(`workspaceLab.getLayout().areas.length===4 && !!document.querySelector('.viewport-editor canvas')`, 'default workspace and live 3D editor load');
     await evaluate(`window.originalCanvas=document.querySelector('.viewport-editor canvas');window.originalAreas=workspaceLab.getLayout().areas.map(({id,x,y,width,height})=>({id,x,y,width,height}));window.changeTheme=value=>{const select=document.getElementById('theme');select.value=value;select.dispatchEvent(new Event('change'));};changeTheme('blender');`);
     await check(`document.getElementById('workspace').dataset.workspaceTheme==='blender' && document.querySelector('.viewport-editor canvas')===originalCanvas`, 'theme switching retains the mounted 3D editor');
@@ -177,8 +182,22 @@ try {
     main = await bounds(`[data-area="${mainId}"]`);
     let side = await bounds(`[data-area="${sideId}"]`);
     await drag({ x: main.x + main.width - 8, y: main.y + 8 }, { x: side.x + 35, y: side.y + side.height / 2 });
-    await check(`!workspaceLab.getLayout().areas.some(a=>a.id===sideId) && workspaceLab.getLayout().areas.find(a=>a.id===mainId).width===1`, 'corner drag joins a neighboring area with unmatched strips preserved');
+    await check(`!workspaceLab.getLayout().areas.some(a=>a.id===sideId) && workspaceLab.getLayout().areas.find(a=>a.id===mainId).width===1 && workspaceLab.getLayout().areas.filter(a=>a.editor==='text').length===1`, 'corner join fills the source remainder without duplicating the editor');
     await undo();
+    main = await bounds(`[data-area="${mainId}"]`);
+    const propertiesId = await evaluate(`workspaceLab.getLayout().areas.find(a=>a.editor==='properties').id`);
+    const properties = await bounds(`[data-area="${propertiesId}"]`);
+    await evaluate(`window.beforeJoin=workspaceLab.getLayout()`);
+    await drag({ x: main.x + main.width - 8, y: main.y + main.height - 8 },
+        { x: properties.x + 20, y: main.y + main.height - 40 }, 0, false, async () => {
+            await check(`document.querySelector('.operation-preview').dataset.kind==='join'`, 'unequal join previews a join instead of a split');
+            await evaluate(`window.joinPreview=(()=>{const r=document.querySelector('.operation-preview').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()`);
+        });
+    await check(`(()=>{const l=workspaceLab.getLayout(),s=l.areas.find(a=>a.id===sideId),m=l.areas.find(a=>a.id===mainId);return l.areas.length===4&&l.areas.filter(a=>a.editor==='text').length===1&&s.x===0&&s.width===1&&m.x===0&&m.width===1&&s.y+s.height===m.y})()`, 'screenshot join expands Outliner across the top and keeps one source editor');
+    const joinedBounds = await bounds(`[data-area="${mainId}"]`);
+    await check(`Object.entries(${JSON.stringify(joinedBounds)}).every(([k,v])=>Math.abs(v-joinPreview[k])<1)`, 'join preview matches the retained editor bounds');
+    await undo();
+    await check(`JSON.stringify(workspaceLab.getLayout())===JSON.stringify(beforeJoin)`, 'undo restores all original areas and editor state after remainder cleanup');
     main = await bounds(`[data-area="${mainId}"]`); side = await bounds(`[data-area="${sideId}"]`);
     await drag({ x: main.x + main.width - 8, y: main.y + 8 }, { x: side.x + side.width / 2, y: side.y + side.height / 2 }, 2);
     await check(`workspaceLab.getLayout().areas.find(a=>a.id===mainId).editor==='outliner' && document.querySelector(selector(sideId)+' textarea').value.startsWith('Persistent editor text')`, 'Ctrl-corner drag swaps editor contents and state, matching Blender');

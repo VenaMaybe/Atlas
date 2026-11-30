@@ -1,7 +1,7 @@
 // @ts-check
 import { createSpatialMarker } from "./spatialMarker.js";
 import * as THREE from "three";
-import { createAtlasLabel, createSelectionIndicator, footprintRadius, footprintSizePixels, getCelestialMarkerStyle, markerStyles } from "./visualAssets.js";
+import { createAtlasLabel, createObjectNameLabel, nameLabelAppearance, celestialMarkerRadius, createSelectionIndicator, footprintRadius, footprintSizePixels, getCelestialMarkerStyle, markerStyles } from "./visualAssets.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { markerDiameter } from "./renderSettings.js";
 import { convertDistance } from "./units.js";
@@ -19,6 +19,9 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     let current = structuredClone(entity);
     let currentPosition = new THREE.Vector3();
     let selected = false;
+    let nameOffsetPixels = nameLabelAppearance.labelGapPixels + 8;
+    /** @type {ReturnType<typeof createObjectNameLabel> | null} */
+    let nameLabel = null;
     let label = entity.type === "label" ? createAtlasLabel(entity.name) : null;
     if (label) visual.group.add(label.sprite);
 
@@ -29,6 +32,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
      * @param {number} [floor]
      */
     function update(record, position, floor = floorHeight) {
+        if (current.name !== record.name) { nameLabel?.dispose(); nameLabel = null; }
         if (label && current.name !== record.name) {
             label.dispose(); label = createAtlasLabel(record.name); visual.group.add(label.sprite);
         }
@@ -41,6 +45,24 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     update(entity, entity.position);
     /** @param {boolean} value */
     function setSelected(value) { selected = value; selectionIndicator.visible = value; }
+
+    /** Position a camera-facing name without changing the body's saved location.
+     * @param {import('./views.js').View} view @param {boolean} visible
+     */
+    function showNameForView(view, visible) {
+        if (label || typeof document === "undefined") return;
+        if (!visible) { if (nameLabel) nameLabel.sprite.visible = false; return; }
+        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, currentPosition);
+        if (units === null) { if (nameLabel) nameLabel.sprite.visible = false; return; }
+        if (!nameLabel) { nameLabel = createObjectNameLabel(current.name); visual.group.add(nameLabel.sprite); }
+        const offset = new THREE.Vector3(nameOffsetPixels, 0, 0)
+            .applyQuaternion(view.camera.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(units);
+        nameLabel.sprite.position.copy(visual.marker.position).add(offset);
+        nameLabel.sprite.scale.set(nameLabelAppearance.labelPixels * units * nameLabel.aspect,
+            nameLabelAppearance.labelPixels * units, 1);
+        nameLabel.sprite.material.opacity = selected ? 1 : 0.75;
+        nameLabel.sprite.visible = true;
+    }
 
     /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit */
     function scaleForView(view, settings, rootUnit) {
@@ -61,6 +83,11 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             preferences.markerPixels *= style.sizePixels / markerStyles.body.sizePixels;
             visual.scaleMarkerForView(view, markerDiameter(diameter, units, preferences));
         } else visual.scaleMarkerForView(view);
+        if (units !== null && !label) {
+            const radiusPixels = current.kind === "celestialGroup" ? markerStyles.celestialGroup.sizePixels / 2 :
+                visual.marker.scale.x * celestialMarkerRadius / units;
+            nameOffsetPixels = nameLabelAppearance.labelGapPixels + radiusPixels;
+        }
 
         // Imprints remain selectable even when physical planets are smaller than one pixel.
         const floor = new THREE.Vector3(currentPosition.x, floorHeight, currentPosition.z);
@@ -75,7 +102,9 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         selectionIndicator.position.set(footprintRadius * footprintScale, floorUnits, footprintRadius * footprintScale);
     }
 
-    return { ...visual, update, setSelected, scaleForView,
-        dispose() { label?.dispose(); visual.dispose(); },
+    return { ...visual, update, setSelected, showNameForView, scaleForView,
+        getNameOffsetPixels: () => nameOffsetPixels,
+        isSelected: () => selected,
+        dispose() { label?.dispose(); nameLabel?.dispose(); visual.dispose(); },
         setFloor: (/** @type {number} */ floor) => update(current, currentPosition, floor) };
 }

@@ -57,6 +57,7 @@ Third-party files in `node_modules` are not listed here.
 | [spatialMarker.js](scripts/spatialMarker.js) | Assembles a marker, footprint and height line. |
 | [celestialVisual.js](scripts/celestialVisual.js) | Positions one celestial marker and sizes it separately for each camera. |
 | [celestialLayer.js](scripts/celestialLayer.js) | Draws the shared celestial scene without filtering by editing focus. |
+| [screenProjection.js](scripts/screenProjection.js) | Projects names into each camera view for label overlap checks. |
 | [screenSize.js](scripts/screenSize.js) | Scales objects to a desired size in screen pixels. |
 | [gridController.js](scripts/gridController.js) | Blends grid subdivisions with zoom and updates flat X/Z rulers in the active units. |
 

@@ -10,6 +10,13 @@ import * as THREE from "three";
  */
 
 export const sceneBackground = "#181a1b";
+/** Screen-space appearance of object name labels. */
+export const nameLabelAppearance = {
+    labelPixels: 18,
+    labelGapPixels: 12,
+    labelMaxWidthPixels: 230
+};
+
 /** Cursor diameter on screen in CSS pixels, independent of system size and zoom. */
 export const cursorSizePixels = 6;
 /** Shared screen sizes keep visible markers and selection hit areas in agreement. */
@@ -289,6 +296,37 @@ export function createGridRulerLabel(text) {
 /** Create the translucent demonstration cube. */
 export function createDemoCube() {
     return new THREE.Mesh(cubeGeometry, cubeMaterial);
+}
+
+/** A compact billboard name tag, independent of the object's physical radius.
+ * @param {string} text
+ */
+export function createObjectNameLabel(text) {
+    const canvas = document.createElement("canvas");
+    const drawing = canvas.getContext("2d");
+    if (!drawing) throw new Error("Cannot draw object name.");
+    drawing.font = "26px sans-serif";
+    const maxWidth = nameLabelAppearance.labelMaxWidthPixels * 2 - 20;
+    let name = text;
+    while (name.length > 1 && drawing.measureText(name).width > maxWidth) name = name.slice(0, -1);
+    if (name !== text) name = name.slice(0, -1) + "…";
+    canvas.width = Math.ceil(drawing.measureText(name).width) + 20;
+    canvas.height = 40;
+    drawing.fillStyle = "#101b29cc";
+    drawing.fillRect(0, 0, canvas.width, canvas.height);
+    drawing.font = "26px sans-serif";
+    drawing.fillStyle = "#cfdfed";
+    drawing.textBaseline = "middle";
+    drawing.fillText(name, 10, 21);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true,
+        depthTest: false, depthWrite: false, toneMapped: false });
+    const sprite = new THREE.Sprite(material);
+    sprite.center.set(0, 0.5);
+    sprite.renderOrder = 6;
+    return { sprite, aspect: canvas.width / canvas.height,
+        dispose() { sprite.removeFromParent(); material.dispose(); texture.dispose(); } };
 }
 
 /** Atlas-style text: all label texture/material creation lives with the other assets.
