@@ -4,6 +4,11 @@ From `map2`, run `npm install` once, then `python -m http.server 8000` and open
 http://localhost:8000/. Three.js is loaded from the installed local modules; no build step.
 Run checks with `npm test`. See [dictionary.md](dictionary.md) for brief descriptions of each JS file.
 
+The separate [galaxy atlas material study](test/galaxy-atlas/README.md) is available at
+<http://localhost:8000/test/galaxy-atlas/> or through **Galaxy lab** in the map headers.
+It tests volumetric pigment, density painting and different map scales in our workspace
+library. Its model and saves are independent of the main project.
+
 ## Map workspace
 
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).

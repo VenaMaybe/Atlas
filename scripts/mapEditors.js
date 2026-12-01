@@ -40,6 +40,11 @@ export function createMapEditors(session) {
                 const target = view.controls.target.clone();
                 applyCamera(next, cameraForSettings(next, target, view.camera), target);
             });
+            const studyLink = document.createElement('a');
+            studyLink.href = new URL('../test/galaxy-atlas/', import.meta.url).href;
+            studyLink.textContent = 'Galaxy lab'; studyLink.title = 'Open the separate galaxy material study';
+            studyLink.target = '_blank'; studyLink.rel = 'noopener'; studyLink.className = 'map-study-link';
+            editor.header.append(studyLink);
             /** @param {import('./mapCamera.js').CameraSettings} next
              * @param {import('./views.js').MapCamera} camera @param {THREE.Vector3} target */
             function applyCamera(next, camera, target) {

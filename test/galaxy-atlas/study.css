@@ -1,0 +1,40 @@
+body { display: grid; grid-template-rows: 34px minmax(0, 1fr) 22px; font: 12px/1.5 Inter, "Segoe UI", sans-serif; color: #ccc; }
+.study-toolbar { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #454545; background: #2d2d30; }
+.study-toolbar > span { color: #9da0a5; }
+.study-toolbar a { margin-left: auto; color: #ccc; text-decoration: none; padding: 2px 8px; }
+.study-toolbar button, .study-panel button { border: 1px solid #454545; color: #ccc; background: #333337; padding: 2px 8px; font: inherit; cursor: pointer; }
+.study-toolbar button:hover, .study-panel button:hover, .study-toolbar a:hover { background: #45454a; }
+#galaxy-workspace { min-height: 0; }
+footer { display: flex; justify-content: space-between; gap: 12px; overflow: hidden; padding: 2px 10px; background: #252526; color: #9da0a5; font-size: 10px; white-space: nowrap; }
+.galaxy-view { position: relative; background: #faf9f5; }
+.galaxy-view .map-axis-gizmo { width: 65px; height: 65px; }
+.view-readout, .view-scale { position: absolute; pointer-events: none; color: #657b7c; font: 10px/1.4 Inter, sans-serif; }
+.view-readout { left: 12px; top: 10px; background: #faf9f5bd; padding: 2px 4px; }
+.view-scale { bottom: 15px; left: 16px; border-bottom: 1px solid #7d8f90; text-align: center; padding-bottom: 4px; }
+.view-scale::before, .view-scale::after { content: ''; position: absolute; height: 5px; width: 1px; bottom: 0; background: #7d8f90; }
+.view-scale::before { left: 0; } .view-scale::after { right: 0; }
+.landmark-labels { position: absolute; inset: 0; pointer-events: none; color: #384c4d; overflow: hidden; font: 10px/1.3 Inter, sans-serif; }
+.landmark-labels button { position: absolute; padding: 0; width: 8px; height: 10px; border: 0; background: transparent; color: inherit; font: inherit; pointer-events: auto; cursor: pointer; }
+.landmark-labels button span { position: absolute; left: 8px; top: 0; white-space: nowrap; text-shadow: 0 0 4px #faf9f5; }
+.landmark-labels button::before { content: ''; position: absolute; width: 4px; height: 4px; border: 1px solid #faf9f5; border-radius: 50%; background: #384c4d; left: -3px; top: 2px; }
+.landmark-labels button.crowded span { display: none; }
+.landmark-labels button:hover::before, .landmark-labels button:focus-visible::before { background: #1b778f; outline: 1px solid #1b778f; }
+.brush-ring { pointer-events: none; position: absolute; transform: translate(-50%, -50%); border: 1px dashed #567e85; border-radius: 50%; }
+.study-panel { overflow-y: auto; box-sizing: border-box; padding: 2px 13px 16px; background: #252526; }
+.study-panel section { padding: 10px 0 13px; border-bottom: 1px solid #3b3b3d; }
+.study-panel h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: #e1e1e1; }
+.study-panel p { color: #999da2; font-size: 11px; margin: 5px 0 10px; }
+.study-panel label { display: block; margin: 8px 0; font-size: 11px; }
+.study-panel output { float: right; color: #a9b8bd; }
+.study-panel input[type="range"] { display: block; width: 100%; height: 14px; margin: 5px 0 0; accent-color: #7fa9b5; }
+.study-panel input[type="number"] { float: right; width: 85px; background: #333337; color: #ddd; border: 1px solid #454545; font: inherit; }
+.study-panel select { width: 100%; }
+.study-panel .workspace-dropdown-trigger { width: 100%; height: 25px; margin-top: 4px; border: 1px solid #454545; background: #333337; justify-content: space-between; }
+.study-panel .check-row { display: flex; gap: 5px; align-items: center; }
+.study-panel .check-row input { accent-color: #7fa9b5; }
+.color-row { display: flex; gap: 20px; } .color-row input { display: block; width: 58px; height: 23px; border: 0; padding: 0; background: transparent; }
+.study-panel button { margin: 4px 5px 0 0; font-size: 11px; }
+#galaxy-workspace .map-camera-header .workspace-dropdown-trigger { width: auto; max-width: 112px; font: inherit; padding: 0 5px; height: 20px; background: transparent; }
+#galaxy-workspace .area-editor-tab { flex-basis: 100px; }
+#galaxy-workspace .map-camera-header .map-reverse-view { font: 15px/1 sans-serif; }
+@media (max-width: 900px) { .study-toolbar > span, footer > span:last-child { display: none; } }

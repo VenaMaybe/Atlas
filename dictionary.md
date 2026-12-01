@@ -77,6 +77,17 @@ These files are not loaded by the editor. Their tests remain available.
 | [catalogImport.js](<test csv data in/catalogImport.js>) | Parses CSV, checks catalog data, converts coordinates and prepares imports. |
 | [build-nearby-example.mjs](<test csv data in/build-nearby-example.mjs>) | Builds nearby-system example files from the HYG catalog subset. |
 
+## Galaxy material experiment — `test/galaxy-atlas/`
+
+| File | Purpose |
+| --- | --- |
+| `density.js` | Defines a seeded 3D galaxy and density brush edits. |
+| `volume.js` | Draws the density as ray-marched cartographic pigment. |
+| `study.js` | Holds the shared experiment, stroke undo and study JSON. |
+| `viewports.js` | Connects independent cameras and brush gestures to one shared renderer. |
+| `panel.js` | Builds the material and structure controls. |
+| `main.js` | Assembles the experiment workspace and persistence. |
+
 ## Checks — `tests/`
 
 | File | Purpose |

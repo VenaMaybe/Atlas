@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-workspace-theme="visual-studio">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Galaxy atlas · Material study</title>
+    <link rel="stylesheet" href="../../libraries/blender-workspace/workspace.css">
+    <link rel="stylesheet" href="../../libraries/blender-workspace/themes/visual-studio.css">
+    <link rel="stylesheet" href="../../map-workspace.css">
+    <link rel="stylesheet" href="study.css">
+    <script type="importmap">{ "imports": { "three": "../../node_modules/three/build/three.module.js", "three/addons/": "../../node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+    <header class="study-toolbar">
+        <strong>Galactic atlas</strong><span>Material study</span>
+        <a href="../../">Back to map2</a>
+        <button id="save">Save study</button>
+        <button id="open">Open study</button><input id="file" type="file" accept=".json,application/json" hidden>
+        <button id="reset-layout">Reset windows</button>
+    </header>
+    <main id="galaxy-workspace" aria-label="Galaxy material workspace"></main>
+    <footer><span id="status" role="status" aria-live="polite">3D density · pigment on paper · no decorative star cloud</span><span>Experimental · 1 scene unit = 1,000 ly</span></footer>
+    <script type="module" src="main.js"></script>
+</body>
+</html>
