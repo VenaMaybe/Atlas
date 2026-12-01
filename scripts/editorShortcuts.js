@@ -7,7 +7,7 @@
 export function createEditorShortcuts({ commands, actions, save }) {
     const events = new AbortController();
     window.addEventListener("keydown", event => {
-        if (event.repeat || event.altKey) return;
+        if (event.defaultPrevented || event.repeat || event.altKey) return;
         const target = event.target instanceof Element ? event.target : null;
         if (target?.closest(".yaml-panel")) return;
         const typing = target?.closest("input, textarea, select, [contenteditable]");

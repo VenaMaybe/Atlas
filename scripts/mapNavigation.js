@@ -9,9 +9,9 @@ export function createMapNavigation(views, context) {
      */
     function focusAt(position, scaleRatio = 1) {
         context.setOrigin(position);
-        for (const { camera, controls } of views) {
+        for (const { camera, controls, plane } of views) {
             const offset = camera.position.clone().sub(controls.target).multiplyScalar(scaleRatio);
-            if ("top" in camera) offset.y = 50 * context.gridScale;
+            if ("top" in camera) offset[plane === 'xy' ? 'z' : 'y'] = 50 * context.gridScale;
             controls.target.set(position.x, position.y, position.z);
             camera.position.copy(controls.target).add(offset);
             if ("top" in camera) {

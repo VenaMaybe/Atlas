@@ -25,7 +25,7 @@ import { createDropdown } from './dropdown.js';
 /** Blender-style areas rendered with ordinary HTML. No docking library or UI framework.
  * @param {HTMLElement} root
  * @param {{layout: Layout, editors: Record<string, EditorDefinition>, theme?: string, onChange?: (layout: Layout) => void,
- * onStatus?: (message: string) => void, onPopout?: (area: Area) => void}} options
+ * onStatus?: (message: string) => void, onPopout?: (area: Area) => void, historyShortcuts?: boolean}} options
  */
 export function createWorkspace(root, options) {
     let layout = readLayout(options.layout);
@@ -489,7 +489,7 @@ export function createWorkspace(root, options) {
             return;
         }
         const editingText = event.target instanceof Element && !!event.target.closest('input,textarea,select,[contenteditable]');
-        if (!editingText && (event.ctrlKey || event.metaKey) && ['z', 'y'].includes(event.key.toLowerCase())) {
+        if (options.historyShortcuts !== false && !editingText && (event.ctrlKey || event.metaKey) && ['z', 'y'].includes(event.key.toLowerCase())) {
             event.preventDefault(); undo(event.shiftKey || event.key.toLowerCase() === 'y');
         }
         const target = event.target instanceof HTMLElement ? event.target : null;

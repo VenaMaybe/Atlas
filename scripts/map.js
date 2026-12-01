@@ -1,149 +1,71 @@
 // @ts-check
-import * as THREE from "three";
-import { createMapView, resizeMapViews, disposeMapViews } from "./views.js";
-import { createWorldStore, GALACTIC_SPACE_ID } from "./worldStore.js";
-import { createEditingContext } from "./editingContext.js";
-import { createCelestialLayer } from "./celestialLayer.js";
-import { createRenderSettings } from "./renderSettings.js";
-import { scaleMeshToPixels } from "./screenSize.js";
-import { updateCameraClipping } from "./cameraClipping.js";
-import { createCursorController } from "./cursor.js";
-import { createPositionPlacementTool } from "./positionPlacement.js";
-import { createSelectionState } from "./selectionState.js";
-import { createSelectionTool } from "./selectionTool.js";
-import { createHistory } from "./history.js";
-import { createEditorUI } from "./editorUI.js";
-import { createEditorCommands } from "./editorCommands.js";
-import { createMapNavigation } from "./mapNavigation.js";
-import { createGridController } from "./gridController.js";
-import { createMapGrid, createDemoCube, sceneBackground, originSizePixels } from "./visualAssets.js";
+import { createWorkspace } from '../libraries/blender-workspace/workspace.js';
+import { readLayout } from '../libraries/blender-workspace/layout.js';
+import { createMapScene } from './mapScene.js';
+import { createMapEditors } from './mapEditors.js';
+import { createEditorShortcuts } from './editorShortcuts.js';
+import { serializeProject } from './projectData.js';
 
-// Composition root: connect data, editing context, visuals, and interaction tools here.
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(sceneBackground);
-const store = createWorldStore();
-const space = store.getSpace(GALACTIC_SPACE_ID);
-if (!space) throw new Error("Missing galactic coordinate space.");
-const context = createEditingContext(space);
-const unsubscribeSpace = store.subscribe(change => {
-    if (change.type === "project-replaced" || change.type === "project-updated") {
-        const next = store.getSpace(GALACTIC_SPACE_ID);
-        if (next) {
-            context.setRootUnit(next.unit);
-            const current = store.getSpace(context.spaceId);
-            if (current) context.setSpace(current);
-            else navigation.enterSpace(next, { x: 0, y: 0, z: 0 });
-        }
+// Composition root: one world, three kinds of map editor, and a movable workspace.
+const host = document.getElementById('map-workspace');
+if (!host) throw new Error('Missing map workspace.');
+const status = document.getElementById('workspace-status');
+/** @param {string} message */
+function report(message) { if (status) status.textContent = message; }
+const session = createMapScene(report);
+const editors = createMapEditors(session);
+const defaultLayout = readLayout({ version: 1, maximized: null, areas: [
+    { id: 'top', editor: 'top', states: {}, x: 0, y: 0, width: 0.38, height: 0.5 },
+    { id: 'side', editor: 'side', states: {}, x: 0, y: 0.5, width: 0.38, height: 0.5 },
+    { id: 'map', editor: 'perspective', states: {}, x: 0.38, y: 0, width: 0.62, height: 1 }
+] });
+// Camera/layout preferences are separate from saved world/project data.
+const layoutKey = 'starmap.map-workspace.v1';
+let layout = defaultLayout;
+try {
+    const saved = localStorage.getItem(layoutKey);
+    if (saved) {
+        const candidate = readLayout(JSON.parse(saved));
+        if (candidate.areas.every(area => editors[area.editor])) layout = candidate;
+    }
+} catch { report('Saved workspace unavailable. Using the default views.'); }
+let saveTimer = 0;
+const workspace = createWorkspace(host, {
+    layout, editors, theme: 'visual-studio', historyShortcuts: false,
+    onStatus: report,
+    onChange(next) {
+        clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+            try { localStorage.setItem(layoutKey, JSON.stringify(next)); }
+            catch { report('Workspace preferences could not be saved in this browser.'); }
+        }, 180);
     }
 });
 
-// The grid belongs to the editing frame. Saved system positions do not.
-const grid = createMapGrid();
-context.frame.add(grid);
-const gridController = createGridController(grid, context);
-scene.add(context.frame);
-const selectionState = createSelectionState();
-const history = createHistory(store, selectionState);
-const renderSettings = createRenderSettings();
-const celestialScene = createCelestialLayer(scene, store, context, selectionState, renderSettings);
-
-const perspectiveCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
-perspectiveCamera.position.set(4, 3, 6);
-const topDownCamera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
-topDownCamera.position.set(0, 50, 0);
-topDownCamera.up.set(0, 0, -1);
-topDownCamera.lookAt(0, 0, 0);
-topDownCamera.zoom = 0.9;
-topDownCamera.updateProjectionMatrix();
-const views = [
-    createMapView("#placer-container", topDownCamera),
-    createMapView("#map-container", perspectiveCamera)
-];
-const resize = () => resizeMapViews(views);
-resize();
-const resizeObserver = new ResizeObserver(resize);
-for (const view of views) resizeObserver.observe(view.element);
-
-// Retain the demonstration cube while the editor is being developed.
-const cube = createDemoCube();
-scene.add(cube);
-const cursor = createCursorController(scene, views, context);
-const navigation = createMapNavigation(views, context);
-// These callbacks run after both tools have been created. Commands own the shared actions.
-const commands = createEditorCommands({
-    store, selection: selectionState, history, context, navigation,
-    cancelTools() {
-        placement.cancel();
-        selectionTool.clear();
-    },
-    isBusy: () => placement.isActive() || selectionTool.isActive()
-});
-const placement = createPositionPlacementTool({
-    scene, views, cursor, context,
-    onConfirm(position) {
-        try { commands.placeEntity(position); }
-        catch (error) {
-            const status = document.getElementById("editor-status");
-            if (status) status.textContent = error instanceof Error ? error.message : String(error);
-        }
-    }
-});
-const selectionTool = createSelectionTool({
-    scene, views, context, targets: celestialScene, selection: selectionState,
-    onFocus: commands.focusEntity,
-    isBlocked: () => placement.isActive()
-});
-const editorUI = createEditorUI({
-    store, selection: selectionState, history, commands, context, renderSettings
-});
-
-/**
- * Public integration hook: focus around a system without moving its saved position.
- * @param {string} id
- */
-export function focusOnEntity(id) {
-    commands.focusEntity(id);
+function saveProject() {
+    session.commands.requireIdle();
+    const project = session.store.getSnapshot();
+    const url = URL.createObjectURL(new Blob([serializeProject(project)], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url;
+    link.download = (project.project.title.replace(/[^a-z0-9_-]+/gi, '-') || 'starmap') + '.json';
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    report('Project JSON downloaded.');
 }
+const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject,
+    actions: { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
+        run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: () => false }
+});
 
-// Module-level integration points for future selection/inspector/persistence UI.
-export { store as worldStore, context as editingContext, selectionState, history, commands, renderSettings, celestialScene };
+// Stable integration points for the next editor panels. World state never lives in a window.
+export const { store: worldStore, context: editingContext, selection: selectionState,
+    history, commands, renderSettings, celestialScene } = session;
+export { workspace };
+/** @param {string} id */
+export function focusOnEntity(id) { commands.focusEntity(id); }
 
-/** Update shared state once; apply screen-size compensation before rendering each camera.
- * @param {number} time Animation timestamp in milliseconds.
- */
-function animate(time) {
-    cube.rotation.x = time / 2000;
-    cube.rotation.y = time / 1000;
-    for (const view of views) view.controls.update();
-    cursor.update();
-    placement.update();
-    for (const view of views) {
-        celestialScene.prepareForView(view);
-        gridController.prepareForView(view);
-        cursor.scaleForView(view);
-        placement.scaleForView(view);
-        cube.visible = scaleMeshToPixels(cube, view, originSizePixels, 1);
-        updateCameraClipping(scene, view.camera, view.controls.target);
-        view.renderer.render(scene, view.camera);
-    }
-}
-views[0].renderer.setAnimationLoop(animate);
-
-/** Clean up listeners and per-instance GPU resources when the page is left.
- * Shared visualAssets materials/geometries last for the lifetime of this page.
- */
-function dispose() {
-    resizeObserver.disconnect();
-    editorUI.dispose();
-    unsubscribeSpace();
-    selectionTool.dispose();
-    placement.dispose();
-    cursor.dispose();
-    celestialScene.dispose();
-    gridController.dispose();
-    disposeMapViews(views);
-}
-window.addEventListener("pagehide", event => {
-    // A cached page is paused by the browser and must still work when navigating back.
-    if (!event.persisted) dispose();
+window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    clearTimeout(saveTimer);
+    try { localStorage.setItem(layoutKey, JSON.stringify(workspace.getLayout())); } catch { /* Optional preferences. */ }
+    shortcuts.dispose(); workspace.dispose(); session.dispose();
 });

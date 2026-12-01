@@ -107,6 +107,8 @@ export function createGridController(grid, context) {
 
     /** @param {import('./views.js').View} view */
     function prepareForView(view) {
+        const side = view.plane === 'xy';
+        grid.rotation.x = side ? -Math.PI / 2 : 0;
         const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, context.getOrigin());
         if (units === null || units <= 0) return;
         const localPixel = units / context.unitScale;
@@ -140,22 +142,26 @@ export function createGridController(grid, context) {
                 { axis: "x", distance: 0, text: formatGridDistance(0, transition.fromUnit), opacity: 1 - transition.blend });
         }
         ticks.push({ axis: "x", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: "+X", opacity: 1 },
-            { axis: "z", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: "+Z", opacity: 1 });
+            { axis: "z", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: side ? "+Y" : "+Z", opacity: 1 });
         const used = new Set();
         for (const tick of ticks) {
             const key = `${tick.axis}:${tick.text}`;
             used.add(key);
             let label = labels.get(key);
             if (!label) { label = createGridRulerLabel(tick.text); labels.set(key, label); grid.add(label.mesh); }
+            // Side view sees the opposite face of the original X/Z label geometry.
+            label.mesh.rotation.x = side ? Math.PI : 0;
             const pixel = localPixel / detail.radius;
             const offset = gridAppearance.labelOffsetPixels * pixel;
-            const title = tick.text === "+X" || tick.text === "+Z";
+            const title = tick.text === "+X" || tick.text === "+Z" || tick.text === "+Y";
             const margin = title ? offset * gridAppearance.axisLabelOffsetMultiplier : offset;
             label.mesh.position.set(tick.axis === "x" ? tick.distance / detail.radius : margin,
                 pixel * 0.5, tick.axis === "z" ? tick.distance / detail.radius : margin);
             // Perspective labels use their own depth, just like the cursor. This prevents
             // text near the bottom of the view from ballooning as the camera approaches it.
-            labelPosition.copy(label.mesh.position).multiplyScalar(detail.radius * context.unitScale).add(context.getOrigin());
+            labelPosition.copy(label.mesh.position);
+            if (side) labelPosition.set(labelPosition.x, labelPosition.z, -labelPosition.y);
+            labelPosition.multiplyScalar(detail.radius * context.unitScale).add(context.getOrigin());
             const labelUnits = worldUnitsPerPixel(view.camera, view.renderer.domElement, labelPosition);
             if (labelUnits === null) { label.mesh.visible = false; continue; }
             const height = gridAppearance.labelHeightPixels * labelUnits / (detail.radius * context.unitScale);
@@ -167,6 +173,12 @@ export function createGridController(grid, context) {
         for (const [key, label] of labels) if (!used.has(key)) { label.dispose(); labels.delete(key); }
     }
 
+    /** @param {import('./views.js').View} view */
+    function removeView(view) {
+        for (const label of rulers.get(view)?.values() ?? []) label.dispose();
+        rulers.delete(view); transitions.delete(view);
+    }
+
     function dispose() {
         for (const labels of rulers.values()) for (const label of labels.values()) label.dispose();
         rulers.clear();
@@ -174,5 +186,5 @@ export function createGridController(grid, context) {
         grid.geometry.dispose();
         grid.material.dispose();
     }
-    return { prepareForView, dispose };
+    return { prepareForView, removeView, dispose };
 }

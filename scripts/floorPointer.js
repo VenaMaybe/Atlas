@@ -14,9 +14,11 @@ export function createFloorPointer() {
      * @param {THREE.Vector2} pointer
      * @param {THREE.Vector3} origin
      * @param {THREE.Vector3} result
+     * @param {'xz' | 'xy'} [plane]
      * @returns {THREE.Vector3 | null}
      */
-    function intersect(camera, pointer, origin, result) {
+    function intersect(camera, pointer, origin, result, plane = 'xz') {
+        floor.normal.set(0, plane === 'xy' ? 0 : 1, plane === 'xy' ? 1 : 0);
         camera.updateMatrixWorld();
         const lens = camera.projectionMatrix.elements;
         camera.getWorldPosition(ray.origin).sub(origin);

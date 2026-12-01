@@ -83,10 +83,12 @@ export function createCelestialLayer(scene, store, context, selection, settings 
     function getFootprints(view) {
         refresh();
         return [...visuals.values()].flatMap(entry => {
-            const position = new THREE.Vector3(entry.position.x, context.getOrigin().y, entry.position.z);
+            const side = view?.plane === 'xy';
+            const position = side ? new THREE.Vector3(entry.position.x, entry.position.y, context.getOrigin().z) :
+                new THREE.Vector3(entry.position.x, context.getOrigin().y, entry.position.z);
             const units = view ? worldUnitsPerPixel(view.camera, view.renderer.domElement, position) : null;
             if (view && units === null) return [];
-            return [{ id: entry.selectionId, x: position.x, z: position.z,
+            return [{ id: entry.selectionId, x: position.x, z: side ? position.y : position.z,
                 radius: units === null ? footprintRadius : footprintSizePixels / 2 * units,
                 pickRadius: units === null ? footprintPickRadius : footprintPickSizePixels / 2 * units }];
         });
@@ -99,11 +101,12 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         refresh();
         const { camera, controls } = view;
         if (camera instanceof THREE.OrthographicCamera) {
-            const highest = Math.max(context.getOrigin().y, ...[...visuals.values()].map(entry => entry.position.y));
-            camera.position.y = Math.max(camera.position.y, highest + 50 * context.unitScale);
+            const axis = view.plane === 'xy' ? 'z' : 'y';
+            const highest = Math.max(context.getOrigin()[axis], ...[...visuals.values()].map(entry => entry.position[axis]));
+            camera.position[axis] = Math.max(camera.position[axis], highest + 50 * context.unitScale);
             camera.lookAt(controls.target);
         }
-        for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit);
+        for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit, context.getOrigin().z);
         // Names use screen-space collision checks independently for each camera.
         // Selected names take priority; ordinary names yield to bodies and other names.
         const canvas = view.renderer.domElement;

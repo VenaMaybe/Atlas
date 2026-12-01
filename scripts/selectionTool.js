@@ -29,6 +29,8 @@ export function footprintOverlapsBounds(footprint, bounds) {
  */
 export function createSelectionTool({ scene, views, context, targets, selection, onFocus, isBlocked = () => false }) {
     const events = new AbortController();
+    /** @type {Map<import('./views.js').View, AbortController>} */
+    const bindings = new Map();
     const box = createSelectionBox();
     scene.add(box);
     const floorPointer = createFloorPointer();
@@ -48,7 +50,10 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         if (rect.width === 0 || rect.height === 0) return null;
         pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
             -(event.clientY - rect.top) / rect.height * 2 + 1);
-        return floorPointer.intersect(view.camera, pointer, context.getOrigin(), new THREE.Vector3());
+        const point = floorPointer.intersect(view.camera, pointer, context.getOrigin(), new THREE.Vector3(), view.plane);
+        // Selection bounds use two coordinates; map side-view Y into the second slot.
+        if (point && view.plane === 'xy') point.set(point.x, context.getOrigin().y, point.y);
+        return point;
     }
 
     /** Release input ownership without removing a completed selection rectangle. */
@@ -99,6 +104,8 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         const depth = bounds.maxZ - bounds.minZ;
         box.position.set((bounds.minX + bounds.maxX) / 2, context.getOrigin().y,
             (bounds.minZ + bounds.maxZ) / 2);
+        box.rotation.x = view.plane === 'xy' ? -Math.PI / 2 : 0;
+        if (view.plane === 'xy') box.position.set(box.position.x, box.position.z, context.getOrigin().z);
         box.scale.set(Math.max(width, 0.0001), 1, Math.max(depth, 0.0001));
         box.visible = width > 0 && depth > 0;
         box.scale.set(Math.max(width, Number.MIN_VALUE), context.gridScale, Math.max(depth, Number.MIN_VALUE));
@@ -106,7 +113,11 @@ export function createSelectionTool({ scene, views, context, targets, selection,
             footprintOverlapsBounds(footprint, bounds)).map(footprint => footprint.id));
     }
 
-    for (const view of views) {
+    /** @param {import('./views.js').View} view */
+    function addView(view) {
+        if (bindings.has(view)) return;
+        const events = new AbortController();
+        bindings.set(view, events);
         const canvas = view.renderer.domElement;
         // Capture phase runs before OrbitControls, which otherwise pans on Shift-left-drag.
         canvas.addEventListener("pointerdown", event => {
@@ -187,16 +198,26 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         canvas.addEventListener("pointercancel", cancelPointer, { signal: events.signal });
         canvas.addEventListener("lostpointercapture", cancelPointer, { signal: events.signal });
     }
+    for (const view of views) addView(view);
+
+    /** @param {import('./views.js').View} view */
+    function removeView(view) {
+        if (drag?.view === view) { finishDrag(); box.visible = false; }
+        if (click?.view === view) click = null;
+        bindings.get(view)?.abort(); bindings.delete(view);
+        previousControlStates.delete(view);
+    }
 
     window.addEventListener("pointerdown", event => {
         // Inspectors and project controls must be usable without deselecting their target.
         if (typeof Element !== "undefined" && event.target instanceof Element &&
-            event.target.closest("[data-editor-ui]")) return;
+            event.target.closest("[data-editor-ui], .area-header, .area-edge, .area-corner, .area-menu")) return;
         if (!views.some(view => view.renderer.domElement === event.target)) clear();
     }, { capture: true, signal: events.signal });
     window.addEventListener("keydown", event => {
+        if (event.defaultPrevented) return;
         if (typeof HTMLElement !== "undefined" && event.target instanceof HTMLElement &&
-            event.target.closest("input, textarea, select, [contenteditable], [data-editor-ui]")) return;
+            event.target.closest("input, textarea, select, [contenteditable], [data-editor-ui], .area-menu, .workspace-dropdown-menu, .area-header, .blender-workspace.modal")) return;
         if (event.key === "Escape") clear();
         else if (event.key === "Enter" && !event.repeat && !drag && !isBlocked()) {
             const ids = selection.getIds();
@@ -216,10 +237,11 @@ export function createSelectionTool({ scene, views, context, targets, selection,
 
     function dispose() {
         events.abort();
-        clear();
+        click = null; finishDrag();
+        for (const view of bindings.keys()) removeView(view);
         unsubscribeContext();
         box.removeFromParent();
     }
 
-    return { clear, isActive: () => drag !== null, dispose };
+    return { clear, addView, removeView, isActive: () => drag !== null, dispose };
 }

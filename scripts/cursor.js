@@ -15,7 +15,8 @@ export function createCursorController(scene, views, context) {
     const mousePointer = new THREE.Vector2();
     const intersection = new THREE.Vector3();
     const marker = createCursorMarker();
-    const events = new AbortController();
+    /** @type {Map<import('./views.js').View, AbortController>} */
+    const bindings = new Map();
     let followingPointer = true;
     let valid = false;
     /** @type {import('./views.js').View | null} */
@@ -26,7 +27,7 @@ export function createCursorController(scene, views, context) {
     /** Return a fresh floor hit, or null when this view cannot see the editing plane. */
     function update() {
         if (!followingPointer || activeView === null) return;
-        valid = floorPointer.intersect(activeView.camera, mousePointer, context.getOrigin(), intersection) !== null;
+        valid = floorPointer.intersect(activeView.camera, mousePointer, context.getOrigin(), intersection, activeView.plane) !== null;
         marker.visible = valid;
         if (valid) marker.position.copy(intersection);
     }
@@ -49,10 +50,14 @@ export function createCursorController(scene, views, context) {
         return locationClone();
     }
 
-    for (const view of views) {
+    /** @param {import('./views.js').View} view */
+    function addView(view) {
+        if (bindings.has(view)) return;
+        const events = new AbortController();
+        bindings.set(view, events);
         const canvas = view.renderer.domElement;
         // Observe movement before tools consume it to block camera controls during a drag.
-        // The cursor controller is created before the interaction tools in map.js.
+        // The cursor controller is bound before the interaction tools.
         canvas.addEventListener("pointermove", event => {
             if (followingPointer) readPosition(view, event);
         }, { capture: true, signal: events.signal });
@@ -62,6 +67,13 @@ export function createCursorController(scene, views, context) {
                 marker.visible = valid = false;
             }
         }, { signal: events.signal });
+    }
+    for (const view of views) addView(view);
+
+    /** @param {import('./views.js').View} view */
+    function removeView(view) {
+        bindings.get(view)?.abort(); bindings.delete(view);
+        if (activeView === view) { activeView = null; marker.visible = valid = false; }
     }
 
     /** @param {import('./views.js').View} view */
@@ -82,11 +94,11 @@ export function createCursorController(scene, views, context) {
     }
 
     function dispose() {
-        events.abort();
+        for (const view of bindings.keys()) removeView(view);
         marker.removeFromParent();
     }
 
-    return { update, readPosition, scaleForView, locationClone, setFollowingPointer, setPosition, dispose };
+    return { update, readPosition, scaleForView, locationClone, setFollowingPointer, setPosition, addView, removeView, dispose };
 }
 
 /** @typedef {ReturnType<typeof createCursorController>} CursorController */

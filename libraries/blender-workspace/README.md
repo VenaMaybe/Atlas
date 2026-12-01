@@ -53,6 +53,8 @@ An integrating application supplies an element, an initial layout, and an editor
 to `createWorkspace`. Each editor factory receives its host element, saved JSON state and
 a `changed` callback. It returns optional `save`, `resize`, `visibility`, and `dispose` methods.
 The returned workspace exposes `getLayout`, `load`, `split`, `maximize`, `setTheme`, `undo`, `redo`, and `dispose`.
+Set `historyShortcuts: false` when the embedding application's document history owns
+Ctrl-Z/Ctrl-Y. Layout undo/redo remains available through the area menu and API.
 Keep world data outside these editor instances: several map editors can share the same world store
 while each saves its own camera state. Supply an `onChange` callback to choose how layouts persist.
 

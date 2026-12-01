@@ -16,6 +16,8 @@ import { footprintRadius, footprintSizePixels } from "./visualAssets.js";
  */
 export function createPositionPlacementTool({ scene, views, cursor, context, onConfirm }) {
     const events = new AbortController();
+    /** @type {Map<import('./views.js').View, AbortController>} */
+    const bindings = new Map();
     const basePosition = new THREE.Vector3();
     const position = new THREE.Vector3();
     // The shared cursor provides the raised dot; preview provides just stem + footprint.
@@ -31,7 +33,8 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     function update() {
         if (!activeDrag) return;
         position.copy(basePosition);
-        position.y += height;
+        if (activeDrag.view.plane === 'xy') position.z += height;
+        else position.y += height;
         preview.setPosition(position, basePosition.y);
         cursor.setPosition(position);
     }
@@ -52,7 +55,11 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
 
     function cancel() { if (activeDrag) finish(); }
 
-    for (const view of views) {
+    /** @param {import('./views.js').View} view */
+    function addView(view) {
+        if (bindings.has(view)) return;
+        const events = new AbortController();
+        bindings.set(view, events);
         const canvas = view.renderer.domElement;
         canvas.addEventListener("contextmenu", event => event.preventDefault(), { signal: events.signal });
 
@@ -106,6 +113,14 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         canvas.addEventListener("pointercancel", cancelPointer, { signal: events.signal });
         canvas.addEventListener("lostpointercapture", cancelPointer, { signal: events.signal });
     }
+    for (const view of views) addView(view);
+
+    /** @param {import('./views.js').View} view */
+    function removeView(view) {
+        if (activeDrag?.view === view) cancel();
+        bindings.get(view)?.abort(); bindings.delete(view);
+        previousControlStates.delete(view);
+    }
 
     window.addEventListener("keydown", event => {
         if (event.key === "Escape" && activeDrag) {
@@ -119,6 +134,7 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     function dispose() {
         events.abort();
         cancel();
+        for (const view of bindings.keys()) removeView(view);
         unsubscribeContext();
         preview.dispose();
     }
@@ -130,7 +146,11 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         preview.footprint.visible = units !== null;
         if (units === null) return;
         preview.footprint.scale.setScalar(footprintSizePixels * units / (2 * footprintRadius));
-        preview.footprint.position.y = units * 0.5;
+        const side = view.plane === 'xy';
+        preview.stem.visible = !side;
+        preview.footprint.rotation.x = side ? 0 : -Math.PI / 2;
+        preview.footprint.position.set(0, side ? position.y - basePosition.y : units * 0.5,
+            side ? context.getOrigin().z - position.z + units * 0.5 : 0);
     }
-    return { update, cancel, scaleForView, isActive: () => activeDrag !== null, dispose };
+    return { update, cancel, scaleForView, addView, removeView, isActive: () => activeDrag !== null, dispose };
 }

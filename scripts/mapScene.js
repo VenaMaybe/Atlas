@@ -1,0 +1,101 @@
+// @ts-check
+import * as THREE from 'three';
+import { createWorldStore, GALACTIC_SPACE_ID } from './worldStore.js';
+import { createEditingContext } from './editingContext.js';
+import { createCelestialLayer } from './celestialLayer.js';
+import { createRenderSettings } from './renderSettings.js';
+import { createSelectionState } from './selectionState.js';
+import { createHistory } from './history.js';
+import { createMapNavigation } from './mapNavigation.js';
+import { createEditorCommands } from './editorCommands.js';
+import { createCursorController } from './cursor.js';
+import { createPositionPlacementTool } from './positionPlacement.js';
+import { createSelectionTool } from './selectionTool.js';
+import { createGridController } from './gridController.js';
+import { createMapGrid, createDemoCube, sceneBackground, originSizePixels } from './visualAssets.js';
+import { scaleMeshToPixels } from './screenSize.js';
+import { updateCameraClipping } from './cameraClipping.js';
+
+/** One world and editing session, independent of how many map windows are open.
+ * @param {(message: string) => void} report
+ */
+export function createMapScene(report) {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(sceneBackground);
+    const store = createWorldStore();
+    const space = store.getSpace(GALACTIC_SPACE_ID);
+    if (!space) throw new Error('Missing galactic coordinate space.');
+    const context = createEditingContext(space);
+    const selection = createSelectionState();
+    const history = createHistory(store, selection);
+    const renderSettings = createRenderSettings();
+    const celestialScene = createCelestialLayer(scene, store, context, selection, renderSettings);
+    const grid = createMapGrid(); context.frame.add(grid); scene.add(context.frame);
+    const gridController = createGridController(grid, context);
+    const cube = createDemoCube(); scene.add(cube);
+    /** Only visible editors participate in tools, navigation and rendering. */
+    /** @type {import('./views.js').View[]} */
+    const views = [];
+    const navigation = createMapNavigation(views, context);
+    const cursor = createCursorController(scene, views, context);
+    const commands = createEditorCommands({
+        store, selection, history, context, navigation,
+        cancelTools() { placement.cancel(); selectionTool.clear(); },
+        isBusy: () => placement.isActive() || selectionTool.isActive()
+    });
+    const placement = createPositionPlacementTool({ scene, views, cursor, context,
+        onConfirm(position) {
+            try { commands.placeEntity(position); }
+            catch (error) { report(error instanceof Error ? error.message : String(error)); }
+        }
+    });
+    const selectionTool = createSelectionTool({ scene, views, context, targets: celestialScene, selection,
+        onFocus: commands.focusEntity, isBlocked: () => placement.isActive() });
+    const unsubscribeSpace = store.subscribe(change => {
+        if (change.type !== 'project-replaced' && change.type !== 'project-updated') return;
+        const next = store.getSpace(GALACTIC_SPACE_ID);
+        if (!next) return;
+        context.setRootUnit(next.unit);
+        const current = store.getSpace(context.spaceId);
+        if (current) context.setSpace(current);
+        else navigation.enterSpace(next, { x: 0, y: 0, z: 0 });
+    });
+
+    /** Bind tools in order: the shared cursor observes input before placement/selection.
+     * @param {import('./views.js').View} view
+     */
+    function addView(view) {
+        if (views.includes(view)) return;
+        views.push(view);
+        cursor.addView(view); placement.addView(view); selectionTool.addView(view);
+    }
+    /** @param {import('./views.js').View} view */
+    function removeView(view) {
+        placement.removeView(view); selectionTool.removeView(view); cursor.removeView(view);
+        gridController.removeView(view);
+        const index = views.indexOf(view);
+        if (index !== -1) views.splice(index, 1);
+    }
+    let frame = 0;
+    function animate(/** @type {number} */ time) {
+        frame = requestAnimationFrame(animate);
+        cube.rotation.x = time / 2000; cube.rotation.y = time / 1000;
+        for (const view of views) view.controls.update();
+        cursor.update(); placement.update();
+        for (const view of views) {
+            if (!view.element.clientWidth || !view.element.clientHeight) continue;
+            celestialScene.prepareForView(view); gridController.prepareForView(view);
+            cursor.scaleForView(view); placement.scaleForView(view);
+            cube.visible = scaleMeshToPixels(cube, view, originSizePixels, 1);
+            updateCameraClipping(scene, view.camera, view.controls.target);
+            view.renderer.render(scene, view.camera);
+        }
+    }
+    frame = requestAnimationFrame(animate);
+    function dispose() {
+        cancelAnimationFrame(frame);
+        unsubscribeSpace(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
+        celestialScene.dispose(); gridController.dispose(); cube.removeFromParent();
+    }
+    return { store, context, selection, history, commands, renderSettings, celestialScene, views, addView, removeView, dispose };
+}

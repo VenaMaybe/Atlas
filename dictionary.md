@@ -8,7 +8,10 @@ Third-party files in `node_modules` are not listed here.
 
 | File | Purpose |
 | --- | --- |
-| [map.js](scripts/map.js) | Starts the editor, connects its parts, and runs rendering. |
+| [map.js](scripts/map.js) | Connects the map session to the workspace and remembers window/camera preferences. |
+| [mapScene.js](scripts/mapScene.js) | One shared world, tools and render loop; views can join or leave the session. |
+| [mapEditors.js](scripts/mapEditors.js) | Workspace adapters for top, side and 3D cameras, including their saved view state. |
+| [legacyMap.js](scripts/legacyMap.js) | Starts the previous two-view interface at legacy.html while its panels are migrated. |
 | [editorCommands.js](scripts/editorCommands.js) | Shared actions: place, edit, delete, undo, redo, open and focus. |
 | [worldStore.js](scripts/worldStore.js) | Holds world records and notifies listeners when they change. |
 | [history.js](scripts/history.js) | Keeps before/after copies of edits for undo and redo. |

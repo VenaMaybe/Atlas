@@ -14,12 +14,13 @@ const inputEvents = new WeakMap();
  * @property {MapCamera} camera
  * @property {THREE.WebGLRenderer} renderer
  * @property {OrbitControls} controls
+ * @property {'xz' | 'xy'} [plane] Editing plane; side views use X/Y.
  */
 
-/** @param {string} selector @param {MapCamera} camera @returns {View} */
-export function createMapView(selector, camera) {
-    const element = document.querySelector(selector);
-    if (!(element instanceof HTMLElement)) throw new Error(`Missing view container: ${selector}`);
+/** @param {string | HTMLElement} container @param {MapCamera} camera @returns {View} */
+export function createMapView(container, camera) {
+    const element = typeof container === 'string' ? document.querySelector(container) : container;
+    if (!(element instanceof HTMLElement)) throw new Error(`Missing view container: ${container}`);
     const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     element.appendChild(renderer.domElement);

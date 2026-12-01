@@ -4,6 +4,31 @@ From `map2`, run `npm install` once, then `python -m http.server 8000` and open
 http://localhost:8000/. Three.js is loaded from the installed local modules; no build step.
 Run checks with `npm test`. See [dictionary.md](dictionary.md) for brief descriptions of each JS file.
 
+## Map workspace
+
+The main page now uses [our workspace library](libraries/blender-workspace/README.md).
+It contains only three map editors: Top view (X/Z), Side view (X/Y, looking along -Z),
+and 3D map. The orthographic views start stacked on the left, with 3D on the right.
+Resize borders, split/join corners, switch the view type in a header, or use Ctrl-Space
+to maximize the view under the mouse. Layout and camera preferences are remembered locally.
+
+All windows share one world, selection, history and editing origin. Left/middle drag pans
+orthographic views; left drag orbits 3D. Wheel zooms, right hold/release places an object,
+and wheel while placing changes the perpendicular coordinate (Y in top/3D, Z in side).
+Shift-wheel gives finer placement. Shift-left drag selects a box; Enter or double-click
+focuses a selected object. Delete removes selected objects, Ctrl-Z/Shift-Ctrl-Z undo/redo
+world edits, Shift-Space returns to the scene origin, and Ctrl-S downloads project JSON.
+Workspace layout undo is available in the area menu and remains separate from world undo.
+
+The previous interface is preserved at [legacy.html](legacy.html), with its YAML editor,
+inspector, project controls and help. These panels are not mounted in the new workspace yet.
+Workspace preferences do not save world data: project JSON remains the world save format.
+The sections below also describe features currently available through that legacy interface.
+
+For browser integration checks run `node tests/mapWorkspace.browser.mjs` (Chrome required;
+set `CHROME_BIN` if needed). This checks real cameras, placement, resizing, switching,
+shared state and workspace persistence.
+
 ## Current structure
 
 The world contains two kinds of records:
