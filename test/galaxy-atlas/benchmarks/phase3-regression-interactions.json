@@ -1,0 +1,184 @@
+{
+  "parameterStorm": {
+    "inputs": 24,
+    "previewSamples": 24,
+    "currentPreviewObservedMs": {
+      "median": 15.699999999254942,
+      "p95": 19.600000001490116,
+      "worst": 22
+    },
+    "inputHandlerMs": {
+      "median": 4.300000000745058,
+      "p95": 6.300000000745058,
+      "worst": 7.199999999254942
+    },
+    "eventLoopGapMs": {
+      "median": 10.100000001490116,
+      "p95": 15.399999998509884,
+      "worst": 20
+    },
+    "lastEditToPublishedAndDisplayedMs": 381.9000000022352,
+    "totalMs": 958.4000000022352,
+    "initial": {
+      "revision": 1,
+      "started": 1,
+      "published": 1,
+      "cancelled": 0,
+      "failed": 0,
+      "active": null,
+      "slots": [
+        {
+          "name": "overview",
+          "state": "ready",
+          "revision": 1,
+          "stale": false,
+          "bounds": {
+            "min": [
+              -1.015,
+              -0.33460498941515415,
+              -1.015
+            ],
+            "max": [
+              1.015,
+              0.33460498941515415,
+              1.015
+            ]
+          },
+          "size": [
+            128,
+            48,
+            128
+          ],
+          "bytes": 786432,
+          "milliseconds": 377,
+          "gpuMilliseconds": 4.741721999999999,
+          "error": ""
+        },
+        {
+          "name": "local",
+          "state": "invalidated",
+          "revision": null,
+          "stale": false,
+          "bounds": null,
+          "size": null,
+          "bytes": 0,
+          "milliseconds": null,
+          "gpuMilliseconds": null,
+          "error": ""
+        }
+      ],
+      "allocatedBytes": 786432
+    },
+    "final": {
+      "revision": 25,
+      "started": 2,
+      "published": 2,
+      "cancelled": 0,
+      "failed": 0,
+      "active": null,
+      "slots": [
+        {
+          "name": "overview",
+          "state": "ready",
+          "revision": 25,
+          "stale": false,
+          "bounds": {
+            "min": [
+              -1.015,
+              -0.33460498941515415,
+              -1.015
+            ],
+            "max": [
+              1.015,
+              0.33460498941515415,
+              1.015
+            ]
+          },
+          "size": [
+            128,
+            48,
+            128
+          ],
+          "bytes": 786432,
+          "milliseconds": 281.69999999925494,
+          "gpuMilliseconds": 8.686288000000001,
+          "error": ""
+        },
+        {
+          "name": "local",
+          "state": "invalidated",
+          "revision": null,
+          "stale": false,
+          "bounds": null,
+          "size": null,
+          "bytes": 0,
+          "milliseconds": null,
+          "gpuMilliseconds": null,
+          "error": ""
+        }
+      ],
+      "allocatedBytes": 786432
+    },
+    "copies": [
+      0.19999999925494194,
+      0.10000000149011612,
+      0.29999999701976776,
+      0.19999999925494194
+    ]
+  },
+  "cacheQuantizationError": 0.0019507751056505734,
+  "localQuantizationError": 0.0019455876513898018,
+  "transformedCacheError": 0.0019428153370152708,
+  "recoveredCacheError": 0.001926191689208204,
+  "rendererStateRestored": true,
+  "finalCache": {
+    "revision": 37,
+    "started": 10,
+    "published": 8,
+    "cancelled": 2,
+    "failed": 0,
+    "active": null,
+    "slots": [
+      {
+        "name": "overview",
+        "state": "ready",
+        "revision": 37,
+        "stale": false,
+        "bounds": {
+          "min": [
+            -1.015,
+            -0.33460498941515415,
+            -1.015
+          ],
+          "max": [
+            1.015,
+            0.33460498941515415,
+            1.015
+          ]
+        },
+        "size": [
+          128,
+          48,
+          128
+        ],
+        "bytes": 786432,
+        "milliseconds": 332.4000000022352,
+        "gpuMilliseconds": 11.272947,
+        "error": ""
+      },
+      {
+        "name": "local",
+        "state": "invalidated",
+        "revision": null,
+        "stale": false,
+        "bounds": null,
+        "size": null,
+        "bytes": 0,
+        "milliseconds": null,
+        "gpuMilliseconds": null,
+        "error": ""
+      }
+    ],
+    "allocatedBytes": 786432
+  }
+}

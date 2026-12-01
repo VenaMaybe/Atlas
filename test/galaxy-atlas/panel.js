@@ -1,12 +1,16 @@
 // @ts-check
+import {mountConstructionPanel} from './constructionPanel.js';
 import { createDropdown } from '../../libraries/blender-workspace/dropdown.js';
 
-/** @param {ReturnType<import('./study.js').createStudy>} study @param {ReturnType<import('./viewports.js').createViewports>['tool']} tool */
-export function createPanel(study, tool) {
+/** @param {ReturnType<import('./study.js').createStudy>} study @param {ReturnType<import('./viewports.js').createViewports>['tool']} tool
+ * @param {ReturnType<import('./construction.js').createConstruction>} construction @param {ReturnType<import('./performance.js').createPerformance>} performanceTrace */
+export function createPanel(study, tool, construction, performanceTrace) {
     /** @type {import('../../libraries/blender-workspace/workspace.js').EditorDefinition} */
-    const editor = { label: 'Material & structure', icon: '', symbol: 'tune', create(host) {
+    const editor = { label: 'Galaxy editor', icon: '', symbol: 'tune', create(host) {
         host.classList.add('study-panel');
         const events = new AbortController();
+        const constructionHost=document.createElement('section');host.append(constructionHost);
+        const constructionPanel=mountConstructionPanel(constructionHost,study,construction);
         /** @type {ReturnType<typeof createDropdown>[]} */
         const dropdowns = [];
         /** @type {(() => void)[]} */
@@ -24,6 +28,10 @@ export function createPanel(study, tool) {
             const row = label(parent, title), output = document.createElement('output'), input = document.createElement('input');
             input.type = 'range'; input.min = String(min); input.max = String(max); input.step = String(step); input.setAttribute('aria-label', title);
             row.append(output, input);
+            let ownsEdit=false;
+            input.addEventListener('pointerdown',()=>{if(!study.editing){study.beginEdit(title);ownsEdit=true;}},{signal:events.signal});
+            input.addEventListener('pointerup',()=>{if(!ownsEdit)return;ownsEdit=false;if(Object.keys(pendingShape).length){clearTimeout(rebuildTimer);const patch=pendingShape;pendingShape={};study.shape(patch);}study.commitEdit();},{signal:events.signal});
+            input.addEventListener('pointercancel',()=>{if(!ownsEdit)return;ownsEdit=false;clearTimeout(rebuildTimer);pendingShape={};study.cancelEdit();},{signal:events.signal});
             input.addEventListener('input', () => { output.value = format(Number(input.value)); write(Number(input.value)); }, { signal: events.signal });
             const refresh = () => { input.value = String(read()); output.value = format(read()); }; refreshers.push(refresh); refresh();
         }
@@ -41,7 +49,19 @@ export function createPanel(study, tool) {
             input.addEventListener('change', () => write(input.checked), { signal: events.signal });
             const refresh = () => { input.checked = read(); }; refreshers.push(refresh); refresh();
         }
-        const shape = section('Galaxy structure', 'One shared volume · 100,000 ly across.');
+        const rendering = section('Density renderer', 'Auto shares an overview cache and refines the active regional view. Window headers can override it.');
+        const autoButton=document.createElement('button');autoButton.textContent='Use Auto in all views';autoButton.addEventListener('click',tool.useAuto,{signal:events.signal});rendering.append(autoButton);
+        select(rendering, 'Density backend', [['auto','Auto / Hybrid'],['procedural','Direct procedural field'],['sampled','GPU overview cache'],['reference','CPU reference (blocks input)']], () => study.appearance.backend, backend => study.style({ backend: /** @type {import('./appearance.js').Backend} */ (backend) }));
+        select(rendering, 'Pigment resolution', [['0.25','Quarter'],['0.5','Half'],['0.75','Three quarters'],['1','Full']], () => String(study.appearance.resolution), n => study.style({ resolution: Number(n) }));
+        check(rendering, 'Reduce quality while navigating', () => study.appearance.interactive, v => study.style({ interactive: v }));
+        range(rendering, 'Procedural detail', 0, 1, 0.01, () => study.field.detail.strength, n => study.detail({ strength: n }));
+        range(rendering, 'Detail frequencies', 0, 6, 1, () => study.field.detail.octaves, n => study.detail({ octaves: n }), String);
+        check(rendering, 'Fade wash at local scale', () => study.appearance.semantic, v => study.style({ semantic: v }));
+        check(rendering, 'Inspect section density (no fade)', () => study.appearance.sectionOnly, v => study.style({ sectionOnly: v }));
+        select(rendering,'Interactive preset',[['balanced','Balanced'],['performance','Integrated graphics'],['unlimited','Full settled resolution']],()=>study.appearance.previewPreset,value=>study.style({previewPreset:/** @type {'balanced'|'performance'|'unlimited'} */(value)}));
+        const traceButton=document.createElement('button');traceButton.textContent='Download interaction trace';rendering.append(traceButton);traceButton.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(performanceTrace.snapshot(),null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='galaxy-interaction-trace.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},{signal:events.signal});
+        check(rendering, 'Rendering diagnostics', () => study.appearance.diagnostics, v => study.style({diagnostics:v}));
+        const shape = section('Galaxy template', '100,000 ly diameter. Template sliders rebuild primitive dimensions. Painting and component transforms are retained.');
         select(shape, 'Shape', [['spiral', 'Spiral'], ['ring', 'Ring'], ['elliptical', 'Elliptical']], () => study.structure.shape, value => study.shape({ shape: value }));
         // Rebuild only after the slider settles. Pigment changes never rebuild the field.
         let rebuildTimer = 0;
@@ -74,7 +94,6 @@ export function createPanel(study, tool) {
             refreshers.push(() => { input.value = study.appearance[key]; });
         }
         const layers = section('Scale & layers');
-        check(layers, 'Fade wash at local scale', () => study.appearance.semantic, v => study.style({ semantic: v }));
         check(layers, 'Coordinate grid', () => study.appearance.grid, v => study.style({ grid: v }));
         check(layers, 'Named systems', () => study.appearance.systems, v => study.style({ systems: v }));
         check(layers, 'Cut away above section', () => study.appearance.cut, v => study.style({ cut: v }));
@@ -89,7 +108,7 @@ export function createPanel(study, tool) {
         section('About this study', 'The blue volume is stellar density, not individual stars. The six named points are illustrative systems. Contours trace projected peak density. No astronomical catalog, images, or generated star population is used.');
         const unsubscribe = study.subscribe(() => { for (const refresh of refreshers) refresh(); });
         for (const refresh of refreshers) refresh();
-        return { dispose() { clearTimeout(rebuildTimer); unsubscribe(); events.abort(); for (const dropdown of dropdowns) dropdown.dispose(); host.replaceChildren(); } };
+        return { dispose() { constructionPanel.dispose();clearTimeout(rebuildTimer); unsubscribe(); events.abort(); for (const dropdown of dropdowns) dropdown.dispose(); host.replaceChildren(); } };
     } };
     return editor;
 }

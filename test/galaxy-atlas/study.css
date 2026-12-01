@@ -34,7 +34,31 @@ footer { display: flex; justify-content: space-between; gap: 12px; overflow: hid
 .study-panel .check-row input { accent-color: #7fa9b5; }
 .color-row { display: flex; gap: 20px; } .color-row input { display: block; width: 58px; height: 23px; border: 0; padding: 0; background: transparent; }
 .study-panel button { margin: 4px 5px 0 0; font-size: 11px; }
+.component-row { display: flex; gap: 5px; align-items: center; margin: 6px 0; }
+.component-row input[type="number"] { margin-left: auto; width: 65px; }
 #galaxy-workspace .map-camera-header .workspace-dropdown-trigger { width: auto; max-width: 112px; font: inherit; padding: 0 5px; height: 20px; background: transparent; }
 #galaxy-workspace .area-editor-tab { flex-basis: 100px; }
 #galaxy-workspace .map-camera-header .map-reverse-view { font: 15px/1 sans-serif; }
 @media (max-width: 900px) { .study-toolbar > span, footer > span:last-child { display: none; } }
+.galaxy-view .view-readout { white-space:pre-line; pointer-events:none; }
+.curve-overlay { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:2; }
+.galaxy-view .view-readout, .galaxy-view .view-scale, .construction-view-hint {z-index:3;}
+.galaxy-view .map-axis-gizmo {z-index:4;}
+.curve-centerline { fill:none;stroke:#476d7b;stroke-width:1.2;opacity:0.55; }
+.curve-centerline.selected { stroke:#007acc;stroke-width:1.6;opacity:1; }
+.curve-handle { fill:#faf9f5;stroke:#007acc;stroke-width:1.5;cursor:move; }
+.curve-handle.selected { fill:#007acc;stroke:#faf9f5;stroke-width:2; }
+.component-origin { fill:#faf9f5;stroke:#007acc;stroke-width:1.5;cursor:move; }
+.construction-plane { fill:#007acc08;stroke:#007acc66;stroke-width:1;stroke-dasharray:5 4; }
+.construction-view-hint { position:absolute;bottom:44px;left:14px;right:14px;pointer-events:none;background:#faf9f5d9;color:#406470;padding:3px 6px;font-size:11px; }
+.construction-list { margin-top:12px;border:1px solid #454545; }
+.construction-list .component-row { margin:0;padding:3px 5px; }
+.construction-list .component-row.selected { background:#094771; }
+.construction-list button { background:transparent;border:0;text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.construction-list input[type=number] { width:53px; }
+.component-inspector input[type=text] { width:100%;box-sizing:border-box;background:#333337;border:1px solid #454545;color:#ddd;font:inherit;padding:3px 5px;margin-top:4px; }
+.component-inspector label { min-height:18px; }
+.construction-actions { display:flex;flex-wrap:wrap; }
+.galaxy-view[data-tool-mode="draw"] .landmark-labels button,
+.galaxy-view[data-tool-mode="add"] .landmark-labels button,
+.galaxy-view[data-tool-mode="carve"] .landmark-labels button {pointer-events:none;}

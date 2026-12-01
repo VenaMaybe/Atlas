@@ -1,0 +1,761 @@
+{
+  "version": 1,
+  "device": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpuTimerSupported": true
+  },
+  "initializationMilliseconds": 52.5,
+  "definition": {
+    "version": 1,
+    "seed": 12,
+    "irregularity": 0.55,
+    "components": [
+      {
+        "id": "Bulge",
+        "name": "Bulge",
+        "kind": "gaussian",
+        "density": 0.65,
+        "parameters": [
+          0.09486832980505137,
+          0.05692099788303083,
+          0.09486832980505137,
+          0
+        ],
+        "textured": false,
+        "enabled": true,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "Disk",
+        "name": "Disk",
+        "kind": "disk",
+        "density": 0.055,
+        "parameters": [
+          0.5,
+          0.045,
+          0,
+          0
+        ],
+        "textured": true,
+        "enabled": true,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "id": "Arms",
+        "name": "Arms",
+        "kind": "spiral",
+        "density": 0.82,
+        "parameters": [
+          3,
+          1.5,
+          0.1,
+          0.045
+        ],
+        "textured": true,
+        "enabled": true,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "detail": {
+      "strength": 0.4,
+      "octaves": 6
+    },
+    "edits": []
+  },
+  "configuration": {
+    "viewport": [
+      480,
+      320
+    ],
+    "pigmentResolution": 0.5,
+    "samples": 112,
+    "frames": 7,
+    "detail": {
+      "strength": 0.4,
+      "octaves": 6
+    },
+    "components": 3,
+    "baseEdits": 0,
+    "armTarget": [
+      0.6000000000000002,
+      0,
+      -0.34999999999999987
+    ]
+  },
+  "notes": [
+    "CPU submission includes cache generation when required.",
+    "Completed wall time includes gl.finish and a synchronous 1-pixel readback; it is not GPU-only time.",
+    "GPU time is null when timer queries are unavailable or disjoint.",
+    "First draw includes lazy cache creation and possible shader compilation; steady rows exclude two warm-up draws.",
+    "Four-views row is a sequential batch of four viewports of the stated dimensions.",
+    "DOM/canvas copies, labels and input dispatch are outside this microbenchmark."
+  ],
+  "rows": [
+    {
+      "case": "face-on",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.30000000074505806,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 3.300000000745058,
+        "p95": 4.200000001117587
+      },
+      "gpuMs": {
+        "median": 1.828159,
+        "p95": 2.604406
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 2047.199999999255,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 2039.5
+      }
+    },
+    {
+      "case": "face-on",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.2999999988824129,
+        "p95": 0.30000000074505806
+      },
+      "completedWallMs": {
+        "median": 20.299999998882413,
+        "p95": 22.399999998509884
+      },
+      "gpuMs": {
+        "median": 18.829091,
+        "p95": 20.834833
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 21.799999998882413,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "edge-on",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.30000000074505806,
+        "p95": 0.40000000037252903
+      },
+      "completedWallMs": {
+        "median": 2.400000000372529,
+        "p95": 2.599999999627471
+      },
+      "gpuMs": {
+        "median": 1.079245,
+        "p95": 1.116995
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1025.5999999996275,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1021.6999999992549
+      }
+    },
+    {
+      "case": "edge-on",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.2999999988824129,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 9.699999999254942,
+        "p95": 10.400000000372529
+      },
+      "gpuMs": {
+        "median": 7.176721,
+        "p95": 9.025463
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 12.900000000372529,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "oblique",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.30000000074505806,
+        "p95": 0.30000000074505806
+      },
+      "completedWallMs": {
+        "median": 3.900000000372529,
+        "p95": 4
+      },
+      "gpuMs": {
+        "median": 2.551489,
+        "p95": 2.648072
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1052.0999999996275,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1045.199999999255
+      }
+    },
+    {
+      "case": "oblique",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.2000000011175871,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 24,
+        "p95": 25
+      },
+      "gpuMs": {
+        "median": 22.579909,
+        "p95": 23.008491
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 24.299999998882413,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "inside",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.30000000074505806,
+        "p95": 0.40000000037252903
+      },
+      "completedWallMs": {
+        "median": 5.400000000372529,
+        "p95": 6
+      },
+      "gpuMs": {
+        "median": 4.021483,
+        "p95": 4.056733
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1151.7000000011176,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1144.9000000003725
+      }
+    },
+    {
+      "case": "inside",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.30000000074505806,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 50.70000000111759,
+        "p95": 57.40000000037253
+      },
+      "gpuMs": {
+        "median": 49.166719,
+        "p95": 55.748277
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 81.40000000037253,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "deep-arm",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.40000000037252903,
+        "p95": 0.6000000014901161
+      },
+      "completedWallMs": {
+        "median": 7.199999999254942,
+        "p95": 8
+      },
+      "gpuMs": {
+        "median": 5.143646,
+        "p95": 6.041392
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1177.5,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1166.3999999985099
+      }
+    },
+    {
+      "case": "deep-arm",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.40000000037252903,
+        "p95": 1
+      },
+      "completedWallMs": {
+        "median": 67,
+        "p95": 70.39999999850988
+      },
+      "gpuMs": {
+        "median": 65.205072,
+        "p95": 68.604392
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 96.40000000037253,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "section-detail",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": true,
+      "cpuSubmissionMs": {
+        "median": 0.6000000014901161,
+        "p95": 5.600000001490116
+      },
+      "completedWallMs": {
+        "median": 12.300000000745058,
+        "p95": 16.700000001117587
+      },
+      "gpuMs": {
+        "median": 10.515291,
+        "p95": 14.014193
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1938,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1923.2999999988824
+      }
+    },
+    {
+      "case": "section-detail",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": true,
+      "cpuSubmissionMs": {
+        "median": 0.7999999988824129,
+        "p95": 0.900000000372529
+      },
+      "completedWallMs": {
+        "median": 84.5,
+        "p95": 93.09999999962747
+      },
+      "gpuMs": {
+        "median": 81.177341,
+        "p95": 89.976973
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 98.59999999962747,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "navigation",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.5,
+        "p95": 1.300000000745058
+      },
+      "completedWallMs": {
+        "median": 10,
+        "p95": 20
+      },
+      "gpuMs": {
+        "median": 4.602898,
+        "p95": 8.078051
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 2501,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 2486.199999999255
+      }
+    },
+    {
+      "case": "navigation",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.40000000037252903,
+        "p95": 1.299999998882413
+      },
+      "completedWallMs": {
+        "median": 38.19999999925494,
+        "p95": 44
+      },
+      "gpuMs": {
+        "median": 36.042689,
+        "p95": 42.27058
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 44.59999999962747,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "parameter-edit",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 2139,
+        "p95": 2421.5999999996275
+      },
+      "completedWallMs": {
+        "median": 2146.10000000149,
+        "p95": 2437.89999999851
+      },
+      "gpuMs": {
+        "median": 4.411399,
+        "p95": 7.369053
+      },
+      "editToCompletedRenderMs": {
+        "median": 2147.2000000011176,
+        "p95": 2438.699999999255
+      },
+      "firstDrawWallMs": 2018.4000000003725,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 2138
+      }
+    },
+    {
+      "case": "parameter-edit",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.5,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 26.300000000745058,
+        "p95": 29.200000001117587
+      },
+      "gpuMs": {
+        "median": 23.008157,
+        "p95": 24.844567
+      },
+      "editToCompletedRenderMs": {
+        "median": 27.300000000745058,
+        "p95": 30.300000000745058
+      },
+      "firstDrawWallMs": 26,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "100-brushes",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.40000000037252903,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 3.599999999627471,
+        "p95": 5.5
+      },
+      "gpuMs": {
+        "median": 2.012741,
+        "p95": 3.547069
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1410.9000000003725,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 39728,
+        "brushReferences": 218,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1405.300000000745
+      }
+    },
+    {
+      "case": "100-brushes",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.30000000074505806,
+        "p95": 0.40000000037252903
+      },
+      "completedWallMs": {
+        "median": 25.5,
+        "p95": 25.700000001117587
+      },
+      "gpuMs": {
+        "median": 23.696321,
+        "p95": 24.098653
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 25.899999998509884,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 39728,
+        "brushReferences": 218,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "1000-brushes",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.40000000037252903,
+        "p95": 0.5
+      },
+      "completedWallMs": {
+        "median": 4.100000001490116,
+        "p95": 6.800000000745058
+      },
+      "gpuMs": {
+        "median": 2.054825,
+        "p95": 4.740231
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1598.4000000003725,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 101264,
+        "brushReferences": 2224,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1593.300000000745
+      }
+    },
+    {
+      "case": "1000-brushes",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 1,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.2000000011175871,
+        "p95": 0.40000000037252903
+      },
+      "completedWallMs": {
+        "median": 31.300000000745058,
+        "p95": 36.5
+      },
+      "gpuMs": {
+        "median": 29.599881,
+        "p95": 34.90136
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 37.90000000037253,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 101264,
+        "brushReferences": 2224,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    },
+    {
+      "case": "four-views",
+      "backend": "sampled",
+      "frames": 7,
+      "views": 4,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.599999999627471,
+        "p95": 0.900000000372529
+      },
+      "completedWallMs": {
+        "median": 10,
+        "p95": 11.5
+      },
+      "gpuMs": {
+        "median": 8.049551,
+        "p95": 9.094713
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 1534.5,
+      "memory": {
+        "cacheBytes": 786432,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 1522
+      }
+    },
+    {
+      "case": "four-views",
+      "backend": "procedural",
+      "frames": 7,
+      "views": 4,
+      "sectionOnly": false,
+      "cpuSubmissionMs": {
+        "median": 0.900000000372529,
+        "p95": 1.5
+      },
+      "completedWallMs": {
+        "median": 38.79999999888241,
+        "p95": 49
+      },
+      "gpuMs": {
+        "median": 36.503853,
+        "p95": 47.140728
+      },
+      "editToCompletedRenderMs": null,
+      "firstDrawWallMs": 65.30000000074506,
+      "memory": {
+        "cacheBytes": 0,
+        "brushIndexBytes": 32800,
+        "brushReferences": 0,
+        "componentUniformBytes": 1536,
+        "bakeMilliseconds": 0
+      }
+    }
+  ]
+}

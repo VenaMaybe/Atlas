@@ -7,7 +7,10 @@ Run checks with `npm test`. See [dictionary.md](dictionary.md) for brief descrip
 The separate [galaxy atlas material study](test/galaxy-atlas/README.md) is available at
 <http://localhost:8000/test/galaxy-atlas/> or through **Galaxy lab** in the map headers.
 It tests volumetric pigment, density painting and different map scales in our workspace
-library. Its model and saves are independent of the main project.
+library. Its model and saves are independent of the main project. The experiment now
+uses automatic hybrid rendering with GPU-generated overview/local caches and direct
+procedural components, with editable 3D curves and a component inspector; see its
+[construction and measurement report](test/galaxy-atlas/PHASE3.md).
 
 ## Map workspace
 

@@ -82,10 +82,25 @@ These files are not loaded by the editor. Their tests remain available.
 | File | Purpose |
 | --- | --- |
 | `density.js` | Defines a seeded 3D galaxy and density brush edits. |
-| `volume.js` | Draws the density as ray-marched cartographic pigment. |
-| `study.js` | Holds the shared experiment, stroke undo and study JSON. |
+| `field.js` | Defines composable density components, local transforms, detail and mathematical brush kernels. |
+| `fieldShader.js` | Evaluates the same density functions on the GPU. |
+| `fieldResources.js` | Builds field uniforms, brush index textures and an explicit CPU reference cache. |
+| `volume.js` | Shares ray integration and pigment between direct and sampled density backends. |
+| `appearance.js` | Holds presentation defaults without GPU dependencies. |
+| `study.js` | Holds the shared model, component edits and stroke undo. |
+| `studyData.js` | Validates study JSON and migrates older studies. |
 | `viewports.js` | Connects independent cameras and brush gestures to one shared renderer. |
 | `panel.js` | Builds the material and structure controls. |
+| `densityProbe.js` | Reads GPU density values for numerical comparison with the CPU. |
+| `benchmark.js` | Compares GPU cache, direct, Auto and CPU reference timings and completed edit latency. |
+| `gpuCache.js` | Generates GPU density caches with revision-aware scheduling and atomic publication. |
+| `cachePolicy.js` | Defines cache identities, stable regional bounds and zoom hysteresis. |
+| `curve.js` | Defines deterministic density-curve segments, variable profiles and transported cross sections. |
+| `curveResources.js` | Builds GPU segment textures and a conservative spatial index. |
+| `construction.js` | Provides component factories, templates, editor selection and curve operations. |
+| `constructionPanel.js` | Builds the component collection and contextual properties. |
+| `curveOverlay.js` | Draws sharp control handles and edits curves in linked orthographic views. |
+| `performance.js` | Records bounded interaction/GPU traces and adapts the draft budget. |
 | `main.js` | Assembles the experiment workspace and persistence. |
 
 ## Checks — `tests/`

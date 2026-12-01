@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "percentiles": "median average; p95 nearest rank; worst maximum",
+  "presentationMeasured": false,
+  "before": {
+    "frames": 112,
+    "directFrames": 59,
+    "gpuMs": {
+      "samples": 112,
+      "median": 17.0001795,
+      "p95": 57.654519,
+      "worst": 90.612965
+    },
+    "submissionMs": {
+      "samples": 112,
+      "median": 0.7999999988824129,
+      "p95": 3.099999999627471,
+      "worst": 11.300000000745058
+    },
+    "frameIntervalMs": {
+      "samples": 109,
+      "median": 50.30000000074506,
+      "p95": 68.30000000074506,
+      "worst": 73.09999999962747
+    },
+    "completionObservedMs": {
+      "samples": 112,
+      "median": 30.100000000558794,
+      "p95": 149.19999999925494,
+      "worst": 165.2999999988824
+    },
+    "longTasksDuringSequence": []
+  },
+  "after": {
+    "frames": 110,
+    "directFrames": 1,
+    "gpuMs": {
+      "samples": 110,
+      "median": 2.7582795,
+      "p95": 7.791301,
+      "worst": 12.0527
+    },
+    "submissionMs": {
+      "samples": 110,
+      "median": 0.6000000014901161,
+      "p95": 0.8000000007450581,
+      "worst": 5.699999999254942
+    },
+    "frameIntervalMs": {
+      "samples": 107,
+      "median": 50,
+      "p95": 50.30000000074506,
+      "worst": 56.100000001490116
+    },
+    "completionObservedMs": {
+      "samples": 110,
+      "median": 15.800000000745058,
+      "p95": 16.099999997764826,
+      "worst": 32.30000000074506
+    },
+    "longTasksDuringSequence": []
+  },
+  "simpleDrag": {
+    "frames": 46,
+    "directFrames": 46,
+    "gpuMs": {
+      "samples": 46,
+      "median": 3.555359,
+      "p95": 3.847316,
+      "worst": 4.205814
+    },
+    "submissionMs": {
+      "samples": 46,
+      "median": 1.6000000014901161,
+      "p95": 2.100000001490116,
+      "worst": 4
+    },
+    "frameIntervalMs": {
+      "samples": 45,
+      "median": 33.80000000074506,
+      "p95": 50.5,
+      "worst": 51.29999999701977
+    },
+    "completionObservedMs": {
+      "samples": 46,
+      "median": 13.300000000745058,
+      "p95": 14,
+      "worst": 33.30000000074506
+    },
+    "longTasksDuringSequence": [],
+    "densityError": 2.156715774082052e-06,
+    "cacheError": 0.0014241280906023175
+  },
+  "complexDrags": [
+    {
+      "curves": 4,
+      "pointsPerCurve": 8,
+      "previewSegments": 56,
+      "frames": 41,
+      "directFrames": 41,
+      "gpuMs": {
+        "samples": 41,
+        "median": 7.168719,
+        "p95": 8.203882,
+        "worst": 11.363953
+      },
+      "submissionMs": {
+        "samples": 41,
+        "median": 1.9000000022351742,
+        "p95": 3.2999999970197678,
+        "worst": 4.900000002235174
+      },
+      "frameIntervalMs": {
+        "samples": 40,
+        "median": 35.44999999925494,
+        "p95": 50.80000000074506,
+        "worst": 51.399999998509884
+      },
+      "completionObservedMs": {
+        "samples": 41,
+        "median": 29.099999997764826,
+        "p95": 33.69999999925494,
+        "worst": 35.899999998509884
+      },
+      "longTasksDuringSequence": [],
+      "densityError": 2.852417497756221e-07
+    },
+    {
+      "curves": 4,
+      "pointsPerCurve": 24,
+      "previewSegments": 184,
+      "frames": 41,
+      "directFrames": 41,
+      "gpuMs": {
+        "samples": 41,
+        "median": 11.857366,
+        "p95": 15.081189,
+        "worst": 17.942094
+      },
+      "submissionMs": {
+        "samples": 41,
+        "median": 3.599999997764826,
+        "p95": 7.100000001490116,
+        "worst": 10.300000000745058
+      },
+      "frameIntervalMs": {
+        "samples": 40,
+        "median": 48.5,
+        "p95": 52.19999999925494,
+        "worst": 68.09999999776483
+      },
+      "completionObservedMs": {
+        "samples": 41,
+        "median": 27.399999998509884,
+        "p95": 48.599999997764826,
+        "worst": 50.600000001490116
+      },
+      "longTasksDuringSequence": [],
+      "densityError": 2.6797786116528055e-07
+    }
+  ]
+}

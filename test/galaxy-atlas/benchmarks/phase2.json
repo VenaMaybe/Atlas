@@ -1,0 +1,4838 @@
+{
+  "small": {
+    "version": 2,
+    "device": {
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vendor": "Google Inc. (Intel)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "gpuTimerSupported": true
+    },
+    "initializationMilliseconds": 69,
+    "definition": {
+      "version": 1,
+      "seed": 12,
+      "irregularity": 0.55,
+      "components": [
+        {
+          "id": "Bulge",
+          "name": "Bulge",
+          "kind": "gaussian",
+          "density": 0.65,
+          "parameters": [
+            0.09486832980505137,
+            0.05692099788303083,
+            0.09486832980505137,
+            0
+          ],
+          "textured": false,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "Disk",
+          "name": "Disk",
+          "kind": "disk",
+          "density": 0.055,
+          "parameters": [
+            0.5,
+            0.045,
+            0,
+            0
+          ],
+          "textured": true,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "Arms",
+          "name": "Arms",
+          "kind": "spiral",
+          "density": 0.82,
+          "parameters": [
+            3,
+            1.5,
+            0.1,
+            0.045
+          ],
+          "textured": true,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "detail": {
+        "strength": 0.4,
+        "octaves": 6
+      },
+      "edits": []
+    },
+    "configuration": {
+      "viewport": [
+        480,
+        320
+      ],
+      "pigmentResolution": 0.5,
+      "samples": 112,
+      "frames": 7,
+      "detail": {
+        "strength": 0.4,
+        "octaves": 6
+      },
+      "components": 3,
+      "baseEdits": 0,
+      "armTarget": [
+        0.6000000000000002,
+        0,
+        -0.34999999999999987
+      ]
+    },
+    "notes": [
+      "Reference is the synchronous CPU bake/upload diagnostic; sampled is the GPU cache.",
+      "Completed wall time includes gl.finish and a synchronous 1-pixel readback; it is not GPU-only time.",
+      "GPU time is null when timer queries are unavailable or disjoint. Cache GPU time is separate from rendering queries.",
+      "First draw includes scheduling, cache generation/publication and possible shader compilation; steady rows exclude warm-up draws.",
+      "Edit-to-completed-render includes asynchronous cache scheduling and publication.",
+      "Four-views row is a sequential batch of four viewports of the stated dimensions.",
+      "DOM/canvas copies, labels and input dispatch are outside this microbenchmark."
+    ],
+    "rows": [
+      {
+        "case": "face-on",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.5,
+          "p95": 0.8000000007450581,
+          "worst": 0.8000000007450581
+        },
+        "completedWallMs": {
+          "median": 6,
+          "p95": 6.400000000372529,
+          "worst": 6.400000000372529
+        },
+        "gpuMs": {
+          "median": 3.753651,
+          "p95": 4.541481,
+          "worst": 4.541481
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 395.19999999925494,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 1,
+          "started": 1,
+          "published": 1,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 1,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 314.59999999962747,
+              "gpuMilliseconds": 5.544886,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "face-on",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 16.90000000037253,
+          "p95": 18.5,
+          "worst": 18.5
+        },
+        "gpuMs": {
+          "median": 14.982273,
+          "p95": 16.605683,
+          "worst": 16.605683
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 31.200000001117587,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 2,
+          "started": 1,
+          "published": 1,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 1,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 314.59999999962747,
+              "gpuMilliseconds": 5.544886,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "face-on",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 6.599999999627471,
+          "p95": 8.400000000372529,
+          "worst": 8.400000000372529
+        },
+        "gpuMs": {
+          "median": 3.061571,
+          "p95": 6.63989,
+          "worst": 6.63989
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 382.90000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 3,
+          "started": 2,
+          "published": 2,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 3,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 298.30000000074506,
+              "gpuMilliseconds": 9.579286,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "edge-on",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.5,
+          "p95": 0.8000000007450581,
+          "worst": 0.8000000007450581
+        },
+        "completedWallMs": {
+          "median": 4.5,
+          "p95": 5.400000000372529,
+          "worst": 5.400000000372529
+        },
+        "gpuMs": {
+          "median": 2.986654,
+          "p95": 3.396153,
+          "worst": 3.396153
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 362,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 4,
+          "started": 3,
+          "published": 3,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 4,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.90000000037253,
+              "gpuMilliseconds": 5.921968000000001,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "edge-on",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 8,
+          "p95": 8.700000001117587,
+          "worst": 8.700000001117587
+        },
+        "gpuMs": {
+          "median": 6.197641,
+          "p95": 6.680889,
+          "worst": 6.680889
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 14,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 5,
+          "started": 3,
+          "published": 3,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 4,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.90000000037253,
+              "gpuMilliseconds": 5.921968000000001,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "edge-on",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.3999999985098839,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 3.700000001117587,
+          "p95": 5.300000000745058,
+          "worst": 5.300000000745058
+        },
+        "gpuMs": {
+          "median": 1.53891,
+          "p95": 3.23182,
+          "worst": 3.23182
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 368.80000000074506,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 6,
+          "started": 4,
+          "published": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 6,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.59999999962747,
+              "gpuMilliseconds": 5.867967999999999,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "oblique",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 6.799999998882413,
+          "p95": 7.400000000372529,
+          "worst": 7.400000000372529
+        },
+        "gpuMs": {
+          "median": 5.193729,
+          "p95": 5.884893,
+          "worst": 5.884893
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 355.40000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 7,
+          "started": 5,
+          "published": 5,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 7,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.09999999962747,
+              "gpuMilliseconds": 5.839632,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "oblique",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.30000000074505806,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 18,
+          "p95": 20,
+          "worst": 20
+        },
+        "gpuMs": {
+          "median": 15.910936,
+          "p95": 16.833016,
+          "worst": 16.833016
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 33.09999999962747,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 8,
+          "started": 5,
+          "published": 5,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 7,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.09999999962747,
+              "gpuMilliseconds": 5.839632,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "oblique",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.6000000014901161,
+          "worst": 0.6000000014901161
+        },
+        "completedWallMs": {
+          "median": 5,
+          "p95": 7.799999998882413,
+          "worst": 7.799999998882413
+        },
+        "gpuMs": {
+          "median": 3.638818,
+          "p95": 6.076309,
+          "worst": 6.076309
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 386.6000000014901,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 9,
+          "started": 6,
+          "published": 6,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 9,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 298.90000000037253,
+              "gpuMilliseconds": 5.867968,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "inside",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.7999999988824129,
+          "worst": 0.7999999988824129
+        },
+        "completedWallMs": {
+          "median": 9.800000000745058,
+          "p95": 10.199999999254942,
+          "worst": 10.199999999254942
+        },
+        "gpuMs": {
+          "median": 7.936884,
+          "p95": 8.3323,
+          "worst": 8.3323
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 381.40000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 10,
+          "started": 7,
+          "published": 7,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 10,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.5,
+              "gpuMilliseconds": 7.399380000000001,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "inside",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.30000000074505806,
+          "p95": 0.599999999627471,
+          "worst": 0.599999999627471
+        },
+        "completedWallMs": {
+          "median": 42.59999999962747,
+          "p95": 53.19999999925494,
+          "worst": 53.19999999925494
+        },
+        "gpuMs": {
+          "median": 40.749003,
+          "p95": 48.636305,
+          "worst": 48.636305
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 136.30000000074506,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 11,
+          "started": 7,
+          "published": 7,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 10,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.5,
+              "gpuMilliseconds": 7.399380000000001,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "inside",
+        "backend": "auto",
+        "actualBackend": "local + overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.599999999627471,
+          "worst": 0.599999999627471
+        },
+        "completedWallMs": {
+          "median": 6.699999999254942,
+          "p95": 7.300000000745058,
+          "worst": 7.300000000745058
+        },
+        "gpuMs": {
+          "median": 5.009646,
+          "p95": 5.172729,
+          "worst": 5.172729
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 638.3999999985099,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 12,
+          "started": 9,
+          "published": 9,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 12,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 314.90000000037253,
+              "gpuMilliseconds": 3.822977,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "ready",
+              "revision": 12,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  0.375,
+                  -0.25,
+                  -0.625
+                ],
+                "max": [
+                  0.875,
+                  0.25,
+                  -0.125
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.30000000074506,
+              "gpuMilliseconds": 8.764459,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "deep-arm",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.30000000074505806,
+          "p95": 0.6999999992549419,
+          "worst": 0.6999999992549419
+        },
+        "completedWallMs": {
+          "median": 8.199999999254942,
+          "p95": 8.900000000372529,
+          "worst": 8.900000000372529
+        },
+        "gpuMs": {
+          "median": 6.356557,
+          "p95": 7.069055,
+          "worst": 7.069055
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 359.09999999962747,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 13,
+          "started": 10,
+          "published": 10,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 13,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.59999999962747,
+              "gpuMilliseconds": 5.669636999999999,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 12,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.375,
+                  -0.25,
+                  -0.625
+                ],
+                "max": [
+                  0.875,
+                  0.25,
+                  -0.125
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.30000000074506,
+              "gpuMilliseconds": 8.764459,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "deep-arm",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.30000000074505806,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 62.69999999925494,
+          "p95": 67.19999999925494,
+          "worst": 67.19999999925494
+        },
+        "gpuMs": {
+          "median": 60.627007,
+          "p95": 65.476821,
+          "worst": 65.476821
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 157.7000000011176,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 14,
+          "started": 10,
+          "published": 10,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 13,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.59999999962747,
+              "gpuMilliseconds": 5.669636999999999,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 12,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.375,
+                  -0.25,
+                  -0.625
+                ],
+                "max": [
+                  0.875,
+                  0.25,
+                  -0.125
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.30000000074506,
+              "gpuMilliseconds": 8.764459,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "deep-arm",
+        "backend": "auto",
+        "actualBackend": "local + overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.30000000074505806,
+          "p95": 0.6999999992549419,
+          "worst": 0.6999999992549419
+        },
+        "completedWallMs": {
+          "median": 5,
+          "p95": 6.699999999254942,
+          "worst": 6.699999999254942
+        },
+        "gpuMs": {
+          "median": 3.390986,
+          "p95": 4.598898,
+          "worst": 4.598898
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 662.5,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 15,
+          "started": 12,
+          "published": 12,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 15,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 348.90000000037253,
+              "gpuMilliseconds": 5.176304,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "ready",
+              "revision": 15,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "section-detail",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": true,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.8000000007450581,
+          "worst": 0.8000000007450581
+        },
+        "completedWallMs": {
+          "median": 1.599999999627471,
+          "p95": 2.600000001490116,
+          "worst": 2.600000001490116
+        },
+        "gpuMs": {
+          "median": 0.176082,
+          "p95": 0.187832,
+          "worst": 0.187832
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 351.30000000074506,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 16,
+          "started": 13,
+          "published": 13,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 16,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.5,
+              "gpuMilliseconds": 3.598393,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "section-detail",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": true,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 2.099999999627471,
+          "p95": 3,
+          "worst": 3
+        },
+        "gpuMs": {
+          "median": 0.652997,
+          "p95": 0.661497,
+          "worst": 0.661497
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 140,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 17,
+          "started": 13,
+          "published": 13,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 16,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.5,
+              "gpuMilliseconds": 3.598393,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "section-detail",
+        "backend": "auto",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": true,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 1.900000000372529,
+          "p95": 4.400000000372529,
+          "worst": 4.400000000372529
+        },
+        "gpuMs": {
+          "median": 0.69983,
+          "p95": 1.879409,
+          "worst": 1.879409
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 3.900000000372529,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 18,
+          "started": 13,
+          "published": 13,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 16,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.5,
+              "gpuMilliseconds": 3.598393,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "navigation",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 6.300000000745058,
+          "p95": 8.099999999627471,
+          "worst": 8.099999999627471
+        },
+        "gpuMs": {
+          "median": 4.84673,
+          "p95": 6.396057,
+          "worst": 6.396057
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 364.40000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 19,
+          "started": 14,
+          "published": 14,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 19,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282,
+              "gpuMilliseconds": 4.222556,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "navigation",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.2999999988824129,
+          "worst": 0.2999999988824129
+        },
+        "completedWallMs": {
+          "median": 29.700000001117587,
+          "p95": 30.5,
+          "worst": 30.5
+        },
+        "gpuMs": {
+          "median": 28.022637,
+          "p95": 28.916717,
+          "worst": 28.916717
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 54,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 20,
+          "started": 14,
+          "published": 14,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 19,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282,
+              "gpuMilliseconds": 4.222556,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "navigation",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 7.5,
+          "p95": 8.5,
+          "worst": 8.5
+        },
+        "gpuMs": {
+          "median": 6.019809,
+          "p95": 7.077721,
+          "worst": 7.077721
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 401.09999999962747,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 21,
+          "started": 15,
+          "published": 15,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 21,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 316,
+              "gpuMilliseconds": 5.445717,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "parameter-edit",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.900000000372529,
+          "worst": 0.900000000372529
+        },
+        "completedWallMs": {
+          "median": 6.5,
+          "p95": 7.5,
+          "worst": 7.5
+        },
+        "gpuMs": {
+          "median": 4.945063,
+          "p95": 5.70906,
+          "worst": 5.70906
+        },
+        "editToCompletedRenderMs": {
+          "median": 359.7999999988824,
+          "p95": 385.59999999962747,
+          "worst": 385.59999999962747
+        },
+        "firstDrawWallMs": 359.8999999985099,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 29,
+          "started": 23,
+          "published": 23,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 29,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.90000000037253,
+              "gpuMilliseconds": 5.922217999999999,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "parameter-edit",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.599999999627471,
+          "p95": 0.8999999985098839,
+          "worst": 0.8999999985098839
+        },
+        "completedWallMs": {
+          "median": 20,
+          "p95": 20.59999999962747,
+          "worst": 20.59999999962747
+        },
+        "gpuMs": {
+          "median": 17.098014,
+          "p95": 17.501096,
+          "worst": 17.501096
+        },
+        "editToCompletedRenderMs": {
+          "median": 20.90000000037253,
+          "p95": 21.59999999962747,
+          "worst": 21.59999999962747
+        },
+        "firstDrawWallMs": 36.90000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 37,
+          "started": 23,
+          "published": 23,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 29,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.90000000037253,
+              "gpuMilliseconds": 5.922217999999999,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "parameter-edit",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.3999999985098839,
+          "worst": 0.3999999985098839
+        },
+        "completedWallMs": {
+          "median": 6.699999999254942,
+          "p95": 7.099999999627471,
+          "worst": 7.099999999627471
+        },
+        "gpuMs": {
+          "median": 4.881063,
+          "p95": 5.242645,
+          "worst": 5.242645
+        },
+        "editToCompletedRenderMs": {
+          "median": 384.40000000037253,
+          "p95": 397.2999999988824,
+          "worst": 397.2999999988824
+        },
+        "firstDrawWallMs": 374.59999999962747,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 45,
+          "started": 31,
+          "published": 31,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 45,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 299.2999999988824,
+              "gpuMilliseconds": 5.871801,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "100-brushes",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 4.5,
+          "p95": 6.900000000372529,
+          "worst": 6.900000000372529
+        },
+        "gpuMs": {
+          "median": 3.12982,
+          "p95": 3.9464,
+          "worst": 3.9464
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 366.40000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 39728,
+          "brushReferences": 218,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 46,
+          "started": 32,
+          "published": 32,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 46,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.7000000011176,
+              "gpuMilliseconds": 7.070878,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "100-brushes",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 20.299999998882413,
+          "p95": 20.700000001117587,
+          "worst": 20.700000001117587
+        },
+        "gpuMs": {
+          "median": 18.718591,
+          "p95": 19.101006,
+          "worst": 19.101006
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 39.29999999888241,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 39728,
+          "brushReferences": 218,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 47,
+          "started": 32,
+          "published": 32,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 46,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 281.7000000011176,
+              "gpuMilliseconds": 7.070878,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "100-brushes",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 4.5,
+          "p95": 7.100000001490116,
+          "worst": 7.100000001490116
+        },
+        "gpuMs": {
+          "median": 3.095904,
+          "p95": 5.453061,
+          "worst": 5.453061
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 368.80000000074506,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 39728,
+          "brushReferences": 218,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 48,
+          "started": 33,
+          "published": 33,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 48,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 298,
+              "gpuMilliseconds": 7.084547000000001,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "1000-brushes",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 5.699999999254942,
+          "p95": 7.099999999627471,
+          "worst": 7.099999999627471
+        },
+        "gpuMs": {
+          "median": 3.761068,
+          "p95": 5.095562,
+          "worst": 5.095562
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 367,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 101264,
+          "brushReferences": 2224,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 49,
+          "started": 34,
+          "published": 34,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 49,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 280,
+              "gpuMilliseconds": 16.316428,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "1000-brushes",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 23.700000001117587,
+          "p95": 29,
+          "worst": 29
+        },
+        "gpuMs": {
+          "median": 22.078245,
+          "p95": 27.370307,
+          "worst": 27.370307
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 58.79999999888241,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 101264,
+          "brushReferences": 2224,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 50,
+          "started": 34,
+          "published": 34,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 49,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 280,
+              "gpuMilliseconds": 16.316428,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "1000-brushes",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 4.199999999254942,
+          "p95": 6.400000000372529,
+          "worst": 6.400000000372529
+        },
+        "gpuMs": {
+          "median": 2.808572,
+          "p95": 4.687564,
+          "worst": 4.687564
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 370.90000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 101264,
+          "brushReferences": 2224,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 51,
+          "started": 35,
+          "published": 35,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 51,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 296.09999999962747,
+              "gpuMilliseconds": 13.421104,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "four-views",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 4,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.6999999992549419,
+          "worst": 0.6999999992549419
+        },
+        "completedWallMs": {
+          "median": 9.5,
+          "p95": 13.5,
+          "worst": 13.5
+        },
+        "gpuMs": {
+          "median": 7.343303,
+          "p95": 11.976868,
+          "worst": 11.976868
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 366.69999999925494,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 52,
+          "started": 36,
+          "published": 36,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 52,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.6000000014901,
+              "gpuMilliseconds": 5.736386,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "four-views",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 4,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.7000000011175871,
+          "worst": 0.7000000011175871
+        },
+        "completedWallMs": {
+          "median": 34.90000000037253,
+          "p95": 41.29999999888241,
+          "worst": 41.29999999888241
+        },
+        "gpuMs": {
+          "median": 33.012117,
+          "p95": 39.761757,
+          "worst": 39.761757
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 95.90000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 53,
+          "started": 36,
+          "published": 36,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 52,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.6000000014901,
+              "gpuMilliseconds": 5.736386,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      },
+      {
+        "case": "four-views",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 4,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.599999999627471,
+          "p95": 0.7999999988824129,
+          "worst": 0.7999999988824129
+        },
+        "completedWallMs": {
+          "median": 6.200000001117587,
+          "p95": 8,
+          "worst": 8
+        },
+        "gpuMs": {
+          "median": 4.403649,
+          "p95": 6.237558,
+          "worst": 6.237558
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 406.09999999962747,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 54,
+          "started": 37,
+          "published": 37,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 54,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 314.2000000011176,
+              "gpuMilliseconds": 5.9378839999999995,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": 15,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  0.59375,
+                  -0.0078125,
+                  -0.359375
+                ],
+                "max": [
+                  0.609375,
+                  0.0078125,
+                  -0.34375
+                ]
+              },
+              "size": [
+                96,
+                96,
+                96
+              ],
+              "bytes": 884736,
+              "milliseconds": 215.90000000037253,
+              "gpuMilliseconds": 9.926206,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 1671168
+        }
+      }
+    ]
+  },
+  "large": {
+    "version": 2,
+    "device": {
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vendor": "Google Inc. (Intel)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "gpuTimerSupported": true
+    },
+    "initializationMilliseconds": 134.69999999925494,
+    "definition": {
+      "version": 1,
+      "seed": 12,
+      "irregularity": 0.55,
+      "components": [
+        {
+          "id": "Bulge",
+          "name": "Bulge",
+          "kind": "gaussian",
+          "density": 0.65,
+          "parameters": [
+            0.09486832980505137,
+            0.05692099788303083,
+            0.09486832980505137,
+            0
+          ],
+          "textured": false,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "Disk",
+          "name": "Disk",
+          "kind": "disk",
+          "density": 0.055,
+          "parameters": [
+            0.5,
+            0.045,
+            0,
+            0
+          ],
+          "textured": true,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "Arms",
+          "name": "Arms",
+          "kind": "spiral",
+          "density": 0.82,
+          "parameters": [
+            3,
+            1.5,
+            0.1,
+            0.045
+          ],
+          "textured": true,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "detail": {
+        "strength": 0.4,
+        "octaves": 6
+      },
+      "edits": []
+    },
+    "configuration": {
+      "viewport": [
+        1200,
+        800
+      ],
+      "pigmentResolution": 0.5,
+      "samples": 112,
+      "frames": 7,
+      "detail": {
+        "strength": 0.4,
+        "octaves": 6
+      },
+      "components": 3,
+      "baseEdits": 0,
+      "armTarget": [
+        0.6000000000000002,
+        0,
+        -0.34999999999999987
+      ]
+    },
+    "notes": [
+      "Reference is the synchronous CPU bake/upload diagnostic; sampled is the GPU cache.",
+      "Completed wall time includes gl.finish and a synchronous 1-pixel readback; it is not GPU-only time.",
+      "GPU time is null when timer queries are unavailable or disjoint. Cache GPU time is separate from rendering queries.",
+      "First draw includes scheduling, cache generation/publication and possible shader compilation; steady rows exclude warm-up draws.",
+      "Edit-to-completed-render includes asynchronous cache scheduling and publication.",
+      "Four-views row is a sequential batch of four viewports of the stated dimensions.",
+      "DOM/canvas copies, labels and input dispatch are outside this microbenchmark."
+    ],
+    "rows": [
+      {
+        "case": "face-on",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.2999999988824129,
+          "worst": 0.2999999988824129
+        },
+        "completedWallMs": {
+          "median": 7.099999999627471,
+          "p95": 8.700000001117587,
+          "worst": 8.700000001117587
+        },
+        "gpuMs": {
+          "median": 5.739227,
+          "p95": 7.31447,
+          "worst": 7.31447
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 462.7999999988824,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 1,
+          "started": 1,
+          "published": 1,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 1,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 364.7999999988824,
+              "gpuMilliseconds": 7.167797,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "face-on",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2999999988824129,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 52.40000000037253,
+          "p95": 56.5,
+          "worst": 56.5
+        },
+        "gpuMs": {
+          "median": 50.718547,
+          "p95": 53.876617,
+          "worst": 53.876617
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 141,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 2,
+          "started": 1,
+          "published": 1,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 1,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 364.7999999988824,
+              "gpuMilliseconds": 7.167797,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "face-on",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 6,
+          "p95": 7.299999998882413,
+          "worst": 7.299999998882413
+        },
+        "gpuMs": {
+          "median": 4.562481,
+          "p95": 4.616481,
+          "worst": 4.616481
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 421.6000000014901,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 3,
+          "started": 2,
+          "published": 2,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 3,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 331.5,
+              "gpuMilliseconds": 4.507222999999999,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "oblique",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.2000000011175871,
+          "worst": 0.2000000011175871
+        },
+        "completedWallMs": {
+          "median": 7,
+          "p95": 8.700000001117587,
+          "worst": 8.700000001117587
+        },
+        "gpuMs": {
+          "median": 5.557561,
+          "p95": 7.177054,
+          "worst": 7.177054
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 362.90000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 4,
+          "started": 3,
+          "published": 3,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 4,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282,
+              "gpuMilliseconds": 3.3823109999999996,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "oblique",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 46.5,
+          "p95": 49.5,
+          "worst": 49.5
+        },
+        "gpuMs": {
+          "median": 44.741737,
+          "p95": 47.646892,
+          "worst": 47.646892
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 102.80000000074506,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 5,
+          "started": 3,
+          "published": 3,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 4,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282,
+              "gpuMilliseconds": 3.3823109999999996,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "oblique",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 7.599999999627471,
+          "p95": 8.400000000372529,
+          "worst": 8.400000000372529
+        },
+        "gpuMs": {
+          "median": 6.224058,
+          "p95": 6.62489,
+          "worst": 6.62489
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 398.69999999925494,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 6,
+          "started": 4,
+          "published": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 6,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 316,
+              "gpuMilliseconds": 6.466965000000002,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "section-detail",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": true,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.2000000011175871,
+          "worst": 0.2000000011175871
+        },
+        "completedWallMs": {
+          "median": 2.099999999627471,
+          "p95": 3.400000000372529,
+          "worst": 3.400000000372529
+        },
+        "gpuMs": {
+          "median": 0.912746,
+          "p95": 0.920996,
+          "worst": 0.920996
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 378.19999999925494,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 7,
+          "started": 5,
+          "published": 5,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 7,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 299.09999999962747,
+              "gpuMilliseconds": 3.2874779999999997,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "section-detail",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": true,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 4.900000000372529,
+          "p95": 6.199999999254942,
+          "worst": 6.199999999254942
+        },
+        "gpuMs": {
+          "median": 3.571902,
+          "p95": 4.692981,
+          "worst": 4.692981
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 91.70000000111759,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 8,
+          "started": 5,
+          "published": 5,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 7,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 299.09999999962747,
+              "gpuMilliseconds": 3.2874779999999997,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "section-detail",
+        "backend": "auto",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": true,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.2999999988824129,
+          "worst": 0.2999999988824129
+        },
+        "completedWallMs": {
+          "median": 5.099999999627471,
+          "p95": 6.699999999254942,
+          "worst": 6.699999999254942
+        },
+        "gpuMs": {
+          "median": 3.637902,
+          "p95": 5.212145,
+          "worst": 5.212145
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 9.899999998509884,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 9,
+          "started": 5,
+          "published": 5,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 7,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 299.09999999962747,
+              "gpuMilliseconds": 3.2874779999999997,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "navigation",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 14,
+          "p95": 14.300000000745058,
+          "worst": 14.300000000745058
+        },
+        "gpuMs": {
+          "median": 12.635532,
+          "p95": 13.000197,
+          "worst": 13.000197
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 372.2000000011176,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 10,
+          "started": 6,
+          "published": 6,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 10,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.59999999962747,
+              "gpuMilliseconds": 3.813144,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "navigation",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.19999999925494194,
+          "p95": 0.2999999988824129,
+          "worst": 0.2999999988824129
+        },
+        "completedWallMs": {
+          "median": 105.59999999962747,
+          "p95": 120.19999999925494,
+          "worst": 120.19999999925494
+        },
+        "gpuMs": {
+          "median": 104.086666,
+          "p95": 116.874532,
+          "worst": 116.874532
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 236.40000000037253,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 11,
+          "started": 6,
+          "published": 6,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 10,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.59999999962747,
+              "gpuMilliseconds": 3.813144,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "navigation",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.40000000037252903,
+          "worst": 0.40000000037252903
+        },
+        "completedWallMs": {
+          "median": 9.800000000745058,
+          "p95": 10.699999999254942,
+          "worst": 10.699999999254942
+        },
+        "gpuMs": {
+          "median": 8.029801,
+          "p95": 9.12463,
+          "worst": 9.12463
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 465.19999999925494,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 12,
+          "started": 7,
+          "published": 7,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 12,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 382.19999999925494,
+              "gpuMilliseconds": 3.195395,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "four-views",
+        "backend": "sampled",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 4,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.40000000037252903,
+          "p95": 0.5,
+          "worst": 0.5
+        },
+        "completedWallMs": {
+          "median": 14.900000000372529,
+          "p95": 15.400000000372529,
+          "worst": 15.400000000372529
+        },
+        "gpuMs": {
+          "median": 13.293196,
+          "p95": 13.729361,
+          "worst": 13.729361
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 370.5,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 13,
+          "started": 8,
+          "published": 8,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 13,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.40000000037253,
+              "gpuMilliseconds": 6.301465,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "four-views",
+        "backend": "procedural",
+        "actualBackend": "direct",
+        "frames": 7,
+        "views": 4,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.5,
+          "p95": 0.8000000007450581,
+          "worst": 0.8000000007450581
+        },
+        "completedWallMs": {
+          "median": 145.40000000037253,
+          "p95": 146.80000000074506,
+          "worst": 146.80000000074506
+        },
+        "gpuMs": {
+          "median": 143.254426,
+          "p95": 144.10759,
+          "worst": 144.10759
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 230.80000000074506,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 14,
+          "started": 8,
+          "published": 8,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": 13,
+              "stale": true,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 282.40000000037253,
+              "gpuMilliseconds": 6.301465,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      },
+      {
+        "case": "four-views",
+        "backend": "auto",
+        "actualBackend": "overview",
+        "frames": 7,
+        "views": 4,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.599999999627471,
+          "p95": 0.900000000372529,
+          "worst": 0.900000000372529
+        },
+        "completedWallMs": {
+          "median": 17,
+          "p95": 17.40000000037253,
+          "worst": 17.40000000037253
+        },
+        "gpuMs": {
+          "median": 14.784107,
+          "p95": 15.416771,
+          "worst": 15.416771
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 525.3000000007451,
+        "memory": {
+          "cacheBytes": 0,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 0
+        },
+        "cache": {
+          "revision": 15,
+          "started": 9,
+          "published": 9,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "ready",
+              "revision": 15,
+              "stale": false,
+              "bounds": {
+                "min": [
+                  -1.015,
+                  -0.33460498941515415,
+                  -1.015
+                ],
+                "max": [
+                  1.015,
+                  0.33460498941515415,
+                  1.015
+                ]
+              },
+              "size": [
+                128,
+                48,
+                128
+              ],
+              "bytes": 786432,
+              "milliseconds": 431.80000000074506,
+              "gpuMilliseconds": 7.813129000000001,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 786432
+        }
+      }
+    ]
+  },
+  "reference": {
+    "version": 2,
+    "device": {
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vendor": "Google Inc. (Intel)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "gpuTimerSupported": true
+    },
+    "initializationMilliseconds": 32.40000000037253,
+    "definition": {
+      "version": 1,
+      "seed": 12,
+      "irregularity": 0.55,
+      "components": [
+        {
+          "id": "Bulge",
+          "name": "Bulge",
+          "kind": "gaussian",
+          "density": 0.65,
+          "parameters": [
+            0.09486832980505137,
+            0.05692099788303083,
+            0.09486832980505137,
+            0
+          ],
+          "textured": false,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "Disk",
+          "name": "Disk",
+          "kind": "disk",
+          "density": 0.055,
+          "parameters": [
+            0.5,
+            0.045,
+            0,
+            0
+          ],
+          "textured": true,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "Arms",
+          "name": "Arms",
+          "kind": "spiral",
+          "density": 0.82,
+          "parameters": [
+            3,
+            1.5,
+            0.1,
+            0.045
+          ],
+          "textured": true,
+          "enabled": true,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "detail": {
+        "strength": 0.4,
+        "octaves": 6
+      },
+      "edits": []
+    },
+    "configuration": {
+      "viewport": [
+        480,
+        320
+      ],
+      "pigmentResolution": 0.5,
+      "samples": 112,
+      "frames": 7,
+      "detail": {
+        "strength": 0.4,
+        "octaves": 6
+      },
+      "components": 3,
+      "baseEdits": 0,
+      "armTarget": [
+        0.6000000000000002,
+        0,
+        -0.34999999999999987
+      ]
+    },
+    "notes": [
+      "Reference is the synchronous CPU bake/upload diagnostic; sampled is the GPU cache.",
+      "Completed wall time includes gl.finish and a synchronous 1-pixel readback; it is not GPU-only time.",
+      "GPU time is null when timer queries are unavailable or disjoint. Cache GPU time is separate from rendering queries.",
+      "First draw includes scheduling, cache generation/publication and possible shader compilation; steady rows exclude warm-up draws.",
+      "Edit-to-completed-render includes asynchronous cache scheduling and publication.",
+      "Four-views row is a sequential batch of four viewports of the stated dimensions.",
+      "DOM/canvas copies, labels and input dispatch are outside this microbenchmark."
+    ],
+    "rows": [
+      {
+        "case": "face-on",
+        "backend": "reference",
+        "actualBackend": "CPU reference",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 0.2000000011175871,
+          "p95": 0.30000000074505806,
+          "worst": 0.30000000074505806
+        },
+        "completedWallMs": {
+          "median": 2.299999998882413,
+          "p95": 2.799999998882413,
+          "worst": 2.799999998882413
+        },
+        "gpuMs": {
+          "median": 0.915579,
+          "p95": 0.966746,
+          "worst": 0.966746
+        },
+        "editToCompletedRenderMs": null,
+        "firstDrawWallMs": 1928.5999999996275,
+        "memory": {
+          "cacheBytes": 786432,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 1915.0999999996275
+        },
+        "cache": {
+          "revision": 1,
+          "started": 0,
+          "published": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 0
+        }
+      },
+      {
+        "case": "parameter-edit",
+        "backend": "reference",
+        "actualBackend": "CPU reference",
+        "frames": 7,
+        "views": 1,
+        "sectionOnly": false,
+        "cpuSubmissionMs": {
+          "median": 1440.7999999988824,
+          "p95": 1589.4000000003725,
+          "worst": 1589.4000000003725
+        },
+        "completedWallMs": {
+          "median": 1446.300000000745,
+          "p95": 1593.0999999996275,
+          "worst": 1593.0999999996275
+        },
+        "gpuMs": {
+          "median": 2.078991,
+          "p95": 3.591735,
+          "worst": 3.591735
+        },
+        "editToCompletedRenderMs": {
+          "median": 1447,
+          "p95": 1593.9000000003725,
+          "worst": 1593.9000000003725
+        },
+        "firstDrawWallMs": 1635.300000000745,
+        "memory": {
+          "cacheBytes": 786432,
+          "brushIndexBytes": 32800,
+          "brushReferences": 0,
+          "componentUniformBytes": 1536,
+          "bakeMilliseconds": 1441.7000000011176
+        },
+        "cache": {
+          "revision": 9,
+          "started": 0,
+          "published": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "active": null,
+          "slots": [
+            {
+              "name": "overview",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            },
+            {
+              "name": "local",
+              "state": "invalidated",
+              "revision": null,
+              "stale": false,
+              "bounds": null,
+              "size": null,
+              "bytes": 0,
+              "milliseconds": null,
+              "gpuMilliseconds": null,
+              "error": ""
+            }
+          ],
+          "allocatedBytes": 0
+        }
+      }
+    ]
+  }
+}

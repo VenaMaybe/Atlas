@@ -9,9 +9,9 @@ import { createPanel } from './panel.js';
 function element(id) { const node = document.getElementById(id); if (!node) throw Error('Missing ' + id); return node; }
 /** @param {string} text */
 function report(text) { element('status').textContent = text; }
-export const study = createStudy();
-const viewports = createViewports(study);
-const editors = { galaxy: viewports.editor, material: createPanel(study, viewports.tool) };
+export const study = createStudy(report);
+export const viewports = createViewports(study);
+const editors = { galaxy: viewports.editor, material: createPanel(study, viewports.tool,viewports.construction,viewports.performance) };
 const initial = readLayout({ version: 1, maximized: null, areas: [
     { id: 'top', editor: 'galaxy', states: { galaxy: { direction: 'top', projection: 'orthographic' } }, x: 0, y: 0, width: 0.39, height: 0.62 },
     { id: 'orbit', editor: 'galaxy', states: { galaxy: { direction: 'free', projection: 'perspective' } }, x: 0.39, y: 0, width: 0.39, height: 0.62 },
@@ -40,6 +40,23 @@ function remember() {
 }
 export const workspace = createWorkspace(element('galaxy-workspace'), { layout, editors, theme: 'visual-studio', onChange: remember, onStatus: report });
 const unsubscribe = study.subscribe(remember);
+/** @type {unknown} */
+let benchmarkReport;
+const benchmarkButton = /** @type {HTMLButtonElement} */ (element('benchmark'));
+benchmarkButton.addEventListener('click', async () => {
+    benchmarkButton.disabled = true;
+    try {
+        const { benchmark } = await import('./benchmark.js');
+        benchmarkReport = await benchmark(study.field, text => report('Benchmarking ' + text));
+        element('save-benchmark').hidden = false; report('Benchmark complete. Save report downloads timings, device information and memory estimates.');
+    } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+    finally { benchmarkButton.disabled = false; }
+});
+element('save-benchmark').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(benchmarkReport,null,2)+'\n'],{type:'application/json'}));
+    const link = document.createElement('a'); link.href=url; link.download='galaxy-renderer-benchmark.json'; link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 element('reset-layout').addEventListener('click', () => workspace.load(initial));
 element('save').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(study.snapshot(), null, 2) + '\n'], { type: 'application/json' }));

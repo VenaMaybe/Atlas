@@ -29,14 +29,14 @@ test('study round-trip preserves field and appearance; invalid imports leave sce
     const a = createStudy(), b = createStudy();
     try {
         a.shape({ arms: 4, seed: 9 }); a.style({ cut: true, style: 'contour', tilt: 32 });
-        const original = a.volume.texture.image.data.slice();
+        const original = a.sampleDensity([0.5,0,0.5]);
         a.beginStroke(); a.paint({ x: 0.5, y: 0, z: 0.5, radius: 0.12, amount: 0.4 });
         const json = JSON.parse(JSON.stringify(a.snapshot())); b.load(json);
-        assert.deepEqual(b.snapshot(), a.snapshot()); assert.deepEqual(b.volume.texture.image.data, a.volume.texture.image.data);
-        const before = b.snapshot(); json.structure.thickness = 0;
+        assert.deepEqual(b.snapshot(), a.snapshot()); assert.equal(b.sampleDensity([0.5,0,0.5]), a.sampleDensity([0.5,0,0.5]));
+        const before = b.snapshot(); json.template.thickness = 0;
         assert.throws(() => b.load(json)); assert.deepEqual(b.snapshot(), before);
-        a.undoStroke(); assert.deepEqual(a.volume.texture.image.data, original);
-        const field = a.volume.texture.image.data; a.style({ pigment: 0.9 });
-        assert.equal(a.volume.texture.image.data, field, 'style edits retain density');
+        a.undoStroke(); assert.equal(a.sampleDensity([0.5,0,0.5]), original);
+        const field = a.field; a.style({ pigment: 0.9 });
+        assert.equal(a.field, field, 'style edits retain density');
     } finally { a.dispose(); b.dispose(); }
 });

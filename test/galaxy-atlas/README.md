@@ -1,95 +1,131 @@
-# Galaxy atlas material study
+# Galaxy atlas construction lab
 
-Run the usual map2 server and open <http://localhost:8000/test/galaxy-atlas/>.
-The main map's window headers also have a **Galaxy lab** link. No build step or extra dependencies.
+Open <http://localhost:8000/test/galaxy-atlas/> using the usual map2 server, or choose
+**Galaxy lab** in a main map window. No extra dependencies or build step.
 
-This explores the second supplied proposal: galaxies as three-dimensional populations,
-drawn as cartographic pigment. The point markers are six named example systems; there
-is no decorative star cloud. All four cameras look at the same editable density field.
+All four cameras observe one shared spatial recipe. The wash represents stellar density;
+the six named points are illustrative systems. This experiment does not change main project data.
 
-## Try it
+The [Phase 3 report](PHASE3.md) explains construction, interactive rendering, numerical
+checks, measurements and limits. Phase [1](ARCHITECTURE.md) and [2](PHASE2.md) remain the baseline.
 
-1. Compare Top, Front, Right and the perspective view. Left drag orbits perspective;
-   left or middle drag pans orthographic views. Wheel zooms. Space resets that camera.
-2. Change arm width, winding, thickness, seed or galaxy tilt. The volume has real depth;
-   tilt rotates it independently of the coordinate grid.
-3. Compare Watercolor wash, Density contours and Tonal bands. Change pigment, paper
-   and contour intensity separately from the shape.
-4. Enable the cutaway and slide Section height through the galaxy. The section is in
-   galaxy-local coordinates and follows its tilt.
-5. Select Add pigment or Carve void. Drag in a Top orthographic view to paint at the
-   section height. Every other camera updates. Undo stroke removes the whole last drag.
-6. Double-click a named system (or activate its marker with the keyboard) to explore a
-   regional view. Zoom closer: the wash recedes without spawning fictional point stars.
-7. Split, join or maximize windows using the workspace library. Camera settings are
-   independent; density, painting and appearance are shared.
-8. Save study downloads readable JSON containing structure, appearance and brush marks.
-   Open study restores it. The layout and study also survive reload in their own browser
-   storage key, `starmap.galaxy-material-study.v1`.
+## Build a galaxy
 
-## How it fits together
+1. **Use Auto in all views** clears old per-window backend overrides. Balanced and Integrated
+   Graphics cap pigment cost; Full Settled Resolution allows more expensive stationary images.
+2. Choose **Empty (clear components)**, then **Clear components**. Existing paint is retained;
+   Clear painting removes it separately. Add a bulge, disk, bar or another component.
+3. Choose Top as the construction plane and **Draw curve**. Click points in Top. Enter
+   finishes; Escape cancels. Drag points in Top, Front and Right to shape the volume in 3D.
+4. Select a point and edit its width, thickness, strength and coordinates. Dimensions are
+   Gaussian sigmas in component-local light-years. Shift-drag moves the whole component.
+5. Insert/delete points or **Branch from point**. Curves contribute real volumetric density.
+   Undo/Redo handles whole drags. Perspective permits inspection/selection, without guessing depth.
+6. Templates append ordinary editable components; spiral conversion is explicit and approximate.
+   Disable Editing overlays to inspect the atlas. Save study retains version 3 control points,
+   transforms, profiles and brushes; versions 1 and 2 still load.
 
-| File | Responsibility |
+See [PHASE3.md](PHASE3.md) for precise composition, capacity and editing semantics.
+
+## Try automatic rendering
+
+1. Choose **Auto / Hybrid** under Density backend (new studies default to it; saved choices
+   are retained). Overview cameras share a GPU cache. Drag a component strength or paint:
+   the active view previews the current edit, then all views settle onto the updated cache.
+   **Rendering diagnostics** shows the actual per-view path, samples, cache state/revision,
+   estimated memory, bake GPU time where supported and CPU submission/copy times.
+2. Turn off **Fade wash at local scale** to inspect detail while zooming. Set **Pigment
+   resolution** to Full, **Paper granulation** to zero and **Contour intensity** to zero
+   when comparing density rather than material artifacts.
+3. Zoom into an arm in the active view. Auto refines one stable local neighborhood below
+   16 kly and retains overview context outside it. Small pans reuse it. Direct evaluation
+   can reveal six deterministic frequencies, down to approximately 49 ly nominal spacing.
+   **Procedural detail** and **Detail frequencies** control this demonstration.
+4. **Inspect section density (no fade)** shows density on the section plane instead of
+   integrating a whole column. Use Top or an oblique camera. Fine variation is easier to
+   inspect here. Disable it to return to the full volume and edge-on views.
+5. Toggle or select components in the construction list, or adjust their strengths.
+   The selected inspector exposes dimensions and a collapsible component transform.
+6. Template controls still generate spiral, ring and elliptical structures. Width, winding,
+   thickness, seed and irregularity remain available. **Galaxy tilt** rotates the entire
+   recipe and its painting, independently of the coordinate grid.
+
+Each window's final header dropdown can override the study backend. **GPU overview cache**
+forces the 128 × 48 × 128 preview; **Direct procedural field** bypasses it. **CPU reference**
+is an explicitly blocking diagnostic, retained for numerical/performance comparison. Ordinary
+Auto/GPU rendering never performs that CPU bake. Half-resolution pigment and reduced draft
+quality leave grid and labels sharp; completed cache publication restores settled rendering.
+
+## Navigation, painting and saves
+
+- Left drag orbits perspective/free cameras; left or middle drag pans named orthographic
+  views. Wheel zooms; orthographic zoom follows the pointer. Space resets the current camera.
+- Double-click a named system, or activate its marker with the keyboard, to explore a region.
+- Ctrl-Space maximizes. Resize borders or drag workspace corners to split/join windows.
+  All cameras share the definition and edits, while their framing/backend overrides are independent.
+- Enable **Cut away above section** and adjust Section height to inspect the interior.
+  The section is galaxy-local and follows its tilt.
+- Choose Add pigment or Carve void and drag in a Top orthographic view. Stamps are bounded
+  3D kernels centered at the section height. Undo stroke removes the complete last drag.
+- Painting can extend rendering bounds. The explicit experiment limits are 16 components
+  and 5,000 brush marks; reaching a limit reports it rather than discarding existing data.
+- Save study downloads readable version 3 JSON: components, seed, detail settings, brush
+  marks, template metadata and appearance. Version 1 studies migrate on opening.
+- Layout and study survive reload under the existing isolated storage key,
+  `starmap.galaxy-material-study.v1`. Study JSON remains separate from map2 project JSON.
+- **Benchmark** compares Auto, GPU cache and direct paths in a separate renderer. **Save report** downloads raw
+  CPU/GPU timings, device information and memory figures. Let it finish before running another.
+
+## Files
+
+| File | Purpose |
 | --- | --- |
-| `density.js` | Pure seeded 3D field: spiral/ring/elliptical structure, bulge, warped disk, noise and brush edits. |
-| `volume.js` | 3D texture and unlit ray-marched pigment shader; no images or lighting. |
-| `study.js` | Shared model, stroke undo, notifications and validated study JSON. |
-| `viewports.js` | Independent cameras, shared renderer, semantic zoom, labels and brush picking. |
-| `panel.js` | Plain themed controls for the model and material. |
-| `main.js` | Workspace assembly, file actions and isolated local persistence. |
-| `study.css`, `index.html` | Test-page shell; workspace styling comes from our library. |
+| `field.js` | Canonical components, transforms, composition, deterministic detail, kernels and CPU queries. |
+| `fieldShader.js` | Corresponding GPU density functions; one source shared by renderer and numerical probes. |
+| `fieldResources.js` | Field uniforms, curve/brush indices and explicit CPU reference cache. |
+| `curve.js`, `curveResources.js` | Canonical spline approximation, profiles, frames and GPU segment index. |
+| `construction.js`, `constructionPanel.js` | Component factories/templates, selection, operations and inspector. |
+| `curveOverlay.js` | Sharp shared selection and direct manipulation in orthographic planes. |
+| `performance.js` | Bounded traces, nonblocking GPU completion and adaptive preview budget. |
+| `gpuCache.js` | Layered GPU baking, bounded revision-aware scheduling and atomic publication. |
+| `cachePolicy.js` | Cache identity, stable local bounds and per-view hysteresis. |
+| `density.js` | Original evaluator, noise and voxel-brush helpers retained for regression comparison. |
+| `volume.js` | Shared integration/material code, specialized shaders and hybrid selection. |
+| `appearance.js` | Presentation defaults and JSDoc type, independent of GPU objects. |
+| `study.js` | Shared model, component edits, stroke undo and notifications; owns no renderer. |
+| `studyData.js` | Versioned study validation and migration. |
+| `viewports.js` | Cameras, header controls, labels, painting and one shared renderer. |
+| `panel.js` | Structure, component, material and comparison controls. |
+| `densityProbe.js` | Actual GPU density readback for CPU/GPU numerical comparison. |
+| `benchmark.js` | Reproducible camera/edit/stress cases and timing/memory measurements. |
+| `main.js` | Workspace assembly, file actions, benchmark action and local persistence. |
 
-The rendering follows the [3D texture building blocks in Three.js](https://threejs.org/docs/pages/Data3DTexture.html)
-and its [volume rendering example](https://threejs.org/examples/webgl_volume_cloud.html).
-Here the shader integrates density as pigment absorption. It uses no cloud lighting.
-Unprojected near/far points produce rays for either lens, including cameras within the volume.
-Noise and painting live in galaxy coordinates; only the fine paper grain is screen-space.
+## Limits and later work
 
-One offscreen WebGL renderer serves all windows; each window receives a canvas copy.
-Windows redraw on changes rather than running the ray marcher while idle. Splitting
-does not create extra WebGL contexts. Cameras and navigation reuse map2's helpers and
-header controls; the workspace library itself has no galaxy-specific changes.
+This proves a procedural foundation, not infinite detail. Filtering, finite ray budgets,
+float precision and GPU cost remain limits. The current detail is generic finite-band noise;
+astronomical feature channels and component-relative sculpting come later. Density curves are editable now.
 
-## Scope and limits
-
-- The field is 128 × 48 × 128 voxels over a 100 × 24 × 100 kly box. It is a material
-  experiment, not a resolved map of local stellar structure. Enlarging a voxel cannot
-  reveal more astronomical detail.
-- Disk thickness is twice the vertical Gaussian standard deviation, rather than a hard
-  boundary. The soft density fades beyond it. The central bulge and warp add height.
-- Contours trace the **maximum density projected along each ray**, not extracted 3D
-  isosurfaces. Tonal bands quantize accumulated pigment. Both are view-dependent
-  interpretations of the same fixed field.
-- Semantic zoom currently fades the wash by world span: full above 18 kly, absent
-  below 400 ly. The scale names are illustrative. Named systems remain separate.
-- Painting has a spherical falloff and stamps along the galaxy-local X/Z section.
-  Drawing freely in depth, arm splines, component editing and multiple galaxies are later work.
-- The six systems are illustrative view landmarks, not saved celestial entities.
-  Labels hide overlapping names in side views but retain their markers.
-- Study JSON is separate from map2 project JSON. No world-store, YAML schema or
-  existing project data was changed. Use the main map for authored scene editing.
-- WebGL2 is required. Quality selects 64/112/176 ray samples. Very large windows and
-  repeated four-view updates cost GPU time; this has no adaptive resolution yet.
-
-## Next steps after judging the material
-
-1. Settle the visual balance: opacity, edge pooling, contours, paper and legible labels.
-2. Replace the single formula with editable components: core, disk, arm curves and voids.
-   Preserve structure independently from the material.
-3. Store a galaxy component alongside authored celestial entities, using the existing
-   project units and group transform. Keep procedural density separate from real objects.
-4. Add region-level density/detail and scale-aware sampling; retain deterministic edits
-   across chunks. This is needed before the experiment can support arbitrary world scales.
+Contours still describe projected peak density, with the previous plateau artifacts.
+Tonal bands quantize opacity. No isosurfaces, realistic lighting, decorative star population,
+advanced sculpting tools or new world-store schema were introduced.
 
 ## Checks
 
 From map2:
 
 ```text
-node --test tests/galaxyStudy.test.js
+node --test tests/galaxy*.test.js
 node tests/galaxyStudy.browser.mjs
+node tests/galaxyConstruction.browser.mjs
+node tests/galaxyInteraction.browser.mjs --primitives
+node tests/galaxyInteraction.browser.mjs --curves
 ```
 
-The browser check uses Chrome and a temporary local server/profile. It tests actual
-shader output, four cameras, orbit/pan, pigment, cutaways, pointer painting/undo,
-regional/local views, an inside-volume camera, splitting and isolated persistence.
+Chrome is required for the browser checks (`CHROME_BIN` can override its location).
+They exercise actual pixels, direct/cached CPU/GPU agreement, sub-voxel detail, Auto,
+window overrides, cameras, painting/undo, concurrent edits/navigation, cutaways, persistence,
+local bounds, resource cleanup, idle behavior and WebGL context recovery.
+Screenshots go into the printed temporary folder. Run GPU scripts sequentially for useful
+measurements. Phase 3 traces and benchmark JSON go into `benchmarks/phase3-*.json`.
+Strict JavaScript/JSDoc checking uses the local `jsconfig.json`.
