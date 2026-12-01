@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { createSpatialMarker } from "./spatialMarker.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { footprintRadius, footprintSizePixels } from "./visualAssets.js";
+import { axesForPlane, isGroundVisible } from './viewPlane.js';
 
 /**
  * Reusable position tool: hold right mouse, scroll to set height, release to confirm.
@@ -33,9 +34,8 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     function update() {
         if (!activeDrag) return;
         position.copy(basePosition);
-        if (activeDrag.view.plane === 'xy') position.z += height;
-        else position.y += height;
-        preview.setPosition(position, basePosition.y);
+        position[axesForPlane(activeDrag.view.plane).normal] += height;
+        preview.setPosition(position, context.getOrigin().y);
         cursor.setPosition(position);
     }
 
@@ -142,15 +142,14 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     /** @param {import('./views.js').View} view */
     function scaleForView(view) {
         if (!activeDrag) return;
-        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, basePosition);
-        preview.footprint.visible = units !== null;
+        const floor = new THREE.Vector3(position.x, context.getOrigin().y, position.z);
+        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, floor);
+        preview.stem.visible = true;
+        preview.footprint.visible = units !== null && isGroundVisible(view.camera);
         if (units === null) return;
         preview.footprint.scale.setScalar(footprintSizePixels * units / (2 * footprintRadius));
-        const side = view.plane === 'xy';
-        preview.stem.visible = !side;
-        preview.footprint.rotation.x = side ? 0 : -Math.PI / 2;
-        preview.footprint.position.set(0, side ? position.y - basePosition.y : units * 0.5,
-            side ? context.getOrigin().z - position.z + units * 0.5 : 0);
+        preview.footprint.rotation.set(-Math.PI / 2, 0, 0);
+        preview.footprint.position.set(0, units * 0.5, 0);
     }
     return { update, cancel, scaleForView, addView, removeView, isActive: () => activeDrag !== null, dispose };
 }

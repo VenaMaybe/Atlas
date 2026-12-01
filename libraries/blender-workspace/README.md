@@ -51,7 +51,11 @@ project's strict checking configuration. The application-level configuration is 
 
 An integrating application supplies an element, an initial layout, and an editor registry
 to `createWorkspace`. Each editor factory receives its host element, saved JSON state and
-a `changed` callback. It returns optional `save`, `resize`, `visibility`, and `dispose` methods.
+a `changed` callback and a dedicated `header` element. An editor can append its own controls
+to that header slot; they appear alongside the editor-type dropdown. The library hides the
+slot when switching editors and removes it when disposing the area. Editor-owned listeners
+and dropdowns should be released in `dispose`. It returns optional `save`, `resize`,
+`visibility`, and `dispose` methods.
 The returned workspace exposes `getLayout`, `load`, `split`, `maximize`, `setTheme`, `undo`, `redo`, and `dispose`.
 Set `historyShortcuts: false` when the embedding application's document history owns
 Ctrl-Z/Ctrl-Y. Layout undo/redo remains available through the area menu and API.

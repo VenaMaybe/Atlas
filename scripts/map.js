@@ -6,7 +6,7 @@ import { createMapEditors } from './mapEditors.js';
 import { createEditorShortcuts } from './editorShortcuts.js';
 import { serializeProject } from './projectData.js';
 
-// Composition root: one world, three kinds of map editor, and a movable workspace.
+// Composition root: one world and independent map cameras inside a movable workspace.
 const host = document.getElementById('map-workspace');
 if (!host) throw new Error('Missing map workspace.');
 const status = document.getElementById('workspace-status');
@@ -15,12 +15,13 @@ function report(message) { if (status) status.textContent = message; }
 const session = createMapScene(report);
 const editors = createMapEditors(session);
 const defaultLayout = readLayout({ version: 1, maximized: null, areas: [
-    { id: 'top', editor: 'top', states: {}, x: 0, y: 0, width: 0.38, height: 0.5 },
-    { id: 'side', editor: 'side', states: {}, x: 0, y: 0.5, width: 0.38, height: 0.5 },
-    { id: 'map', editor: 'perspective', states: {}, x: 0.38, y: 0, width: 0.62, height: 1 }
+    { id: 'top', editor: 'map', states: { map: { direction: 'top', projection: 'orthographic' } }, x: 0, y: 0, width: 0.5, height: 0.5 },
+    { id: 'front', editor: 'map', states: { map: { direction: 'front', projection: 'orthographic' } }, x: 0, y: 0.5, width: 0.5, height: 0.5 },
+    { id: 'right', editor: 'map', states: { map: { direction: 'right', projection: 'orthographic' } }, x: 0.5, y: 0, width: 0.5, height: 0.5 },
+    { id: 'map', editor: 'map', states: { map: { direction: 'free', projection: 'perspective' } }, x: 0.5, y: 0.5, width: 0.5, height: 0.5 }
 ] });
 // Camera/layout preferences are separate from saved world/project data.
-const layoutKey = 'starmap.map-workspace.v1';
+const layoutKey = 'starmap.map-workspace.v2';
 let layout = defaultLayout;
 try {
     const saved = localStorage.getItem(layoutKey);

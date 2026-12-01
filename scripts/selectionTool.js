@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { createSelectionBox } from "./visualAssets.js";
 import { createFloorPointer } from "./floorPointer.js";
+import { axesForPlane, orientToPlane, planeRotation } from './viewPlane.js';
 
 /** @typedef {ReturnType<import('./celestialLayer.js').CelestialLayer['getFootprints']>[number]} Footprint */
 /** @typedef {{minX: number, maxX: number, minZ: number, maxZ: number}} GroundBounds */
@@ -52,7 +53,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
             -(event.clientY - rect.top) / rect.height * 2 + 1);
         const point = floorPointer.intersect(view.camera, pointer, context.getOrigin(), new THREE.Vector3(), view.plane);
         // Selection bounds use two coordinates; map side-view Y into the second slot.
-        if (point && view.plane === 'xy') point.set(point.x, context.getOrigin().y, point.y);
+        if (point) { const axes = axesForPlane(view.plane); point.set(point[axes.u], context.getOrigin().y, point[axes.v]); }
         return point;
     }
 
@@ -102,11 +103,10 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         };
         const width = bounds.maxX - bounds.minX;
         const depth = bounds.maxZ - bounds.minZ;
-        box.position.set((bounds.minX + bounds.maxX) / 2, context.getOrigin().y,
-            (bounds.minZ + bounds.maxZ) / 2);
-        box.rotation.x = view.plane === 'xy' ? -Math.PI / 2 : 0;
-        if (view.plane === 'xy') box.position.set(box.position.x, box.position.z, context.getOrigin().z);
-        box.scale.set(Math.max(width, 0.0001), 1, Math.max(depth, 0.0001));
+        const origin = context.getOrigin(), axes = axesForPlane(view.plane);
+        box.position.copy(orientToPlane(new THREE.Vector3((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2), view.plane));
+        box.position[axes.normal] = origin[axes.normal];
+        box.quaternion.copy(planeRotation(view.plane));
         box.visible = width > 0 && depth > 0;
         box.scale.set(Math.max(width, Number.MIN_VALUE), context.gridScale, Math.max(depth, Number.MIN_VALUE));
         selection.setIds(targets.getFootprints(view).filter(footprint =>

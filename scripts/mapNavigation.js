@@ -1,4 +1,5 @@
 // @ts-check
+import { axesForPlane } from './viewPlane.js';
 /** Camera navigation changes the editing context, never the stored world.
  * @param {import('./views.js').View[]} views
  * @param {import('./editingContext.js').EditingContext} context
@@ -11,7 +12,7 @@ export function createMapNavigation(views, context) {
         context.setOrigin(position);
         for (const { camera, controls, plane } of views) {
             const offset = camera.position.clone().sub(controls.target).multiplyScalar(scaleRatio);
-            if ("top" in camera) offset[plane === 'xy' ? 'z' : 'y'] = 50 * context.gridScale;
+            if ("top" in camera && !camera.userData.freeOrbit) offset[axesForPlane(plane).normal] = (camera.userData.reverse ? -1 : 1) * 50 * context.gridScale;
             controls.target.set(position.x, position.y, position.z);
             camera.position.copy(controls.target).add(offset);
             if ("top" in camera) {
@@ -46,7 +47,11 @@ export function createMapNavigation(views, context) {
     }
 
     function reset() {
-        for (const view of views) view.controls.reset();
+        // Editors may replace/rebind their cameras while resetting. Iterate a snapshot.
+        for (const view of [...views]) {
+            if (view.reset) view.reset();
+            else view.controls.reset();
+        }
     }
 
     return { focusAt, enterSpace, reset };

@@ -10,6 +10,58 @@ import * as THREE from "three";
  */
 
 export const sceneBackground = "#181a1b";
+
+/** Screen-space navigation art. Interaction is supplied by the map editor.
+ * Labels and geometry stay with the other visual assets.
+ */
+export function createAxisGizmo() {
+    const namespace = 'http://www.w3.org/2000/svg';
+    /** @param {string} tag */
+    const svgElement = tag => document.createElementNS(namespace, tag);
+    const element = document.createElement('div'); element.className = 'map-axis-gizmo';
+    element.setAttribute('data-editor-ui', ''); element.setAttribute('aria-label', 'View direction');
+    const svg = svgElement('svg'); svg.setAttribute('viewBox', '0 0 88 88');
+    const background = svgElement('circle'); background.setAttribute('cx', '44'); background.setAttribute('cy', '44');
+    background.setAttribute('r', '40'); background.setAttribute('class', 'gizmo-background'); svg.append(background);
+    const colors = { x: '#df7279', y: '#88bd70', z: '#75a9e5' };
+    const names = { x: ['Right', 'Left'], y: ['Top', 'Bottom'], z: ['Front', 'Back'] };
+    const directions = { x: 'right', y: 'top', z: 'front' };
+    /** @type {{group: SVGElement, line: SVGElement, circle: SVGElement, text: SVGElement, axis: 'x'|'y'|'z', sign: number, depth: number}[]} */
+    const points = [];
+    for (const axis of /** @type {const} */ (['x', 'y', 'z'])) for (const sign of [1, -1]) {
+        const group = svgElement('g'); group.dataset.direction = directions[axis]; group.dataset.reverse = String(sign < 0);
+        group.setAttribute('role', 'button'); group.setAttribute('tabindex', '0');
+        const title = names[axis][sign > 0 ? 0 : 1] + ' view';
+        group.setAttribute('aria-label', title);
+        const tooltip = svgElement('title'); tooltip.textContent = title;
+        const line = svgElement('line'); line.setAttribute('x1', '44'); line.setAttribute('y1', '44');
+        line.setAttribute('stroke', colors[axis]); line.setAttribute('stroke-width', '1.2');
+        const circle = svgElement('circle'); circle.setAttribute('r', '8');
+        circle.setAttribute('fill', sign > 0 ? colors[axis] : '#25282c'); circle.setAttribute('stroke', colors[axis]);
+        const text = svgElement('text'); text.textContent = (sign < 0 ? '−' : '') + axis.toUpperCase();
+        text.setAttribute('text-anchor', 'middle'); text.setAttribute('dy', '.35em'); text.setAttribute('fill', sign > 0 ? '#17191b' : colors[axis]);
+        group.append(tooltip, line, circle, text); svg.append(group);
+        points.push({ group, line, circle, text, axis, sign, depth: 0 });
+    }
+    element.append(svg);
+    const inverse = new THREE.Quaternion(), point = new THREE.Vector3();
+    /** @param {THREE.Camera} camera */
+    function update(camera) {
+        camera.getWorldQuaternion(inverse).invert();
+        for (const entry of points) {
+            point.set(0, 0, 0); point[entry.axis] = entry.sign;
+            point.applyQuaternion(inverse); entry.depth = point.z;
+            const x = 44 + point.x * 29, y = 44 - point.y * 29;
+            entry.line.setAttribute('x2', String(x)); entry.line.setAttribute('y2', String(y));
+            entry.circle.setAttribute('cx', String(x)); entry.circle.setAttribute('cy', String(y));
+            entry.text.setAttribute('x', String(x)); entry.text.setAttribute('y', String(y));
+            entry.group.setAttribute('opacity', point.z < -0.1 ? '0.6' : '1');
+        }
+        // Far axes go first, so the nearer axis remains clickable where they overlap.
+        for (const entry of [...points].sort((a, b) => a.depth - b.depth)) svg.append(entry.group);
+    }
+    return { element, update };
+}
 /** Screen-space appearance of object name labels. */
 export const nameLabelAppearance = {
     labelPixels: 18,
@@ -211,6 +263,73 @@ export const gridAppearance = {
     axisLabelOffsetMultiplier: 3
 };
 
+/** The edge-on ground uses a screen-facing stroke, not a thicker ground surface. */
+export const groundRulerAppearance = {
+    halfHeightPixels: 8,
+    labelHeightPixels: 16,
+    labelGapPixels: 5,
+    fadeInAngleDegrees: 8,
+    fullOpacityAngleDegrees: 2
+};
+
+/** A one-pixel ground line with antialiased minor/major distance ticks.
+ * The controller supplies world scale and camera orientation; all geometry stays here.
+ */
+export function createGroundRuler() {
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    const material = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: {
+            fineSpacing: { value: 0.1 }, fineOpacity: { value: 1 },
+            previousFineSpacing: { value: 0.1 }, previousFineOpacity: { value: 1 },
+            scaleBlend: { value: 1 }, opacity: { value: 1 },
+            halfHeightPixels: { value: groundRulerAppearance.halfHeightPixels },
+            fadeStart: { value: gridFadeStart / gridFadeEnd },
+            color: { value: new THREE.Color('#b7bdbb') }
+        },
+        vertexShader: `
+            varying vec2 rulerPosition;
+            #include <common>
+            #include <logdepthbuf_pars_vertex>
+            void main() {
+                rulerPosition = position.xy;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                #include <logdepthbuf_vertex>
+            }`,
+        fragmentShader: `
+            varying vec2 rulerPosition;
+            uniform float fineSpacing, fineOpacity, previousFineSpacing, previousFineOpacity;
+            uniform float scaleBlend, opacity, halfHeightPixels, fadeStart;
+            uniform vec3 color;
+            #include <common>
+            #include <logdepthbuf_pars_fragment>
+            float ticks(float spacing, float height) {
+                float cell = rulerPosition.x / spacing;
+                float dx = abs(fract(cell - 0.5) - 0.5) / max(fwidth(cell), 0.000001);
+                float stroke = 1.0 - smoothstep(0.2, 1.2, dx);
+                float dy = abs(rulerPosition.y * halfHeightPixels);
+                return stroke * (1.0 - smoothstep(height - 0.7, height, dy));
+            }
+            float family(float spacing, float detailOpacity) {
+                return max(ticks(spacing, 3.0) * detailOpacity * 0.6,
+                    max(ticks(spacing * 5.0, 5.0) * 0.75, ticks(spacing * 10.0, 8.0)));
+            }
+            void main() {
+                #include <logdepthbuf_fragment>
+                float marks = mix(family(previousFineSpacing, previousFineOpacity),
+                    family(fineSpacing, fineOpacity), scaleBlend);
+                float line = 1.0 - smoothstep(0.2, 1.1, abs(rulerPosition.y * halfHeightPixels));
+                float fade = 1.0 - smoothstep(fadeStart, 1.0, abs(rulerPosition.x));
+                gl_FragColor = vec4(color, max(line * 0.5, marks * 0.8) * fade * opacity);
+                #include <colorspace_fragment>
+            }`
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.userData.role = 'ground-ruler';
+    mesh.renderOrder = 1;
+    return mesh;
+}
+
 /** A flat, antialiased grid. Fine subdivisions fade in without moving existing lines. */
 export function createMapGrid() {
     const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
@@ -219,6 +338,7 @@ export function createMapGrid() {
         uniforms: {
             fineSpacing: { value: 0.1 }, fineOpacity: { value: 1 },
             previousFineSpacing: { value: 0.1 }, previousFineOpacity: { value: 1 }, scaleBlend: { value: 1 },
+            viewOpacity: { value: 1 },
             fadeStart: { value: gridFadeStart / gridFadeEnd },
             gridColor: { value: new THREE.Color("#939393") },
             axisColor: { value: new THREE.Color("#eeeeee") }
@@ -240,6 +360,7 @@ export function createMapGrid() {
             uniform float previousFineOpacity;
             uniform float scaleBlend;
             uniform float fadeStart;
+            uniform float viewOpacity;
             uniform vec3 gridColor;
             uniform vec3 axisColor;
             #include <common>
@@ -257,7 +378,7 @@ export function createMapGrid() {
                 vec2 axisDistance = abs(gridPosition) / max(fwidth(gridPosition), vec2(0.000001));
                 float axis = 1.0 - min(min(axisDistance.x, axisDistance.y), 1.0);
                 float fade = 1.0 - smoothstep(fadeStart, 1.0, length(gridPosition));
-                gl_FragColor = vec4(mix(gridColor, axisColor, axis), max(grid * 0.35, axis * 0.5) * fade);
+                gl_FragColor = vec4(mix(gridColor, axisColor, axis), max(grid * 0.35, axis * 0.5) * fade * viewOpacity);
                 #include <colorspace_fragment>
             }`
     });

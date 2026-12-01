@@ -5,6 +5,7 @@ import { createAtlasLabel, createObjectNameLabel, nameLabelAppearance, celestial
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { markerDiameter } from "./renderSettings.js";
 import { convertDistance } from "./units.js";
+import { isGroundVisible } from './viewPlane.js';
 
 /**
  * Bind a reusable spatial marker to a saved star-system record.
@@ -64,9 +65,8 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         nameLabel.sprite.visible = true;
     }
 
-    /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit @param {number} [floorDepth] */
-    function scaleForView(view, settings, rootUnit, floorDepth = 0) {
-        const side = view.plane === 'xy';
+    /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit */
+    function scaleForView(view, settings, rootUnit) {
         const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, currentPosition);
         if (label) {
             visual.marker.visible = false; visual.stem.visible = false;
@@ -91,23 +91,20 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         }
 
         // Imprints remain selectable even when physical planets are smaller than one pixel.
-        if (!label) visual.stem.visible = !side;
-        const floor = side ? new THREE.Vector3(currentPosition.x, currentPosition.y, floorDepth) :
-            new THREE.Vector3(currentPosition.x, floorHeight, currentPosition.z);
+        if (!label) visual.stem.visible = true;
+        const floor = new THREE.Vector3(currentPosition.x, floorHeight, currentPosition.z);
         const floorUnits = worldUnitsPerPixel(view.camera, view.renderer.domElement, floor);
-        visual.footprint.visible = floorUnits !== null && (!label || selected);
-        selectionIndicator.visible = selected && floorUnits !== null;
+        const groundVisible = isGroundVisible(view.camera);
+        visual.footprint.visible = groundVisible && floorUnits !== null && (!label || selected);
+        selectionIndicator.visible = selected && groundVisible && floorUnits !== null;
         if (floorUnits === null) return;
         const footprintScale = footprintSizePixels * floorUnits / (2 * footprintRadius);
         visual.footprint.scale.setScalar(footprintScale);
-        visual.footprint.rotation.x = side ? 0 : -Math.PI / 2;
-        visual.footprint.position.set(0, side ? currentPosition.y - floorHeight : floorUnits * 0.5,
-            side ? floorDepth - currentPosition.z + floorUnits * 0.5 : 0);
+        visual.footprint.rotation.set(-Math.PI / 2, 0, 0);
+        visual.footprint.position.set(0, floorUnits * 0.5, 0);
         selectionIndicator.scale.setScalar(footprintScale);
-        selectionIndicator.rotation.x = side ? 0 : -Math.PI / 2;
-        selectionIndicator.position.set(footprintRadius * footprintScale,
-            side ? currentPosition.y - floorHeight + footprintRadius * footprintScale : floorUnits,
-            side ? floorDepth - currentPosition.z + floorUnits : footprintRadius * footprintScale);
+        selectionIndicator.rotation.copy(visual.footprint.rotation);
+        selectionIndicator.position.set(footprintRadius * footprintScale, floorUnits, footprintRadius * footprintScale);
     }
 
     return { ...visual, update, setSelected, showNameForView, scaleForView,

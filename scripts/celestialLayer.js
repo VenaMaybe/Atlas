@@ -6,6 +6,7 @@ import { createRenderSettings } from "./renderSettings.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { footprintRadius, footprintPickRadius, footprintSizePixels, footprintPickSizePixels, nameLabelAppearance } from "./visualAssets.js";
 import { projectToView } from "./screenProjection.js";
+import { axesForPlane } from './viewPlane.js';
 
 /** Render the entire celestial scene. Focus is deliberately absent from visibility decisions.
  * @param {THREE.Scene} scene
@@ -77,18 +78,18 @@ export function createCelestialLayer(scene, store, context, selection, settings 
     const unsubscribeSelection = selection.subscribe(updateSelection);
     refresh();
 
-    /** Pick the footprint in the camera being used, not the last rendered camera.
+    /** Pick ground footprints in Top/3D, or body projections in Front/Right.
      * @param {import('./views.js').View} [view]
      */
     function getFootprints(view) {
         refresh();
         return [...visuals.values()].flatMap(entry => {
-            const side = view?.plane === 'xy';
-            const position = side ? new THREE.Vector3(entry.position.x, entry.position.y, context.getOrigin().z) :
-                new THREE.Vector3(entry.position.x, context.getOrigin().y, entry.position.z);
+            const axes = axesForPlane(view?.plane);
+            const position = new THREE.Vector3(entry.position.x, entry.position.y, entry.position.z);
+            position[axes.normal] = context.getOrigin()[axes.normal];
             const units = view ? worldUnitsPerPixel(view.camera, view.renderer.domElement, position) : null;
             if (view && units === null) return [];
-            return [{ id: entry.selectionId, x: position.x, z: side ? position.y : position.z,
+            return [{ id: entry.selectionId, x: position[axes.u], z: position[axes.v],
                 radius: units === null ? footprintRadius : footprintSizePixels / 2 * units,
                 pickRadius: units === null ? footprintPickRadius : footprintPickSizePixels / 2 * units }];
         });
@@ -100,13 +101,14 @@ export function createCelestialLayer(scene, store, context, selection, settings 
     function prepareForView(view) {
         refresh();
         const { camera, controls } = view;
-        if (camera instanceof THREE.OrthographicCamera) {
-            const axis = view.plane === 'xy' ? 'z' : 'y';
-            const highest = Math.max(context.getOrigin()[axis], ...[...visuals.values()].map(entry => entry.position[axis]));
-            camera.position[axis] = Math.max(camera.position[axis], highest + 50 * context.unitScale);
+        if (camera instanceof THREE.OrthographicCamera && !camera.userData.freeOrbit) {
+            const axis = axesForPlane(view.plane).normal;
+            const sign = camera.userData.reverse ? -1 : 1;
+            const highest = Math.max(sign * context.getOrigin()[axis], ...[...visuals.values()].map(entry => sign * entry.position[axis]));
+            camera.position[axis] = sign * Math.max(sign * camera.position[axis], highest + 50 * context.unitScale);
             camera.lookAt(controls.target);
         }
-        for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit, context.getOrigin().z);
+        for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit);
         // Names use screen-space collision checks independently for each camera.
         // Selected names take priority; ordinary names yield to bodies and other names.
         const canvas = view.renderer.domElement;

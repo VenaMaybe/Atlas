@@ -1,7 +1,7 @@
 // @ts-check
 import { worldUnitsPerPixel } from "./screenSize.js";
-import { Vector3 } from "three";
-import { gridAppearance, createGridRulerLabel } from "./visualAssets.js";
+import { Vector3, Quaternion, Group } from "three";
+import { gridAppearance, groundRulerAppearance, createGroundRuler, createGridRulerLabel } from "./visualAssets.js";
 import { convertDistance } from "./units.js";
 
 /** Display policy only: use the distance covered by one main ruler interval.
@@ -23,6 +23,26 @@ export function chooseRulerUnit(localUnitsPerPixel, unit, previous) {
 function smoothFade(start, end, value) {
     const fraction = Math.max(0, Math.min(1, (value - start) / (end - start)));
     return fraction * fraction * (3 - 2 * fraction);
+}
+
+/** Crossfade between the X/Z surface and its edge-on one-dimensional ruler.
+ * @param {number} verticalDirection Absolute Y component of the camera's unit forward vector.
+ */
+export function groundViewBlend(verticalDirection) {
+    const radians = Math.PI / 180;
+    const surface = smoothFade(Math.sin(groundRulerAppearance.fullOpacityAngleDegrees * radians),
+        Math.sin(groundRulerAppearance.fadeInAngleDegrees * radians), Math.abs(verticalDirection));
+    return { surface, edge: 1 - surface };
+}
+
+/** Axis-aligned side views use signed X or Z distances; oblique views measure along the line.
+ * @param {import('three').Camera} camera
+ */
+export function groundRulerDirection(camera) {
+    const right = new Vector3(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(new Quaternion()));
+    right.y = 0; right.normalize();
+    const axis = Math.abs(right.x) > 0.99999 ? 'x' : Math.abs(right.z) > 0.99999 ? 'z' : null;
+    return { right, axis, sign: axis ? Math.sign(right[axis]) : 1 };
 }
 
 /** Fixed powers of ten share lines. Only their visibility changes with zoom.
@@ -104,13 +124,72 @@ export function createGridController(grid, context) {
     /** @type {WeakMap<import('./views.js').View, RulerTransition>} */
     const transitions = new WeakMap();
     const labelPosition = new Vector3();
+    const edgeRoot = new Group(); edgeRoot.visible = false;
+    const edgeRuler = createGroundRuler(); edgeRoot.add(edgeRuler); context.frame.add(edgeRoot);
+    /** @type {Map<import('./views.js').View, Map<string, ReturnType<typeof createGridRulerLabel>>>} */
+    const edgeLabels = new Map();
+
+    /** @param {import('./views.js').View} view
+     * @param {ReturnType<typeof gridDetail>} detail @param {ReturnType<typeof gridDetail>} oldDetail
+     * @param {RulerTransition} transition @param {number} localPixel @param {number} opacity
+     */
+    function prepareEdge(view, detail, oldDetail, transition, localPixel, opacity) {
+        edgeRoot.visible = opacity > 0;
+        if (!edgeRoot.visible) return;
+        const orientation = view.camera.getWorldQuaternion(new Quaternion());
+        const frame = groundRulerDirection(view.camera);
+        // Fit the fading ends in a side viewport while retaining the surface grid's tick spacing.
+        const radius = Math.min(detail.radius, view.renderer.domElement.clientWidth * 0.48 * localPixel);
+        edgeRuler.quaternion.copy(orientation);
+        edgeRuler.scale.set(radius / context.gridSpacing,
+            groundRulerAppearance.halfHeightPixels * localPixel / context.gridSpacing, 1);
+        const uniforms = edgeRuler.material.uniforms;
+        uniforms.fineSpacing.value = detail.spacing / radius; uniforms.fineOpacity.value = detail.fineOpacity;
+        uniforms.previousFineSpacing.value = oldDetail.spacing / radius; uniforms.previousFineOpacity.value = oldDetail.fineOpacity;
+        uniforms.scaleBlend.value = transition.blend; uniforms.opacity.value = opacity;
+        if (typeof document === 'undefined') return;
+        let labels = edgeLabels.get(view);
+        if (!labels) { labels = new Map(); edgeLabels.set(view, labels); }
+        /** @param {ReturnType<typeof gridDetail>} scale @param {string} unit @param {number} weight */
+        function ticksFor(scale, unit, weight) {
+            return gridRulerTicks(scale, context.unit, unit).filter(tick => tick.axis === 'x' && Math.abs(tick.distance) < radius * 0.85)
+                .map(tick => ({ ...tick, text: formatGridDistance(convertDistance(tick.distance * frame.sign, context.unit, unit), unit), opacity: tick.opacity * weight }));
+        }
+        const ticks = ticksFor(detail, transition.toUnit, transition.blend);
+        ticks.push({ axis:'x', distance:0, text:formatGridDistance(0, transition.toUnit), opacity:transition.blend });
+        if (transition.blend < 1 && transition.fromUnit !== transition.toUnit) {
+            ticks.push(...ticksFor(oldDetail, transition.fromUnit, 1 - transition.blend),
+                {axis:'x',distance:0,text:formatGridDistance(0,transition.fromUnit),opacity:1-transition.blend});
+        }
+        if (frame.axis) ticks.push({axis:'x',distance:radius * frame.sign * 0.95,text:'+' + frame.axis.toUpperCase(),opacity:0.8});
+        const up = new Vector3(0, 1, 0).applyQuaternion(orientation);
+        const labelRotation = orientation.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0), Math.PI/2));
+        const height = groundRulerAppearance.labelHeightPixels * localPixel / context.gridSpacing;
+        const offset = (groundRulerAppearance.halfHeightPixels + groundRulerAppearance.labelGapPixels + groundRulerAppearance.labelHeightPixels / 2) * localPixel / context.gridSpacing;
+        const used = new Set();
+        for (const tick of ticks) {
+            const key = tick.text; used.add(key);
+            let label = labels.get(key);
+            if (!label) { label = createGridRulerLabel(tick.text); labels.set(key,label); edgeRoot.add(label.mesh); }
+            label.mesh.position.copy(frame.right).multiplyScalar(tick.distance / context.gridSpacing).addScaledVector(up,tick.text.startsWith('+') ? offset : -offset);
+            label.mesh.quaternion.copy(labelRotation); label.mesh.scale.set(height * label.aspect,1,height);
+            const fade = 1 - smoothFade(0.9,1,Math.abs(tick.distance / radius));
+            label.mesh.material.opacity = opacity * tick.opacity * fade;
+            label.mesh.visible = label.mesh.material.opacity > 0;
+        }
+        for (const [key,label] of labels) if (!used.has(key)) { label.dispose(); labels.delete(key); }
+    }
 
     /** @param {import('./views.js').View} view */
     function prepareForView(view) {
-        const side = view.plane === 'xy';
-        grid.rotation.x = side ? -Math.PI / 2 : 0;
+        grid.quaternion.identity();
+        for (const labels of rulers.values()) for (const label of labels.values()) label.mesh.visible = false;
+        for (const labels of edgeLabels.values()) for (const label of labels.values()) label.mesh.visible = false;
+        edgeRoot.visible = false;
+        const blend = groundViewBlend(view.camera.getWorldDirection(new Vector3()).y);
+        grid.visible = blend.surface > 0;
         const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, context.getOrigin());
-        if (units === null || units <= 0) return;
+        if (units === null || units <= 0) { grid.visible = false; return; }
         const localPixel = units / context.unitScale;
         const previous = transitions.get(view);
         const displayUnit = chooseRulerUnit(localPixel, context.unit, previous?.toUnit);
@@ -125,10 +204,12 @@ export function createGridController(grid, context) {
         grid.material.uniforms.previousFineSpacing.value = oldDetail.spacing / detail.radius;
         grid.material.uniforms.previousFineOpacity.value = oldDetail.fineOpacity;
         grid.material.uniforms.scaleBlend.value = transition.blend;
+        grid.material.uniforms.viewOpacity.value = blend.surface;
         grid.userData.cellSpacing = detail.spacing;
         grid.userData.rulerUnit = displayUnit;
+        prepareEdge(view, detail, oldDetail, transition, localPixel, blend.edge);
+        if (!grid.visible) return;
 
-        for (const labels of rulers.values()) for (const label of labels.values()) label.mesh.visible = false;
         // Pure scene tests can run without a browser canvas.
         if (typeof document === "undefined") return;
         let labels = rulers.get(view);
@@ -141,16 +222,19 @@ export function createGridController(grid, context) {
                 .map(tick => ({ ...tick, opacity: tick.opacity * (1 - transition.blend) })),
                 { axis: "x", distance: 0, text: formatGridDistance(0, transition.fromUnit), opacity: 1 - transition.blend });
         }
-        ticks.push({ axis: "x", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: "+X", opacity: 1 },
-            { axis: "z", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: side ? "+Y" : "+Z", opacity: 1 });
+        ticks.push({ axis: "x", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: '+X', opacity: 1 },
+            { axis: "z", distance: detail.radius * gridAppearance.axisLabelRadiusFraction, text: '+Z', opacity: 1 });
         const used = new Set();
         for (const tick of ticks) {
             const key = `${tick.axis}:${tick.text}`;
             used.add(key);
             let label = labels.get(key);
             if (!label) { label = createGridRulerLabel(tick.text); labels.set(key, label); grid.add(label.mesh); }
-            // Side view sees the opposite face of the original X/Z label geometry.
-            label.mesh.rotation.x = side ? Math.PI : 0;
+            // Keep ruler text readable from Top and Bottom while it stays flat on X/Z.
+            label.mesh.quaternion.identity();
+            if (!view.camera.userData.freeOrbit) label.mesh.quaternion.copy(grid.quaternion).invert()
+                .multiply(view.camera.getWorldQuaternion(new Quaternion()))
+                .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2));
             const pixel = localPixel / detail.radius;
             const offset = gridAppearance.labelOffsetPixels * pixel;
             const title = tick.text === "+X" || tick.text === "+Z" || tick.text === "+Y";
@@ -160,14 +244,13 @@ export function createGridController(grid, context) {
             // Perspective labels use their own depth, just like the cursor. This prevents
             // text near the bottom of the view from ballooning as the camera approaches it.
             labelPosition.copy(label.mesh.position);
-            if (side) labelPosition.set(labelPosition.x, labelPosition.z, -labelPosition.y);
             labelPosition.multiplyScalar(detail.radius * context.unitScale).add(context.getOrigin());
             const labelUnits = worldUnitsPerPixel(view.camera, view.renderer.domElement, labelPosition);
             if (labelUnits === null) { label.mesh.visible = false; continue; }
             const height = gridAppearance.labelHeightPixels * labelUnits / (detail.radius * context.unitScale);
             label.mesh.scale.set(height * label.aspect, 1, height);
             if (tick.axis === "z") label.mesh.position.x += height * label.aspect / 2;
-            label.mesh.material.opacity = tick.opacity;
+            label.mesh.material.opacity = tick.opacity * blend.surface;
             label.mesh.visible = true;
         }
         for (const [key, label] of labels) if (!used.has(key)) { label.dispose(); labels.delete(key); }
@@ -176,12 +259,16 @@ export function createGridController(grid, context) {
     /** @param {import('./views.js').View} view */
     function removeView(view) {
         for (const label of rulers.get(view)?.values() ?? []) label.dispose();
+        for (const label of edgeLabels.get(view)?.values() ?? []) label.dispose();
+        edgeLabels.delete(view);
         rulers.delete(view); transitions.delete(view);
     }
 
     function dispose() {
         for (const labels of rulers.values()) for (const label of labels.values()) label.dispose();
         rulers.clear();
+        for (const labels of edgeLabels.values()) for (const label of labels.values()) label.dispose();
+        edgeLabels.clear(); edgeRoot.removeFromParent(); edgeRuler.geometry.dispose(); edgeRuler.material.dispose();
         grid.removeFromParent();
         grid.geometry.dispose();
         grid.material.dispose();

@@ -9,6 +9,7 @@
 .active > .area-header { background: #414146; }
 .area-header select { font-size: 11px; width: min(170px, 70%); max-width: 70%; border: 0; background: #303034; padding: 3px 4px; }
 .area-editor-tab { display: contents; }
+.area-editor-controls { display: flex; align-items: center; min-width: 0; }
 .area-editor-icon, .area-editor-arrow { display: none; }
 .area-header button { border: 0; padding: 1px 6px; font-size: 16px; background: none; height: 25px; line-height: 1; }
 .area-title-drag { flex: 1; padding: 0 6px; min-width: 8px; color: #8c8c95; text-align: right; font-size: 18px; cursor: grab; user-select: none; }

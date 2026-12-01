@@ -1,80 +1,103 @@
 // @ts-check
 import * as THREE from 'three';
-import { createMapView, resizeMapViews, disposeMapViews } from './views.js';
-
-/** @typedef {'top' | 'side' | 'perspective'} MapEditorType */
-/** Initial camera directions are independent of the workspace's layout. @param {MapEditorType} type */
-export function createMapCamera(type) {
-    if (type === 'perspective') {
-        const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
-        camera.position.set(4, 3, 6);
-        return camera;
-    }
-    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
-    camera.position.set(0, type === 'top' ? 50 : 0, type === 'side' ? 50 : 0);
-    camera.up.set(0, type === 'top' ? 0 : 1, type === 'top' ? -1 : 0);
-    camera.lookAt(0, 0, 0); camera.zoom = 0.9;
-    camera.updateProjectionMatrix();
-    return camera;
-}
+import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews } from './views.js';
+import { cameraForSettings, directionPlane } from './mapCamera.js';
+import { createMapViewControls } from './mapViewControls.js';
 
 /** @param {import('../libraries/blender-workspace/types').Json | undefined} value */
 function record(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
 /** @param {unknown} value @returns {value is [number, number, number]} */
 function isVector(value) { return Array.isArray(value) && value.length === 3 && value.every(number => typeof number === 'number' && Number.isFinite(number)); }
 
-/** Map editor adapters own cameras and canvases; world data belongs to the shared session.
+/** One map editor, with independent direction and lens settings in every window.
  * @param {ReturnType<import('./mapScene.js').createMapScene>} session
  * @returns {Record<string, import('../libraries/blender-workspace/workspace.js').EditorDefinition>}
  */
 export function createMapEditors(session) {
-    /** @param {MapEditorType} type @param {string} label @param {string} symbol */
-    function definition(type, label, symbol) {
-        return {
-            label, icon: '', symbol,
-            /** @param {HTMLElement} host
-             * @param {import('../libraries/blender-workspace/types').Json | undefined} saved
-             * @param {{changed: () => void}} editor
-             */
-            create(host, saved, editor) {
-                host.classList.add('map-view'); host.dataset.mapView = type;
-                const camera = createMapCamera(type);
-                const view = createMapView(host, camera);
-                view.plane = type === 'side' ? 'xy' : 'xz';
-                const state = record(saved);
-                if (isVector(state.position)) camera.position.fromArray(state.position);
-                else camera.position.multiplyScalar(session.context.gridScale).add(session.context.getOrigin());
-                if (isVector(state.target)) view.controls.target.fromArray(state.target);
-                else view.controls.target.copy(session.context.getOrigin());
-                if (typeof state.zoom === 'number' && Number.isFinite(state.zoom) && state.zoom > 0) camera.zoom = state.zoom;
-                camera.userData.viewHeight = typeof state.viewHeight === 'number' && Number.isFinite(state.viewHeight) && state.viewHeight > 0 ?
-                    state.viewHeight : 20 * session.context.gridScale;
-                camera.updateProjectionMatrix(); view.controls.update(); view.controls.saveState();
-                view.renderer.domElement.setAttribute('aria-label', label);
-                view.renderer.domElement.tabIndex = 0;
-                view.controls.addEventListener('end', editor.changed);
-                let visible = false;
-                return {
-                    save: () => ({ position: camera.position.toArray(), target: view.controls.target.toArray(),
-                        zoom: camera.zoom, viewHeight: /** @type {number} */ (camera.userData.viewHeight) }),
-                    resize() { resizeMapViews([view]); },
-                    visibility(/** @type {boolean} */ shown) {
-                        if (visible === shown) return;
-                        visible = shown;
-                        if (shown) session.addView(view); else session.removeView(view);
-                    },
-                    dispose() {
-                        session.removeView(view);
-                        view.controls.removeEventListener('end', editor.changed);
-                        disposeMapViews([view]);
-                    }
-                };
+    return { map: { label: 'Map view', icon: '', symbol: 'view_in_ar',
+        create(host, saved, editor) {
+            host.classList.add('map-view');
+            const state = record(saved);
+            /** @type {import('./mapCamera.js').CameraSettings} */
+            let settings = {
+                direction: ['top', 'front', 'right', 'free'].includes(String(state.direction)) ? /** @type {import('./mapCamera.js').MapDirection} */ (state.direction) : 'free',
+                projection: state.projection === 'orthographic' ? 'orthographic' : 'perspective', reverse: state.reverse === true
+            };
+            const target = isVector(state.target) ? new THREE.Vector3(...state.target) : session.context.getOrigin();
+            const camera = cameraForSettings(settings, target, undefined, 20 / 0.9 * session.context.gridScale);
+            if (isVector(state.position)) camera.position.fromArray(state.position);
+            // Up follows the current camera mode; older saved views may contain a
+            // top-view Z-up vector that must not become the perspective orbit axis.
+            if (typeof state.zoom === 'number' && Number.isFinite(state.zoom) && state.zoom > 0) camera.zoom = state.zoom;
+            if (typeof state.viewHeight === 'number' && Number.isFinite(state.viewHeight) && state.viewHeight > 0) camera.userData.viewHeight = state.viewHeight;
+            const view = createMapView(host, camera);
+            view.plane = directionPlane(settings.direction);
+            view.controls.target.copy(target); view.controls.update(); view.controls.saveState();
+            view.renderer.domElement.tabIndex = 0;
+            let visible = false;
+            const controls = createMapViewControls(editor.header, host, patch => {
+                const next = { ...settings, ...patch };
+                const target = view.controls.target.clone();
+                applyCamera(next, cameraForSettings(next, target, view.camera), target);
+            });
+            /** @param {import('./mapCamera.js').CameraSettings} next
+             * @param {import('./views.js').MapCamera} camera @param {THREE.Vector3} target */
+            function applyCamera(next, camera, target) {
+                if (visible) session.removeView(view);
+                view.controls.removeEventListener('end', editor.changed); view.controls.removeEventListener('change', updateGizmo);
+                replaceMapCamera(view, camera, target);
+                settings = next; view.plane = directionPlane(settings.direction);
+                bindControls();
+                if (visible) session.addView(view);
+                updateControls(); editor.changed();
             }
-        };
-    }
-    return {
-        top: definition('top', 'Top view', 'view_quilt'),
-        side: definition('side', 'Side view', 'view_quilt'),
-        perspective: definition('perspective', '3D map', 'view_in_ar')
-    };
+            view.reset = () => {
+                const target = session.context.getOrigin();
+                const camera = cameraForSettings(settings, target, undefined, 20 / 0.9 * session.context.gridScale);
+                applyCamera(settings, camera, target);
+            };
+            function updateGizmo() {
+                // Named perspective directions are starting angles, not rotation locks.
+                // Panning keeps the name; orbiting away from the axis changes it to Free.
+                if (settings.projection === 'perspective' && settings.direction !== 'free') {
+                    const expected = new THREE.Vector3();
+                    expected[settings.direction === 'top' ? 'y' : settings.direction === 'front' ? 'z' : 'x'] = settings.reverse ? 1 : -1;
+                    // OrbitControls nudges exact poles by 1e-6 radians for stability.
+                    if (view.camera.getWorldDirection(new THREE.Vector3()).distanceTo(expected) > 1e-5) {
+                        settings = { ...settings, direction: 'free', reverse: false };
+                        view.camera.userData.freeOrbit = true;
+                        view.camera.userData.mapDirection = 'free'; view.camera.userData.reverse = false;
+                        view.plane = 'xz'; updateControls();
+                    }
+                }
+                controls.updateGizmo(view.camera);
+            }
+            function bindControls() {
+                view.controls.addEventListener('end', editor.changed);
+                view.controls.addEventListener('change', updateGizmo);
+            }
+            function updateControls() {
+                host.dataset.mapView = settings.direction; host.dataset.projection = settings.projection;
+                host.dataset.reverse = String(settings.reverse);
+                view.renderer.domElement.setAttribute('aria-label', settings.direction + ' map view');
+                controls.update(settings, view.camera);
+            }
+            bindControls(); updateControls();
+            return {
+                save: () => ({ ...settings, position: view.camera.position.toArray(), target: view.controls.target.toArray(),
+                    up: view.camera.up.toArray(), zoom: view.camera.zoom, viewHeight: /** @type {number} */ (view.camera.userData.viewHeight) }),
+                resize() { resizeMapViews([view]); updateGizmo(); },
+                visibility(shown) {
+                    if (visible === shown) return;
+                    visible = shown;
+                    if (shown) session.addView(view); else session.removeView(view);
+                },
+                dispose() {
+                    session.removeView(view); controls.dispose();
+                    view.controls.removeEventListener('end', editor.changed); view.controls.removeEventListener('change', updateGizmo);
+                    disposeMapViews([view]);
+                }
+            };
+        }
+    } };
 }

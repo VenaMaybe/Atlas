@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from "three";
+import { axesForPlane } from './viewPlane.js';
 
 /** Raycast near the editing origin, using lens coefficients rather than unprojecting
  * a point on the near plane. Mouse precision must not depend on render clipping distances.
@@ -14,11 +15,12 @@ export function createFloorPointer() {
      * @param {THREE.Vector2} pointer
      * @param {THREE.Vector3} origin
      * @param {THREE.Vector3} result
-     * @param {'xz' | 'xy'} [plane]
+     * @param {import('./viewPlane.js').ViewPlane} [plane]
      * @returns {THREE.Vector3 | null}
      */
     function intersect(camera, pointer, origin, result, plane = 'xz') {
-        floor.normal.set(0, plane === 'xy' ? 0 : 1, plane === 'xy' ? 1 : 0);
+        floor.normal.set(0, 0, 0);
+        floor.normal[axesForPlane(plane).normal] = 1;
         camera.updateMatrixWorld();
         const lens = camera.projectionMatrix.elements;
         camera.getWorldPosition(ray.origin).sub(origin);

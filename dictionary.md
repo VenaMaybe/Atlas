@@ -10,7 +10,10 @@ Third-party files in `node_modules` are not listed here.
 | --- | --- |
 | [map.js](scripts/map.js) | Connects the map session to the workspace and remembers window/camera preferences. |
 | [mapScene.js](scripts/mapScene.js) | One shared world, tools and render loop; views can join or leave the session. |
-| [mapEditors.js](scripts/mapEditors.js) | Workspace adapters for top, side and 3D cameras, including their saved view state. |
+| [mapEditors.js](scripts/mapEditors.js) | One map editor adapter; owns its camera, header controls, gizmo and saved settings. |
+| [mapCamera.js](scripts/mapCamera.js) | Named/free camera directions and lens changes that preserve apparent scale. |
+| [mapViewControls.js](scripts/mapViewControls.js) | Direction/projection dropdowns, reverse button and axis-gizmo input. |
+| [viewPlane.js](scripts/viewPlane.js) | Maps grid and tool coordinates onto X/Z, X/Y or Z/Y editing planes. |
 | [legacyMap.js](scripts/legacyMap.js) | Starts the previous two-view interface at legacy.html while its panels are migrated. |
 | [editorCommands.js](scripts/editorCommands.js) | Shared actions: place, edit, delete, undo, redo, open and focus. |
 | [worldStore.js](scripts/worldStore.js) | Holds world records and notifies listeners when they change. |

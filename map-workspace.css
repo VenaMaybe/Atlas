@@ -3,3 +3,22 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .map-view { width: 100%; height: 100%; overflow: hidden; }
 .map-view canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 .screen-reader-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.map-camera-header { gap: 3px; flex: 0 1 auto; }
+#map-workspace .area-editor-tab { flex-basis: 105px; }
+#map-workspace .map-camera-header .workspace-dropdown-trigger {
+    flex: 0 1 auto; width: auto; min-width: 0; max-width: 112px; height: 20px;
+    margin: 0; padding: 0 6px; gap: 5px; justify-content: space-between;
+    font: inherit; text-align: left; color: inherit; background: transparent;
+}
+#map-workspace .map-camera-header .workspace-dropdown-trigger:hover { background: var(--workspace-icon-hover); }
+#map-workspace .map-camera-header .map-reverse-view { font: 15px/1 sans-serif; }
+#map-workspace .map-camera-header .map-reverse-view:disabled { opacity: 0.3; cursor: default; }
+.map-axis-gizmo { position: absolute; right: 8px; top: 8px; width: 88px; height: 88px; z-index: 5; user-select: none; }
+.map-axis-gizmo svg { width: 100%; height: 100%; overflow: visible; }
+.map-axis-gizmo .gizmo-background { fill: #202328; opacity: 0; transition: opacity 120ms; }
+.map-axis-gizmo:hover .gizmo-background, .map-axis-gizmo:focus-within .gizmo-background { opacity: 0.85; }
+.map-axis-gizmo [role="button"] { cursor: pointer; outline: none; }
+.map-axis-gizmo [role="button"]:hover circle, .map-axis-gizmo [role="button"]:focus-visible circle { stroke: #fff; stroke-width: 2; }
+.map-axis-gizmo text { font: 8px sans-serif; pointer-events: none; }
+.map-axis-gizmo line { pointer-events: none; }
+.map-camera-header [hidden] { display: none !important; }

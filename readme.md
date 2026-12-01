@@ -7,22 +7,35 @@ Run checks with `npm test`. See [dictionary.md](dictionary.md) for brief descrip
 ## Map workspace
 
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).
-It contains only three map editors: Top view (X/Z), Side view (X/Y, looking along -Z),
-and 3D map. The orthographic views start stacked on the left, with 3D on the right.
-Resize borders, split/join corners, switch the view type in a header, or use Ctrl-Space
+Each window uses one Map view editor. Its existing header contains direction and projection
+dropdowns: Top (X/Z), Front (X/Y), Right (Z/Y), or Free orbit; Orthographic or Perspective.
+The reverse button switches to Bottom, Back or Left. The onscreen X/Y/Z gizmo also changes
+direction; clicking the current axis again reverses it. All six axes support keyboard activation.
+The default four-window layout shows Top, Front, Right and a free perspective camera.
+The visible ground grid and footprints always lie on X/Z at the editing focus's Y height;
+stems connect vertically along Y. Viewed edge-on, the surface grid crossfades into a thin
+ground ruler with fading ends, zoom-adaptive distance ticks and labels. It stays at the same
+world position when panning; Front/Back measure X and Right/Left measure Z. Body selection
+and placement still use invisible X/Y or Z/Y interaction planes.
+Resize borders, split/join corners, adjust camera settings in a header, or use Ctrl-Space
 to maximize the view under the mouse. Layout and camera preferences are remembered locally.
 
 All windows share one world, selection, history and editing origin. Left/middle drag pans
-orthographic views; left drag orbits 3D. Wheel zooms, right hold/release places an object,
-and wheel while placing changes the perpendicular coordinate (Y in top/3D, Z in side).
+named orthographic views; left drag orbits perspective views and Free orbit views with either
+projection. Orbiting away from a named perspective angle changes its direction label to Free orbit. Wheel zooms,
+right hold/release places an object, and wheel while placing changes the perpendicular
+coordinate (Y in Top/Free, Z in Front, X in Right).
 Shift-wheel gives finer placement. Shift-left drag selects a box; Enter or double-click
 focuses a selected object. Delete removes selected objects, Ctrl-Z/Shift-Ctrl-Z undo/redo
-world edits, Shift-Space returns to the scene origin, and Ctrl-S downloads project JSON.
+world edits. Space restores default camera framing around the current editing focus, keeping
+each view's direction and projection. Shift-Space returns to the scene origin, and Ctrl-S downloads project JSON.
 Workspace layout undo is available in the area menu and remains separate from world undo.
 
 The previous interface is preserved at [legacy.html](legacy.html), with its YAML editor,
 inspector, project controls and help. These panels are not mounted in the new workspace yet.
 Workspace preferences do not save world data: project JSON remains the world save format.
+The single-editor layout uses a new preferences key (`starmap.map-workspace.v2`); previous
+three-editor preferences remain untouched under the older key.
 The sections below also describe features currently available through that legacy interface.
 
 For browser integration checks run `node tests/mapWorkspace.browser.mjs` (Chrome required;

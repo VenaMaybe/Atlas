@@ -15,8 +15,8 @@ import { createDropdown } from './dropdown.js';
  * @property {(visible: boolean) => void} [visibility]
  * @property {() => void} [dispose]
  */
-/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void}) => EditorInstance}} EditorDefinition */
-/** @typedef {{element: HTMLElement, instance: EditorInstance}} MountedEditor */
+/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void, header: HTMLElement}) => EditorInstance}} EditorDefinition */
+/** @typedef {{element: HTMLElement, header: HTMLElement, instance: EditorInstance}} MountedEditor */
 /** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController}} MountedArea */
 /** @typedef {{kind: 'resize' | 'corner' | 'move' | 'split' | 'join' | 'duplicate', before: Layout, sourceId: string, edgeId: string,
  * axis: 'x' | 'y', start: Point, current: Point, targetId: string | null, side: Side | 'center', factor: number,
@@ -196,16 +196,18 @@ export function createWorkspace(root, options) {
             if (!view.editors.has(area.editor)) {
                 const definition = options.editors[area.editor];
                 const host = document.createElement('div'); host.className = 'editor-host';
+                const header = document.createElement('div'); header.className = 'area-editor-controls';
+                view.element.querySelector('.area-title-drag')?.before(header);
                 view.body.append(host);
                 if (definition) {
-                    const instance = definition.create(host, area.states[area.editor], { changed });
-                    view.editors.set(area.editor, { element: host, instance });
+                    const instance = definition.create(host, area.states[area.editor], { changed, header });
+                    view.editors.set(area.editor, { element: host, header, instance });
                 } else {
                     host.textContent = `Editor “${area.editor}” is unavailable. Choose another editor above.`;
-                    view.editors.set(area.editor, { element: host, instance: {} });
+                    view.editors.set(area.editor, { element: host, header, instance: {} });
                 }
             }
-            for (const [type, editor] of view.editors) editor.element.hidden = type !== area.editor;
+            for (const [type, editor] of view.editors) editor.element.hidden = editor.header.hidden = type !== area.editor;
         }
         edgeLayer.replaceChildren();
         const moving = interaction?.kind === 'resize' ? boundaryEdges(interaction.before, interaction.edgeId, interaction.shift) : [];
