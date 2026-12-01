@@ -76,6 +76,22 @@ export function createMapScene(report) {
         const index = views.indexOf(view);
         if (index !== -1) views.splice(index, 1);
     }
+    /** Place a palette item on this view's interaction plane using shared commands/history.
+     * @param {import('./views.js').View} view
+     * @param {{clientX: number, clientY: number}} event
+     * @param {'celestialGroup' | import('./projectData.js').ObjectType} type
+     */
+    function placePaletteItemAt(view, event, type) {
+        try {
+            commands.requireIdle();
+            const position = cursor.readPosition(view, event);
+            if (!position) throw new Error('Drop on a map where the editing plane is visible.');
+            commands.cancelPendingPlacement();
+            commands.setPlacementType(type);
+            commands.placeEntity(position);
+            report('Object placed.');
+        } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+    }
     let frame = 0;
     function animate(/** @type {number} */ time) {
         frame = requestAnimationFrame(animate);
@@ -97,5 +113,5 @@ export function createMapScene(report) {
         unsubscribeSpace(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
         celestialScene.dispose(); gridController.dispose(); cube.removeFromParent();
     }
-    return { store, context, selection, history, commands, renderSettings, celestialScene, views, addView, removeView, dispose };
+    return { store, context, selection, history, commands, renderSettings, celestialScene, views, addView, removeView, placePaletteItemAt, dispose };
 }

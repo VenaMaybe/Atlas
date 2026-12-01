@@ -44,7 +44,10 @@ export function createEditorCommands({ store, selection, history, context, navig
         if (isBusy()) throw new Error("Finish or cancel the current drag first.");
     }
     /** @param {'celestialGroup' | import('./projectData.js').ObjectType} type */
-    function setPlacementType(type) { placementType = type; }
+    function setPlacementType(type) {
+        placementType = type;
+        for (const listener of placementListeners) listener();
+    }
 
     /** A scene hit is in root units; save it in the active coordinate space's units.
      * @param {import('./worldStore.js').Position} worldPosition
@@ -190,7 +193,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         navigation.reset();
     }
-    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, placeEntity, setPlacementType, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
+    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
         importCatalog, openProject, undo, redo, focusEntity, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

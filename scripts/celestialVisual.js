@@ -85,7 +85,8 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             visual.scaleMarkerForView(view, markerDiameter(diameter, units, preferences));
         } else visual.scaleMarkerForView(view);
         if (units !== null && !label) {
-            const radiusPixels = current.kind === "celestialGroup" ? markerStyles.celestialGroup.sizePixels / 2 :
+            const style = getCelestialMarkerStyle(current.kind === "celestialGroup" ? "celestialGroup" : current.type);
+            const radiusPixels = style.shape !== 'sphere' ? style.sizePixels / 2 :
                 visual.marker.scale.x * celestialMarkerRadius / units;
             nameOffsetPixels = nameLabelAppearance.labelGapPixels + radiusPixels;
         }

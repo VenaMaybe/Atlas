@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews } from './views.js';
 import { cameraForSettings, directionPlane } from './mapCamera.js';
 import { createMapViewControls } from './mapViewControls.js';
+import { createAddEditor, paletteDragType, paletteItems } from './addEditor.js';
 
 /** @param {import('../libraries/blender-workspace/types').Json | undefined} value */
 function record(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -34,6 +35,21 @@ export function createMapEditors(session) {
             view.plane = directionPlane(settings.direction);
             view.controls.target.copy(target); view.controls.update(); view.controls.saveState();
             view.renderer.domElement.tabIndex = 0;
+            const events = new AbortController();
+            const canvas = view.renderer.domElement;
+            canvas.addEventListener('dragover', event => {
+                if (!event.dataTransfer?.types.includes(paletteDragType)) return;
+                event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
+                host.classList.add('map-drop-target');
+            }, { signal: events.signal });
+            canvas.addEventListener('dragleave', () => host.classList.remove('map-drop-target'), { signal: events.signal });
+            canvas.addEventListener('drop', event => {
+                host.classList.remove('map-drop-target');
+                const item = paletteItems.find(item => item.type === event.dataTransfer?.getData(paletteDragType));
+                if (!item) return;
+                event.preventDefault(); session.placePaletteItemAt(view, event, item.type); canvas.focus();
+            }, { signal: events.signal });
+            window.addEventListener('dragend', () => host.classList.remove('map-drop-target'), { signal: events.signal });
             let visible = false;
             const controls = createMapViewControls(editor.header, host, patch => {
                 const next = { ...settings, ...patch };
@@ -98,11 +114,12 @@ export function createMapEditors(session) {
                     if (shown) session.addView(view); else session.removeView(view);
                 },
                 dispose() {
+                    events.abort();
                     session.removeView(view); controls.dispose();
                     view.controls.removeEventListener('end', editor.changed); view.controls.removeEventListener('change', updateGizmo);
                     disposeMapViews([view]);
                 }
             };
         }
-    } };
+    }, add: createAddEditor(session) };
 }

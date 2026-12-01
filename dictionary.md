@@ -11,6 +11,7 @@ Third-party files in `node_modules` are not listed here.
 | [map.js](scripts/map.js) | Connects the map session to the workspace and remembers window/camera preferences. |
 | [mapScene.js](scripts/mapScene.js) | One shared world, tools and render loop; views can join or leave the session. |
 | [mapEditors.js](scripts/mapEditors.js) | One map editor adapter; owns its camera, header controls, gizmo and saved settings. |
+| [addEditor.js](scripts/addEditor.js) | Add window with celestial group and object tiles for shared placement or drag onto a map. |
 | [mapCamera.js](scripts/mapCamera.js) | Named/free camera directions and lens changes that preserve apparent scale. |
 | [mapViewControls.js](scripts/mapViewControls.js) | Direction/projection dropdowns, reverse button and axis-gizmo input. |
 | [viewPlane.js](scripts/viewPlane.js) | Maps grid and tool coordinates onto X/Z, X/Y or Z/Y editing planes. |
@@ -29,6 +30,9 @@ Third-party files in `node_modules` are not listed here.
 | --- | --- |
 | [editorUI.js](scripts/editorUI.js) | Connects the panels, toolbar buttons, status messages and shortcuts. |
 | [yamlSceneController.js](scripts/yamlSceneController.js) | Connects live YAML, unplaced entries, placement and shared undo. |
+| [yamlDocument.js](scripts/yamlDocument.js) | Shared YAML draft, identity tracking, scene synchronization and undo transactions. |
+| [yamlDocumentView.js](scripts/yamlDocumentView.js) | Connects each existing Ace panel and its tools to the shared YAML document. |
+| [yamlWorkspaceEditor.js](scripts/yamlWorkspaceEditor.js) | Mounts the existing YAML panel as a resizable workspace window with unique element IDs. |
 | [entityPlacement.js](scripts/entityPlacement.js) | Defines manual, Main-at-origin and attached City placement behavior. |
 | [sceneOutline.js](scripts/sceneOutline.js) | Keeps editor YAML clean, tracks object identity through text edits, and exports portable scenes. |
 | [yamlFormat.js](scripts/yamlFormat.js) | Formats scene YAML as readable blocks with inline type tags and quoted descriptions. |

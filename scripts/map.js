@@ -5,6 +5,8 @@ import { createMapScene } from './mapScene.js';
 import { createMapEditors } from './mapEditors.js';
 import { createEditorShortcuts } from './editorShortcuts.js';
 import { serializeProject } from './projectData.js';
+import { createYAMLDocument } from './yamlDocument.js';
+import { createYAMLWorkspaceEditor } from './yamlWorkspaceEditor.js';
 
 // Composition root: one world and independent map cameras inside a movable workspace.
 const host = document.getElementById('map-workspace');
@@ -13,7 +15,15 @@ const status = document.getElementById('workspace-status');
 /** @param {string} message */
 function report(message) { if (status) status.textContent = message; }
 const session = createMapScene(report);
+export const yamlDocument = createYAMLDocument(session);
+/** @type {import('./editorUI.js').PanelActions} */
+const actions = { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
+    run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: yamlDocument.hasDraft };
 const editors = createMapEditors(session);
+editors.yaml = createYAMLWorkspaceEditor(yamlDocument, session.selection, actions, host => {
+    const area = host.closest('.workspace-area');
+    if (area instanceof HTMLElement && area.dataset.area) workspace.maximize(area.dataset.area);
+});
 const defaultLayout = readLayout({ version: 1, maximized: null, areas: [
     { id: 'top', editor: 'map', states: { map: { direction: 'top', projection: 'orthographic' } }, x: 0, y: 0, width: 0.5, height: 0.5 },
     { id: 'front', editor: 'map', states: { map: { direction: 'front', projection: 'orthographic' } }, x: 0, y: 0.5, width: 0.5, height: 0.5 },
@@ -44,6 +54,7 @@ const workspace = createWorkspace(host, {
 });
 
 function saveProject() {
+    if (!yamlDocument.flush()) return;
     session.commands.requireIdle();
     const project = session.store.getSnapshot();
     const url = URL.createObjectURL(new Blob([serializeProject(project)], { type: 'application/json' }));
@@ -53,8 +64,7 @@ function saveProject() {
     report('Project JSON downloaded.');
 }
 const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject,
-    actions: { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
-        run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: () => false }
+    actions
 });
 
 // Stable integration points for the next editor panels. World state never lives in a window.
@@ -68,5 +78,5 @@ window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     clearTimeout(saveTimer);
     try { localStorage.setItem(layoutKey, JSON.stringify(workspace.getLayout())); } catch { /* Optional preferences. */ }
-    shortcuts.dispose(); workspace.dispose(); session.dispose();
+    shortcuts.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
 });

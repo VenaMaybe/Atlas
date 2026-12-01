@@ -6,9 +6,15 @@
         <title>Vena's Starmap</title>
         <link rel="stylesheet" href="libraries/blender-workspace/workspace.css">
         <link rel="stylesheet" href="libraries/blender-workspace/themes/visual-studio.css">
+        <link rel="stylesheet" href="yaml-editor.css">
         <link rel="stylesheet" href="map-workspace.css">
+        <script src="./node_modules/ace-builds/src-noconflict/ace.js"></script>
+        <script src="./node_modules/ace-builds/src-noconflict/mode-yaml.js"></script>
+        <script src="./node_modules/ace-builds/src-noconflict/theme-textmate.js"></script>
+        <script src="./assets/vendor/yamljs.min.js"></script>
         <script type="importmap">
             { "imports": {
+                "yaml": "./node_modules/yaml/browser/index.js",
                 "three": "./node_modules/three/build/three.module.js",
                 "three/addons/": "./node_modules/three/examples/jsm/"
             } }

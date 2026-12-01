@@ -1,6 +1,6 @@
 // @ts-check
 import { formatSceneYAML } from "./yamlFormat.js";
-import { getElement, getInput } from "./uiElements.js";
+import { getElement as lookupElement, getInput as lookupInput } from "./uiElements.js";
 
 // A small worldbuilding outline; the scene starts empty until the user writes or opens one.
 const sampleYAML = `Locations:
@@ -25,9 +25,12 @@ const sampleYAML = `Locations:
 const storageKey = "starmap.yaml-editor.previous";
 
 /** Ace presentation and file tools. Scene synchronization is injected by yamlSceneController.
- * @param {{onChange?: (delta: import('ace-builds').Ace.Delta) => void, onBlur?: () => void, undo?: () => void, redo?: () => void, format?: () => void}} [callbacks]
+ * @param {{onChange?: (delta: import('ace-builds').Ace.Delta) => void, onBlur?: () => void, undo?: () => void, redo?: () => void, format?: () => void, fullscreen?: () => void}} [callbacks]
+ * @param {Document | HTMLElement} [root]
  */
-export function createYAMLEditor(callbacks = {}) {
+export function createYAMLEditor(callbacks = {}, root = document) {
+    const getElement = (/** @type {string} */ id) => lookupElement(id, root);
+    const getInput = (/** @type {string} */ id) => lookupInput(id, root);
     const panel = getElement("yaml-panel");
     const input = getElement("yaml-input");
     const feedback = getElement("yaml-feedback");
@@ -178,7 +181,7 @@ export function createYAMLEditor(callbacks = {}) {
                     window.setTimeout(() => { if (!disposed) icon?.replaceChildren("content_copy"); }, 500);
                     report("Copied to Clipboard"); break;
                 }
-                case "fullscreen": toggleFullscreen(); break;
+                case "fullscreen": if (callbacks.fullscreen) callbacks.fullscreen(); else toggleFullscreen(); break;
                 case "larger": fontSize = fontSize <= 40 ? fontSize + 4 : 12; editor.setFontSize(fontSize); break;
                 case "smaller": if (fontSize > 10) fontSize -= 4; editor.setFontSize(fontSize); break;
             }
@@ -191,7 +194,7 @@ export function createYAMLEditor(callbacks = {}) {
     }, { signal: events.signal });
     panel.addEventListener("keydown", event => {
         const modifier = event.ctrlKey || event.metaKey;
-        const inOutput = event.target instanceof Element && !!event.target.closest("#yaml-output");
+        const inOutput = event.target instanceof Element && !!event.target.closest('[data-yaml-element="yaml-output"], #yaml-output');
         // Keep Select All and Save local to the editor, even when hosted beside app shortcuts.
         if (modifier && event.key.toLowerCase() === "a") {
             (inOutput && output ? output : editor).selectAll();
@@ -243,6 +246,7 @@ export function createYAMLEditor(callbacks = {}) {
 
     return {
         getText: () => editor.getValue(),
+        resize() { editor.resize(); output?.resize(); },
         /** Replace text without moving the caret to the beginning or creating a second undo history. @param {string} text */
         setText(text) {
             if (text === editor.getValue()) return;

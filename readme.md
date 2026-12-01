@@ -15,7 +15,25 @@ procedural components, with editable 3D curves and a component inspector; see it
 ## Map workspace
 
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).
-Each window uses one Map view editor. Its existing header contains direction and projection
+Windows offer **Map view**, **Add**, and **YAML editor** in the editor-type dropdown at the left of each header.
+Choose **Add** for a compact placement shelf: **Celestial group / system**, **Star**,
+**Planet / rogue planet**, **Moon**, **Brown dwarf**, **Small body**, **Label**, and **Other object**.
+Drag an item onto a map to place it on that view's editing plane, or click it and use the normal
+right-hold/scroll/release placement tool in any map to set depth. The item stays chosen for repeated
+placement across all map windows. Both methods create scene entities with shared selection
+and undo/redo. Switching window types preserves the map camera; the chosen window type is
+remembered with the layout. The default four-map layout is unchanged.
+
+**YAML editor** mounts the existing Ace editor with its Sample, history, open/save, copy,
+format, validation, placement-data export and font-size tools. Its fullscreen button maximizes
+the workspace area. Split it or open it in several windows to edit the same shared document;
+map edits and YAML edits use one scene and undo history. Invalid drafts preserve the last valid
+scene and block map edits until corrected or undone. Switching or closing editor windows does
+not discard the document. Layout preferences remember the window type; save project JSON to
+preserve the scene across reloads. The main workspace contains just the editor panel, without
+the legacy unplaced-object list or inspector.
+
+The Map view header contains direction and projection
 dropdowns: Top (X/Z), Front (X/Y), Right (Z/Y), or Free orbit; Orthographic or Perspective.
 The reverse button switches to Bottom, Back or Left. The onscreen X/Y/Z gizmo also changes
 direction; clicking the current axis again reverses it. All six axes support keyboard activation.
@@ -40,7 +58,8 @@ each view's direction and projection. Shift-Space returns to the scene origin, a
 Workspace layout undo is available in the area menu and remains separate from world undo.
 
 The previous interface is preserved at [legacy.html](legacy.html), with its YAML editor,
-inspector, project controls and help. These panels are not mounted in the new workspace yet.
+inspector, project controls and help. The inspector, project controls and help are not mounted
+in the new workspace yet.
 Workspace preferences do not save world data: project JSON remains the world save format.
 The single-editor layout uses a new preferences key (`starmap.map-workspace.v2`); previous
 three-editor preferences remain untouched under the older key.

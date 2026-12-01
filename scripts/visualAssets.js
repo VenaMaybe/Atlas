@@ -98,11 +98,12 @@ const celestialMaterials = {
 };
 /** Marker presets: add shapes/sizes here without changing world records or tool code.
  * sizePixels is the nominal shape height; outlines are centered on its edges.
- * @type {Record<string, {shape: 'sphere' | 'triangle', sizePixels: number, borderPixels: number, billboard: boolean}>}
+ * @type {Record<string, {shape: 'sphere' | 'triangle' | 'question', sizePixels: number, borderPixels: number, billboard: boolean}>}
  */
 export const markerStyles = {
     body: { shape: "sphere", sizePixels: markerSizePixels, borderPixels: 0, billboard: false },
-    celestialGroup: { shape: "triangle", sizePixels: 12, borderPixels: 2, billboard: true }
+    celestialGroup: { shape: "triangle", sizePixels: 12, borderPixels: 2, billboard: true },
+    other: { shape: "question", sizePixels: 16, borderPixels: 0, billboard: true }
 };
 
 /** @param {string} type */
@@ -127,6 +128,21 @@ function triangleOutlineGeometry(borderRatio) {
     const shape = new THREE.Shape(triangle(outerScale));
     shape.holes.push(new THREE.Path(triangle(innerScale).reverse()));
     return new THREE.ShapeGeometry(shape);
+}
+
+/** A camera-facing question mark, one unit tall, with a separate dot. */
+function questionMarkGeometry() {
+    const hook = new THREE.Shape();
+    hook.moveTo(-0.3, 0.22);
+    hook.bezierCurveTo(-0.3, 0.6, 0.32, 0.6, 0.32, 0.22);
+    hook.bezierCurveTo(0.32, 0.02, 0.08, -0.02, 0.08, -0.17);
+    hook.lineTo(0.08, -0.22); hook.lineTo(-0.08, -0.22); hook.lineTo(-0.08, -0.15);
+    hook.bezierCurveTo(-0.08, 0.08, 0.15, 0.09, 0.15, 0.23);
+    hook.bezierCurveTo(0.15, 0.39, -0.13, 0.39, -0.13, 0.22);
+    hook.closePath();
+    const dot = new THREE.Shape();
+    dot.absarc(0, -0.41, 0.09, 0, Math.PI * 2, false);
+    return new THREE.ShapeGeometry([hook, dot]);
 }
 
 /** @type {Map<string, THREE.BufferGeometry>} */
@@ -216,6 +232,11 @@ export function createCursorMarker() {
 /** Create a marker from its visual preset, sharing geometry and materials. @param {string} type */
 export function createCelestialMarker(type = "celestialGroup") {
     const style = getCelestialMarkerStyle(type);
+    if (style.shape === "question") {
+        let geometry = markerGeometries.get('question');
+        if (!geometry) { geometry = questionMarkGeometry(); markerGeometries.set('question', geometry); }
+        return new THREE.Mesh(geometry, flatMarkerMaterials.other);
+    }
     if (style.shape === "triangle") {
         const key = `triangle:${style.borderPixels / style.sizePixels}`;
         let geometry = markerGeometries.get(key);
