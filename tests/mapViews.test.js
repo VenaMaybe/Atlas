@@ -20,6 +20,45 @@ import { worldUnitsPerPixel } from '../scripts/screenSize.js';
 
 const orthographic = direction => cameraForSettings({ direction, projection: 'orthographic', reverse: false }, new THREE.Vector3());
 
+for (const projection of ['perspective','orthographic']) {
+    test(`${projection} grid extent stays stable through panning and offset orbiting, and follows zoom`, () => {
+        const context = createEditingContext(emptyProject().spaces[0]);
+        const grid = createMapGrid(); context.frame.add(grid);
+        const controller = createGridController(grid,context), target = new THREE.Vector3();
+        const camera = cameraForSettings({direction:'free',projection,reverse:false},target);
+        const view = {camera,controls:{target},renderer:{domElement:{clientWidth:1000,clientHeight:700}}};
+        const original = camera.position.clone(), distance = original.length();
+        controller.prepareForView(view);
+        const radius = grid.scale.x, spacing = grid.userData.cellSpacing, unit = grid.userData.rulerUnit;
+        const stable = () => {
+            camera.lookAt(target); camera.updateMatrixWorld(); controller.prepareForView(view);
+            assert.ok(Math.abs(grid.scale.x/radius-1)<1e-10,'panning/orbiting must not resize the fade extent');
+            assert.equal(grid.userData.cellSpacing,spacing); assert.equal(grid.userData.rulerUnit,unit);
+            assert.equal(grid.visible,true);
+            assert.deepEqual(grid.getWorldPosition(new THREE.Vector3()),context.getOrigin());
+        };
+        const up = new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar(distance*.4);
+        camera.position.add(up); target.add(up); stable();
+        camera.position.copy(original); target.set(0,0,0);
+        const floor = createFloorPointer(); camera.lookAt(target); camera.updateMatrixWorld();
+        const start = floor.intersect(camera,new THREE.Vector2(),context.getOrigin(),new THREE.Vector3());
+        const end = floor.intersect(camera,new THREE.Vector2(0,-.7),context.getOrigin(),new THREE.Vector3());
+        const delta = start.clone().sub(end); camera.position.add(delta); target.add(delta); stable();
+        target.set(distance*1.3,0,0);
+        let centerBehindCamera = false;
+        for (let angle=0;angle<360;angle+=15) {
+            const radians = THREE.MathUtils.degToRad(angle);
+            camera.position.copy(target).add(new THREE.Vector3(.8*Math.cos(radians),.6,.8*Math.sin(radians)).multiplyScalar(distance));
+            stable();
+            if(context.getOrigin().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()))<=0) centerBehindCamera=true;
+        }
+        if(projection==='perspective') assert.equal(centerBehindCamera,true,'exercise the center-behind-camera regression');
+        camera.zoom=2;camera.updateProjectionMatrix();controller.prepareForView(view);
+        assert.ok(Math.abs(grid.scale.x/radius-.5)<1e-10,'lens zoom still changes grid extent');
+        controller.dispose();
+    });
+}
+
 test('top and side cameras use perpendicular planes and keep pointer zoom anchored', () => {
     const origin = new THREE.Vector3(), pointer = new THREE.Vector2(0.4, -0.3);
     const floor = createFloorPointer();

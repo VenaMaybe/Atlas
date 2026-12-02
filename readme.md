@@ -125,7 +125,9 @@ and other names, with selected names taking priority. Label appearance is in `vi
   persists through orbit, pan and zoom. Empty clicks, Escape or a new selection clear it.
 - Left-drag orbits the perspective view, middle-drag pans, and wheel zooms outside placement.
   The circular editing grid follows the focused position and height. Its spacing adapts
-  independently to each view's zoom: finer subdivisions fade in between existing lines.
+  to zoom at each camera's orbit target, so panning and orbiting around an offset target
+  preserve its fade radius and subdivision scale while the grid stays anchored to the focus.
+  Finer subdivisions fade in between existing lines.
   Flat X/Z ruler labels show signed distances from the focus. Display units adapt between
   light-years, AU and km with zoom, independently per view. They switch down when an
   80-pixel interval falls below 0.01 of the larger unit, and back up at 0.015 to avoid flicker.

@@ -3,6 +3,7 @@ import { worldUnitsPerPixel } from "./screenSize.js";
 import { Vector3, Quaternion, Group } from "three";
 import { gridAppearance, groundRulerAppearance, createGroundRuler, createGridRulerLabel } from "./visualAssets.js";
 import { convertDistance } from "./units.js";
+import { cameraSpan } from "./mapCamera.js";
 
 /** Display policy only: use the distance covered by one main ruler interval.
  * Switch down below 0.01 of a unit; switch back up at 0.015 to avoid flicker.
@@ -187,8 +188,10 @@ export function createGridController(grid, context) {
         edgeRoot.visible = false;
         const blend = groundViewBlend(view.camera.getWorldDirection(new Vector3()).y);
         grid.visible = blend.surface > 0;
-        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, context.getOrigin());
-        if (units === null || units <= 0) { grid.visible = false; return; }
+        // Size the fade and subdivisions from the stable orbit scale. The fixed grid
+        // origin can change depth or pass behind the camera during a pan or orbit.
+        const units = cameraSpan(view.camera, view.controls?.target ?? context.getOrigin()) / view.renderer.domElement.clientHeight;
+        if (!Number.isFinite(units) || units <= 0) { grid.visible = false; return; }
         const localPixel = units / context.unitScale;
         const previous = transitions.get(view);
         const displayUnit = chooseRulerUnit(localPixel, context.unit, previous?.toUnit);

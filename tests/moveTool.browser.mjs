@@ -95,12 +95,22 @@ try {
     const release=async p=>{await mouse('mouseReleased',p,{button:'left',buttons:0,clickCount:1});await wait(100);};
     await click('[data-area="top"] .map-tool-button[aria-label="Move"]');
     await check(`document.querySelectorAll('.map-tool-button[aria-label="Move"][aria-pressed="true"]').length===4`, 'Move is active in every map toolbar');
+    // Observe the real per-view render state without exposing production debug globals.
+    await evaluate(`window.gridViews={};window.originalBeforeRender=THREE.Scene.prototype.onBeforeRender;
+        THREE.Scene.prototype.onBeforeRender=function(renderer,...args){const id=renderer.domElement.closest('[data-area]')?.dataset.area;
+            this.traverse(node=>{if(id&&node.material?.uniforms?.gridColor)gridViews[id]={radius:node.getWorldScale(new THREE.Vector3()).x,center:node.getWorldPosition(new THREE.Vector3()).toArray()};});
+            return originalBeforeRender.call(this,renderer,...args);};true`);
+    await wait(80);
     await evaluate(`window.panProject=JSON.stringify(app.worldStore.getSnapshot());window.panSelection=JSON.stringify(app.selectionState.getIds());window.panHistory=JSON.stringify(app.history.getState());true`);
     for(const id of ['map','top','front','right']) {
         const before=await evaluate(`app.workspace.getLayout().areas.find(a=>a.id==='${id}').states.map`);
         const others=await evaluate(`JSON.stringify(app.workspace.getLayout().areas.filter(a=>a.id!=='${id}').map(a=>a.states.map))`);
+        const gridBefore=await evaluate(`gridViews['${id}']`);
         await drag('[data-area="'+id+'"] canvas',35,20,'right');
         const after=await evaluate(`app.workspace.getLayout().areas.find(a=>a.id==='${id}').states.map`);
+        const gridAfter=await evaluate(`gridViews['${id}']`);
+        assert.ok(Math.abs(gridAfter.radius/gridBefore.radius-1)<1e-10,'right drag does not resize the grid fade radius');
+        assert.deepEqual(gridAfter.center,gridBefore.center,'right drag leaves the grid center anchored');
         assert.ok(Math.abs(after.position[1]-before.position[1])<1e-10,'right drag preserves camera height');
         assert.ok(Math.abs(after.target[1]-before.target[1])<1e-10,'right drag preserves target height');
         assert.ok(Math.hypot(...after.position.map((v,i)=>v-before.position[i]))>.01,'right drag moves the camera');
@@ -114,6 +124,7 @@ try {
         }
     }
     await check(`JSON.stringify(app.worldStore.getSnapshot())===panProject&&JSON.stringify(app.selectionState.getIds())===panSelection&&JSON.stringify(app.history.getState())===panHistory`, 'right drag pans all view types without placing objects or changing selection/history');
+    await evaluate(`THREE.Scene.prototype.onBeforeRender=originalBeforeRender;true`);
     // Reset framing so the object-drag checks below use their original pixel scale.
     await evaluate(`app.commands.resetCameras();true`);
     const top=await bounds('[data-area="top"] canvas');
