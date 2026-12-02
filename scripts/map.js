@@ -4,9 +4,11 @@ import { readLayout } from '../libraries/blender-workspace/layout.js';
 import { createMapScene } from './mapScene.js';
 import { createMapEditors } from './mapEditors.js';
 import { createEditorShortcuts } from './editorShortcuts.js';
-import { serializeProject } from './projectData.js';
+import { serializeProject, parseProject } from './projectData.js';
 import { createYAMLDocument } from './yamlDocument.js';
 import { createYAMLWorkspaceEditor } from './yamlWorkspaceEditor.js';
+import { createMapTheme } from './mapTheme.js';
+import { createThemeEditor } from './themeEditor.js';
 
 // Composition root: one world and independent map cameras inside a movable workspace.
 const host = document.getElementById('map-workspace');
@@ -14,12 +16,17 @@ if (!host) throw new Error('Missing map workspace.');
 const status = document.getElementById('workspace-status');
 /** @param {string} message */
 function report(message) { if (status) status.textContent = message; }
+const theme = createMapTheme();
 const session = createMapScene(report);
+const applyTheme = () => session.setTheme(theme.get('atlas'));
+applyTheme();
+const unsubscribeTheme = theme.subscribe(scope => { if (scope === 'atlas') applyTheme(); });
 export const yamlDocument = createYAMLDocument(session);
 /** @type {import('./editorUI.js').PanelActions} */
 const actions = { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
     run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: yamlDocument.hasDraft };
 const editors = createMapEditors(session);
+editors.theme = createThemeEditor(theme);
 editors.yaml = createYAMLWorkspaceEditor(yamlDocument, session.selection, actions, host => {
     const area = host.closest('.workspace-area');
     if (area instanceof HTMLElement && area.dataset.area) workspace.maximize(area.dataset.area);
@@ -63,13 +70,26 @@ function saveProject() {
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     report('Project JSON downloaded.');
 }
-const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject,
+const projectPicker=document.createElement('input');projectPicker.type='file';projectPicker.accept='.json,application/json';projectPicker.hidden=true;projectPicker.id='open-map-project';
+document.body.append(projectPicker);
+const fileEvents=new AbortController();let openRequest=0;
+projectPicker.addEventListener('change',async()=>{
+    const file=projectPicker.files?.[0];if(!file)return;
+    const request=++openRequest;
+    try {
+        const project=parseProject(await file.text());
+        if(request!==openRequest||!yamlDocument.flush())return;
+        session.commands.openProject(project);report(`Opened ${file.name}.`);
+    } catch(error){actions.reportError(error);}
+    finally {if(request===openRequest)projectPicker.value='';}
+},{signal:fileEvents.signal});
+const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject, open:()=>projectPicker.click(),
     actions, toolState: session.toolState
 });
 
 // Stable integration points for the next editor panels. World state never lives in a window.
 export const { store: worldStore, context: editingContext, selection: selectionState,
-    history, commands, renderSettings, celestialScene } = session;
+    history, commands, renderSettings, celestialScene, galaxyScene, rendering: mapRendering } = session;
 export { workspace };
 /** @param {string} id */
 export function focusOnEntity(id) { commands.focusEntity(id); }
@@ -77,6 +97,7 @@ export function focusOnEntity(id) { commands.focusEntity(id); }
 window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     clearTimeout(saveTimer);
+    openRequest++;fileEvents.abort();projectPicker.remove();
     try { localStorage.setItem(layoutKey, JSON.stringify(workspace.getLayout())); } catch { /* Optional preferences. */ }
-    shortcuts.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
+    unsubscribeTheme(); shortcuts.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
 });

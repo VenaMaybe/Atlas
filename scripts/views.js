@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import { zoomOrthographicAtPointer } from "./orthographicZoom.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { getViewCanvas } from './viewSurface.js';
+export { getViewCanvas } from './viewSurface.js';
 
 /** @type {WeakMap<HTMLCanvasElement, AbortController>} */
 const inputEvents = new WeakMap();
@@ -13,35 +15,36 @@ const inputEvents = new WeakMap();
  * @property {HTMLElement} element
  * @property {MapCamera} camera
  * @property {THREE.WebGLRenderer} renderer
+ * @property {HTMLCanvasElement} [canvas] Window-local display/input surface; independent of the GPU owner.
+ * @property {ReturnType<import('./mapRendering.js').createMapRendering>} [rendering] Shared rendering owner for workspace Map Views.
  * @property {OrbitControls} controls
  * @property {import('./viewPlane.js').ViewPlane} [plane] Editing plane for placement and selection.
  * @property {() => void} [reset] Restore the editor's default camera around the editing focus.
  */
 
-/** @param {string | HTMLElement} container @param {MapCamera} camera @returns {View} */
-export function createMapView(container, camera) {
+/** @param {string | HTMLElement} container @param {MapCamera} camera
+ * @param {ReturnType<import('./mapRendering.js').createMapRendering>} rendering @returns {View} */
+export function createMapView(container, camera, rendering) {
     const element = typeof container === 'string' ? document.querySelector(container) : container;
     if (!(element instanceof HTMLElement)) throw new Error(`Missing view container: ${container}`);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    element.appendChild(renderer.domElement);
+    const renderer = rendering.renderer, canvas = rendering.createSurface(element);
     const events = new AbortController();
-    inputEvents.set(renderer.domElement, events);
+    inputEvents.set(canvas, events);
     // Browser autoscroll starts on middle mousedown. Cancel its default action while
     // leaving pointer events available to OrbitControls for camera panning.
-    renderer.domElement.addEventListener("mousedown", event => {
+    canvas.addEventListener("mousedown", event => {
         if (event.button === 1) event.preventDefault();
     }, { signal: events.signal });
-    const controls = createMapControls(camera, renderer.domElement);
-    const view = { element, camera, renderer, controls };
+    const controls = createMapControls(camera, canvas);
+    const view = { element, camera, renderer, canvas, rendering, controls };
     // Orthographic pointer zoom uses lens offsets instead of near/far unprojection.
     const pointer = new THREE.Vector2();
-    renderer.domElement.addEventListener("wheel", event => {
+    canvas.addEventListener("wheel", event => {
         const { camera, controls } = view;
         if (!(camera instanceof THREE.OrthographicCamera)) return;
         // Placement and box selection disable controls and keep their own wheel behavior.
         if (!controls.enabled || !controls.enableZoom || event.buttons !== 0) return;
-        const rect = renderer.domElement.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -80,7 +83,7 @@ function createMapControls(camera, canvas) {
 export function replaceMapCamera(view, camera, target) {
     view.controls.dispose();
     view.camera = camera;
-    view.controls = createMapControls(camera, view.renderer.domElement);
+    view.controls = createMapControls(camera, getViewCanvas(view));
     view.controls.target.copy(target);
     view.controls.update(); view.controls.saveState();
     resizeMapViews([view]);
@@ -88,11 +91,13 @@ export function replaceMapCamera(view, camera, target) {
 
 /** @param {View[]} views @param {number} [orthographicHeight] */
 export function resizeMapViews(views, orthographicHeight = 20) {
-    for (const { element, renderer, camera } of views) {
+    for (const view of views) {
+        const { element, renderer, camera, rendering } = view;
         const width = element.clientWidth;
         const height = element.clientHeight;
         if (width === 0 || height === 0) continue;
-        renderer.setSize(width, height, false);
+        if (rendering) rendering.resize(getViewCanvas(view), width, height);
+        else renderer.setSize(width, height, false);
         if (camera instanceof THREE.PerspectiveCamera) {
             camera.aspect = width / height;
         } else {
@@ -108,12 +113,12 @@ export function resizeMapViews(views, orthographicHeight = 20) {
 
 /** @param {View[]} views */
 export function disposeMapViews(views) {
-    for (const { renderer, controls } of views) {
-        inputEvents.get(renderer.domElement)?.abort();
-        inputEvents.delete(renderer.domElement);
-        renderer.setAnimationLoop(null);
+    for (const view of views) {
+        const { renderer, controls, rendering } = view, canvas = getViewCanvas(view);
+        inputEvents.get(canvas)?.abort();
+        inputEvents.delete(canvas);
         controls.dispose();
-        renderer.dispose();
-        renderer.domElement.remove();
+        if (rendering) rendering.removeSurface(canvas);
+        else { renderer.setAnimationLoop(null); renderer.dispose(); canvas.remove(); }
     }
 }

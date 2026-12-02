@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 import { createSpatialMarker } from "./spatialMarker.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
@@ -49,7 +50,7 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         for (const [view, enabled] of previousControlStates) view.controls.enabled = enabled;
         previousControlStates.clear();
         if (drag) {
-            const canvas = drag.view.renderer.domElement;
+            const canvas = getViewCanvas(drag.view);
             if (canvas.hasPointerCapture(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId);
         }
     }
@@ -61,7 +62,7 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         if (bindings.has(view)) return;
         const events = new AbortController();
         bindings.set(view, events);
-        const canvas = view.renderer.domElement;
+        const canvas = getViewCanvas(view);
         canvas.addEventListener("contextmenu", event => event.preventDefault(), { signal: events.signal });
 
         canvas.addEventListener("pointerdown", event => {
@@ -144,7 +145,7 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     function scaleForView(view) {
         if (!activeDrag) return;
         const floor = new THREE.Vector3(position.x, context.getOrigin().y, position.z);
-        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, floor);
+        const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), floor);
         preview.stem.visible = true;
         preview.footprint.visible = units !== null && isGroundVisible(view.camera);
         if (units === null) return;

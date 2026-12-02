@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from 'three';
+import {cartographicAlphaBody,pigmentCompositeShader} from '../../libraries/galaxy/material.js';
 import { createFieldResources } from './fieldResources.js';
 import { fieldShader } from './fieldShader.js';
 import { defaultAppearance } from './appearance.js';
@@ -102,12 +103,7 @@ export function createVolume(field, changed = () => {}, budget = /** @type {Retu
                     integrate(origin,direction,ox,oy,dx,dy,farFocus,end,max(16,steps/4),optical,peak);
                     ${sampled?'}':''}`}
                 `}
-                float alpha=1.0-exp(-optical*pigment*9.0);
-                float bands=peak*10.0, edgeDistance=abs(fract(bands+0.5)-0.5), width=max(fwidth(bands),0.018);
-                float line=(1.0-smoothstep(width*0.35,width*1.2,edgeDistance))*smoothstep(0.035,0.12,peak);
-                if(style==1) alpha=alpha*0.12+line*contour*0.85;
-                else if(style==2) alpha=floor(alpha*7.0)/7.0+line*contour*0.3;
-                else alpha+=line*contour*0.28;
+                ${cartographicAlphaBody}
                 gl_FragColor=vec4(ink,clamp(alpha*fade,0.0,0.92));
             }`
     }); }
@@ -117,12 +113,7 @@ export function createVolume(field, changed = () => {}, budget = /** @type {Retu
     const scene = new THREE.Scene(); scene.add(quad);
     const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false });
     const composite = new THREE.ShaderMaterial({ uniforms: { map: { value: target.texture }, grain: { value: 0.25 } }, vertexShader, transparent: true, depthTest: false, depthWrite: false,
-        fragmentShader: `varying vec2 screen; uniform sampler2D map; uniform float grain; void main(){
-            gl_FragColor=texture2D(map,screen*0.5+0.5);
-            float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-            gl_FragColor.a*=1.0-grain*0.35*n;
-            #include <colorspace_fragment>
-        }` });
+        fragmentShader: pigmentCompositeShader });
     const compositeScene = new THREE.Scene(), compositeQuad = new THREE.Mesh(geometry, composite); compositeQuad.frustumCulled = false; compositeScene.add(compositeQuad);
     const rotation = new THREE.Matrix4(), inverse = new THREE.Matrix4(), drawingSize = new THREE.Vector2();
     /** @type {WeakMap<THREE.Material,{ready:boolean}>} */let programs=new WeakMap();

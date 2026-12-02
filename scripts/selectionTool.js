@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 import { createSelectionBox } from "./visualAssets.js";
 import { createFloorPointer } from "./floorPointer.js";
@@ -47,7 +48,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
 
     /** @param {import('./views.js').View} view @param {{clientX: number, clientY: number}} event */
     function groundHit(view, event) {
-        const rect = view.renderer.domElement.getBoundingClientRect();
+        const rect = getViewCanvas(view).getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return null;
         pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
             -(event.clientY - rect.top) / rect.height * 2 + 1);
@@ -64,7 +65,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         for (const [view, enabled] of previousControlStates) view.controls.enabled = enabled;
         previousControlStates.clear();
         if (previous) {
-            const canvas = previous.view.renderer.domElement;
+            const canvas = getViewCanvas(previous.view);
             if (canvas.hasPointerCapture(previous.pointerId)) canvas.releasePointerCapture(previous.pointerId);
         }
     }
@@ -118,7 +119,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         if (bindings.has(view)) return;
         const events = new AbortController();
         bindings.set(view, events);
-        const canvas = view.renderer.domElement;
+        const canvas = getViewCanvas(view);
         // Capture phase runs before OrbitControls, which otherwise pans on Shift-left-drag.
         canvas.addEventListener("pointerdown", event => {
             if (isBlocked()) return;
@@ -212,7 +213,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         // Inspectors and project controls must be usable without deselecting their target.
         if (typeof Element !== "undefined" && event.target instanceof Element &&
             event.target.closest("[data-editor-ui], .area-header, .area-edge, .area-corner, .area-menu")) return;
-        if (!views.some(view => view.renderer.domElement === event.target)) clear();
+        if (!views.some(view => getViewCanvas(view) === event.target)) clear();
     }, { capture: true, signal: events.signal });
     window.addEventListener("keydown", event => {
         if (event.defaultPrevented) return;

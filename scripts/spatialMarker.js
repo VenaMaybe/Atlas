@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 import { createCelestialMarker, createHeightStem, createFootprint, getCelestialMarkerStyle, celestialMarkerRadius } from "./visualAssets.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
@@ -35,7 +36,7 @@ export function createSpatialMarker({ showMarker = true, markerType = "celestial
      */
     function scaleMarkerForView(view, bodyDiameter) {
         marker.getWorldPosition(worldPosition);
-        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, worldPosition);
+        const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), worldPosition);
         marker.visible = showMarker && units !== null;
         if (units === null) return;
         const diameter = style.shape === "sphere" && bodyDiameter !== undefined ? bodyDiameter : style.sizePixels * units;

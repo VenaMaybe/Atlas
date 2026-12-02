@@ -1,5 +1,6 @@
 // @ts-check
 import { axesForPlane } from './viewPlane.js';
+import * as THREE from 'three';
 /** Camera navigation changes the editing context, never the stored world.
  * @param {import('./views.js').View[]} views
  * @param {import('./editingContext.js').EditingContext} context
@@ -54,5 +55,31 @@ export function createMapNavigation(views, context) {
         }
     }
 
-    return { focusAt, enterSpace, reset };
+    /** Fit an explicit physical support without changing existing focus/reset semantics.
+     * @param {number[]} min @param {number[]} max */
+    function frameBounds(min,max) {
+        const center = new THREE.Vector3(...min.map((n,i) => (n+max[i])/2));
+        const radius = Math.max(Number.EPSILON, Math.hypot(...min.map((n,i) => max[i]-n))/2);
+        context.setOrigin(center);
+        context.setGridSpacing(radius / (8 * context.unitScale));
+        for (const {camera,controls,element} of views) {
+            const direction = camera.position.clone().sub(controls.target).normalize();
+            if (!direction.lengthSq()) direction.set(0,1,0);
+            controls.target.copy(center);
+            const aspect = Math.max(0.01,element.clientWidth/Math.max(1,element.clientHeight));
+            if (camera instanceof THREE.OrthographicCamera) {
+                const height = radius*2.4/Math.min(1,aspect);
+                camera.zoom=1; camera.top=height/2;camera.bottom=-height/2;
+                camera.left=-height*aspect/2;camera.right=-camera.left;camera.userData.viewHeight=height;
+                camera.position.copy(center).addScaledVector(direction,radius*3);
+            } else {
+                const halfFov=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/camera.zoom);
+                const angle=Math.min(halfFov,Math.atan(Math.tan(halfFov)*aspect));
+                camera.position.copy(center).addScaledVector(direction,radius*1.2/Math.sin(angle));
+            }
+            camera.updateProjectionMatrix();controls.update();controls.saveState();controls.dispatchEvent({type:'end'});
+        }
+    }
+
+    return { focusAt, enterSpace, reset, frameBounds };
 }

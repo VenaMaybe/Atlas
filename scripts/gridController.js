@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
 import { Vector3, Quaternion, Group } from "three";
 import { gridAppearance, groundRulerAppearance, createGroundRuler, createGridRulerLabel } from "./visualAssets.js";
@@ -140,7 +141,7 @@ export function createGridController(grid, context) {
         const orientation = view.camera.getWorldQuaternion(new Quaternion());
         const frame = groundRulerDirection(view.camera);
         // Fit the fading ends in a side viewport while retaining the surface grid's tick spacing.
-        const radius = Math.min(detail.radius, view.renderer.domElement.clientWidth * 0.48 * localPixel);
+        const radius = Math.min(detail.radius, getViewCanvas(view).clientWidth * 0.48 * localPixel);
         edgeRuler.quaternion.copy(orientation);
         edgeRuler.scale.set(radius / context.gridSpacing,
             groundRulerAppearance.halfHeightPixels * localPixel / context.gridSpacing, 1);
@@ -148,6 +149,7 @@ export function createGridController(grid, context) {
             oldDetail.spacing / radius, oldDetail.fineOpacity, transition.blend, localPixel / radius);
         edgeRuler.material.opacity = opacity;
         if (typeof document === 'undefined') return;
+        const pixelRatio = view.renderer.getPixelRatio();
         let labels = edgeLabels.get(view);
         if (!labels) { labels = new Map(); edgeLabels.set(view, labels); }
         /** @param {ReturnType<typeof gridDetail>} scale @param {string} unit @param {number} weight */
@@ -170,7 +172,9 @@ export function createGridController(grid, context) {
         for (const tick of ticks) {
             const key = tick.text; used.add(key);
             let label = labels.get(key);
-            if (!label) { label = createGridRulerLabel(tick.text); labels.set(key,label); edgeRoot.add(label.mesh); }
+            if (!label || label.pixelRatio !== pixelRatio) {
+                label?.dispose(); label = createGridRulerLabel(tick.text,pixelRatio); labels.set(key,label); edgeRoot.add(label.mesh);
+            }
             label.mesh.position.copy(frame.right).multiplyScalar(tick.distance / context.gridSpacing).addScaledVector(up,tick.text.startsWith('+') ? offset : -offset);
             label.mesh.quaternion.copy(labelRotation); label.mesh.scale.set(height * label.aspect,1,height);
             const fade = 1 - smoothFade(0.9,1,Math.abs(tick.distance / radius));
@@ -190,7 +194,7 @@ export function createGridController(grid, context) {
         grid.visible = blend.surface > 0;
         // Size the fade and subdivisions from the stable orbit scale. The fixed grid
         // origin can change depth or pass behind the camera during a pan or orbit.
-        const units = cameraSpan(view.camera, view.controls?.target ?? context.getOrigin()) / view.renderer.domElement.clientHeight;
+        const units = cameraSpan(view.camera, view.controls?.target ?? context.getOrigin()) / getViewCanvas(view).clientHeight;
         if (!Number.isFinite(units) || units <= 0) { grid.visible = false; return; }
         const localPixel = units / context.unitScale;
         const previous = transitions.get(view);
@@ -214,6 +218,7 @@ export function createGridController(grid, context) {
 
         // Pure scene tests can run without a browser canvas.
         if (typeof document === "undefined") return;
+        const pixelRatio = view.renderer.getPixelRatio();
         let labels = rulers.get(view);
         if (!labels) { labels = new Map(); rulers.set(view, labels); }
         const ticks = gridRulerTicks(detail, context.unit, displayUnit)
@@ -231,7 +236,9 @@ export function createGridController(grid, context) {
             const key = `${tick.axis}:${tick.text}`;
             used.add(key);
             let label = labels.get(key);
-            if (!label) { label = createGridRulerLabel(tick.text); labels.set(key, label); grid.add(label.mesh); }
+            if (!label || label.pixelRatio !== pixelRatio) {
+                label?.dispose(); label = createGridRulerLabel(tick.text,pixelRatio); labels.set(key, label); grid.add(label.mesh);
+            }
             // Keep ruler text readable from Top and Bottom while it stays flat on X/Z.
             label.mesh.quaternion.identity();
             if (!view.camera.userData.freeOrbit) label.mesh.quaternion.copy(grid.quaternion).invert()
@@ -247,7 +254,7 @@ export function createGridController(grid, context) {
             // text near the bottom of the view from ballooning as the camera approaches it.
             labelPosition.copy(label.mesh.position);
             labelPosition.multiplyScalar(detail.radius * context.unitScale).add(context.getOrigin());
-            const labelUnits = worldUnitsPerPixel(view.camera, view.renderer.domElement, labelPosition);
+            const labelUnits = worldUnitsPerPixel(view.camera, getViewCanvas(view), labelPosition);
             if (labelUnits === null) { label.mesh.visible = false; continue; }
             const height = gridAppearance.labelHeightPixels * labelUnits / (detail.radius * context.unitScale);
             label.mesh.scale.set(height * label.aspect, 1, height);

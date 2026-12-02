@@ -5,6 +5,7 @@ import { createCoordinateResolver } from "./celestialScene.js";
 import { formatSceneDocument } from "./yamlFormat.js";
 import { placementBehavior } from "./entityPlacement.js";
 import { convertDistance, isDistanceUnit } from "./units.js";
+import { templateGalaxy } from '../libraries/galaxy/definition.js';
 
 /** YAML is an outline, with optional parent-relative positions. This module has no UI.
  * @typedef {import('./projectData.js').Project} Project
@@ -14,6 +15,7 @@ import { convertDistance, isDistanceUnit } from "./units.js";
 /** @param {string[]} tags @returns {{kind: 'celestialGroup', type: import('./projectData.js').GroupType} | {kind: 'celestialObject', type: import('./projectData.js').ObjectType}} */
 function classify(tags) {
     const has = (/** @type {string} */ tag) => tags.some(value => value.toLowerCase().replace(/[\s_-]/g, '') === tag);
+    if (has('galaxy')) return { kind: 'celestialGroup', type: 'galaxy' };
     if (has('group') || has('starsystem') || has('stellarsystem')) return { kind: 'celestialGroup',
         type: has('starsystem') || has('stellarsystem') ? 'stellarSystem' : has('planetarysystem') ? 'planetarySystem' : has('association') ? 'association' : 'custom' };
     for (const type of /** @type {import('./projectData.js').ObjectType[]} */ (['label', 'star', 'moon', 'planet', 'brownDwarf', 'smallBody'])) {
@@ -89,6 +91,7 @@ export function projectFromYAML(text, base = emptyProject()) {
             const common = { id, name: data.name, notes: data.info ?? '', tags: data.type, parentGroupId: parentId,
                 placed: p !== undefined && p !== null, position: p ?? { x: 0, y: 0, z: 0 }, spaceId, source: old?.source ?? null };
             if (classification.kind === 'celestialGroup') next.celestialGroups.push({ ...common, ...classification,
+                ...(classification.type === 'galaxy' ? { galaxy: old?.kind === 'celestialGroup' && old.type === 'galaxy' ? old.galaxy ?? templateGalaxy() : templateGalaxy() } : {}),
                 displayMode: data.display ?? (old?.kind === 'celestialGroup' ? old.displayMode : 'inherit'),
                 primaryObjectIds: data.primaries ?? (old?.kind === 'celestialGroup' ? old.primaryObjectIds : []) });
             else next.celestialObjects.push({ ...common, ...classification,

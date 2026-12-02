@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from "three";
+import { mapThemeColors } from './mapTheme.js';
 
 /**
  * Reusable shapes and appearance settings for the map.
@@ -10,6 +11,20 @@ import * as THREE from "three";
  */
 
 export const sceneBackground = "#181a1b";
+let themeColors = mapThemeColors.dark;
+/** @type {Set<() => void>} */
+const themeListeners = new Set();
+/** Theme subscriptions belong to their disposable GPU resource.
+ * @param {THREE.Material | THREE.Texture} resource @param {() => void} update */
+function followTheme(resource, update) {
+    themeListeners.add(update); resource.addEventListener('dispose', () => themeListeners.delete(update)); update();
+}
+/** Recolor paper, grid and text without rebuilding the scene or changing object colors.
+ * @param {import('./mapTheme.js').MapTheme} theme */
+export function setMapVisualTheme(theme) {
+    themeColors = mapThemeColors[theme];
+    for (const update of themeListeners) update();
+}
 
 /** Screen-space navigation art. Interaction is supplied by the map editor.
  * Labels and geometry stay with the other visual assets.
@@ -304,6 +319,7 @@ export function createGroundRuler() {
         color: '#b7bdbb', vertexColors: true, transparent: true,
         depthWrite: false, side: THREE.DoubleSide, toneMapped: false
     });
+    followTheme(material, () => material.color.set(themeColors.ruler));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.userData.role = 'ground-ruler';
     mesh.renderOrder = 1;
@@ -317,7 +333,7 @@ export function createGroundRuler() {
         if (key === previous) return;
         previous = key;
         /** @type {number[]} */
-        const positions = [], colors = [];
+        const positions = [], colors = /** @type {number[]} */([]);
         /** @param {number} x */
         function fade(x) {
             const t = THREE.MathUtils.clamp((Math.abs(x) - gridFadeStart / gridFadeEnd) / (1 - gridFadeStart / gridFadeEnd), 0, 1);
@@ -412,6 +428,10 @@ export function createMapGrid() {
                 #include <colorspace_fragment>
             }`
     });
+    followTheme(material, () => {
+        material.uniforms.gridColor.value.set(themeColors.grid);
+        material.uniforms.axisColor.value.set(themeColors.axis);
+    });
     return new THREE.Mesh(geometry, material);
 }
 
@@ -419,28 +439,36 @@ const rulerLabelGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
 /** Flat text on the X/Z floor, with its own disposable texture and material.
  * @param {string} text
+ * @param {number} [pixelRatio] Keep the same text density on high-DPI displays.
  */
-export function createGridRulerLabel(text) {
+export function createGridRulerLabel(text, pixelRatio = 1) {
     const canvas = document.createElement("canvas");
     const drawing = canvas.getContext("2d");
     if (!drawing) throw new Error("Cannot create grid ruler text.");
     drawing.font = "28px sans-serif";
-    canvas.width = Math.ceil(drawing.measureText(text).width) + 16;
-    canvas.height = 44;
+    const width = Math.ceil(drawing.measureText(text).width) + 16, height = 44;
+    canvas.width = Math.ceil(width * pixelRatio); canvas.height = Math.ceil(height * pixelRatio);
+    drawing.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
     drawing.font = "28px sans-serif";
-    drawing.fillStyle = "#c5ceca";
     drawing.textAlign = "center";
     drawing.textBaseline = "middle";
-    drawing.fillText(text, canvas.width / 2, canvas.height / 2);
     const texture = new THREE.CanvasTexture(canvas);
+    followTheme(texture, () => {
+        drawing.clearRect(0,0,width,height); drawing.fillStyle = themeColors.rulerText;
+        drawing.fillText(text,width/2,height/2); texture.needsUpdate = true;
+    });
     texture.colorSpace = THREE.SRGBColorSpace;
+    // Flat text is strongly foreshortened in orbit views. Isotropic mip filtering
+    // blurs along the wide direction too; anisotropy keeps those strokes readable.
+    texture.anisotropy = 16;
+    texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
     const material = new THREE.MeshBasicMaterial({
         map: texture, transparent: true, depthWrite: false,
         side: THREE.DoubleSide, toneMapped: false
     });
     const mesh = new THREE.Mesh(rulerLabelGeometry, material);
     mesh.renderOrder = 1;
-    return { mesh, aspect: canvas.width / canvas.height,
+    return { mesh, aspect: width / height, pixelRatio,
         dispose() { mesh.removeFromParent(); material.dispose(); texture.dispose(); } };
 }
 
@@ -469,13 +497,14 @@ export function createObjectNameLabel(text, pixelRatio = 1) {
     canvas.width = Math.ceil(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     drawing.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-    drawing.fillStyle = "#101b29cc";
-    drawing.fillRect(0, 0, width, height);
     drawing.font = font;
-    drawing.fillStyle = "#cfdfed";
     drawing.textBaseline = "middle";
-    drawing.fillText(name, padding, height / 2);
     const texture = new THREE.CanvasTexture(canvas);
+    followTheme(texture, () => {
+        drawing.clearRect(0,0,width,height); drawing.fillStyle = themeColors.nameBackground;
+        drawing.fillRect(0,0,width,height); drawing.fillStyle = themeColors.nameText;
+        drawing.fillText(name,padding,height/2); texture.needsUpdate = true;
+    });
     texture.colorSpace = THREE.SRGBColorSpace;
     // These labels stay at one screen size; mipmaps add unnecessary text smoothing.
     texture.generateMipmaps = false;
@@ -492,23 +521,30 @@ export function createObjectNameLabel(text, pixelRatio = 1) {
 
 /** Atlas-style text: all label texture/material creation lives with the other assets.
  * @param {string} text
+ * @param {number} [pixelRatio] Match the renderer just like object-name labels.
  */
-export function createAtlasLabel(text) {
+export function createAtlasLabel(text, pixelRatio = 1) {
     const canvas = document.createElement("canvas");
     const drawing = canvas.getContext("2d");
     if (!drawing) throw new Error("Cannot draw scene label.");
-    drawing.font = "32px sans-serif";
-    canvas.width = Math.ceil(drawing.measureText(text).width) + 16;
-    canvas.height = 48;
-    drawing.font = "32px sans-serif";
-    drawing.fillStyle = "#d5dfdb";
-    drawing.textAlign = "center";
+    const font = '16px sans-serif', height = 24;
+    drawing.font = font;
+    const width = Math.ceil(drawing.measureText(text).width) + 8;
+    canvas.width = Math.ceil(width*pixelRatio); canvas.height = Math.ceil(height*pixelRatio);
+    drawing.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+    drawing.font = font;
+    drawing.textAlign = "left";
     drawing.textBaseline = "middle";
-    drawing.fillText(text, canvas.width / 2, canvas.height / 2);
     const texture = new THREE.CanvasTexture(canvas);
+    followTheme(texture, () => {
+        drawing.clearRect(0,0,width,height); drawing.fillStyle = themeColors.label;
+        drawing.fillText(text,4,height/2); texture.needsUpdate = true;
+    });
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter;
     const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
     const sprite = new THREE.Sprite(material);
-    return { sprite, aspect: canvas.width / canvas.height, heightPixels: 24,
+    return { sprite, aspect: width / height, heightPixels: height, pixelRatio,
         dispose() { sprite.removeFromParent(); material.dispose(); texture.dispose(); } };
 }

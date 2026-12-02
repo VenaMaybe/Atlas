@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import { createSpatialMarker } from "./spatialMarker.js";
 import * as THREE from "three";
 import { createAtlasLabel, createObjectNameLabel, nameLabelAppearance, celestialMarkerRadius, createSelectionIndicator, footprintRadius, footprintSizePixels, getCelestialMarkerStyle, markerStyles } from "./visualAssets.js";
@@ -36,7 +37,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     function update(record, position, floor = floorHeight) {
         if (current.name !== record.name) { nameLabel?.dispose(); nameLabel = null; }
         if (label && current.name !== record.name) {
-            label.dispose(); label = createAtlasLabel(record.name); visual.group.add(label.sprite);
+            label.dispose(); label = createAtlasLabel(record.name,label.pixelRatio); visual.group.add(label.sprite);
         }
         current = structuredClone(record);
         setWorldPosition(position, floor);
@@ -59,7 +60,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     function showNameForView(view, visible) {
         if (label || typeof document === "undefined") return;
         if (!visible) { if (nameLabel) nameLabel.sprite.visible = false; return; }
-        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, currentPosition);
+        const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), currentPosition);
         if (units === null) { if (nameLabel) nameLabel.sprite.visible = false; return; }
         const pixelRatio = view.renderer.getPixelRatio();
         if (!nameLabel || nameLabel.pixelRatio !== pixelRatio) {
@@ -82,7 +83,11 @@ export function createCelestialVisual(entity, floorHeight = 0) {
 
     /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit */
     function scaleForView(view, settings, rootUnit) {
-        const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, currentPosition);
+        const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), currentPosition);
+        const pixelRatio = view.renderer.getPixelRatio?.() ?? 1;
+        if (label && label.pixelRatio !== pixelRatio) {
+            label.dispose(); label = createAtlasLabel(current.name,pixelRatio); visual.group.add(label.sprite);
+        }
         if (label) {
             visual.marker.visible = false; visual.stem.visible = false;
             visual.footprint.visible = false; selectionIndicator.visible = false;
@@ -90,6 +95,15 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             if (units !== null) {
                 label.sprite.position.set(0, currentPosition.y - floorHeight, 0);
                 label.sprite.scale.set(label.heightPixels * units * label.aspect, label.heightPixels * units, 1);
+                const point = projectToView(currentPosition,view);
+                if (point) {
+                    const width = label.heightPixels * label.aspect, height = label.heightPixels;
+                    const left = Math.round((point.x-width/2)*pixelRatio)/pixelRatio;
+                    const top = Math.round((point.y-height/2)*pixelRatio)/pixelRatio;
+                    const offset = new THREE.Vector3(left+width/2-point.x,point.y-top-height/2,0)
+                        .applyQuaternion(view.camera.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(units);
+                    label.sprite.position.add(offset);
+                }
             }
         } else if (units !== null && current.kind === "celestialObject") {
             const radius = current.kind === "celestialObject" ? current.properties.radiusKm : null;
@@ -109,7 +123,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         // Imprints remain selectable even when physical planets are smaller than one pixel.
         if (!label) visual.stem.visible = true;
         const floor = new THREE.Vector3(currentPosition.x, floorHeight, currentPosition.z);
-        const floorUnits = worldUnitsPerPixel(view.camera, view.renderer.domElement, floor);
+        const floorUnits = worldUnitsPerPixel(view.camera, getViewCanvas(view), floor);
         const groundVisible = isGroundVisible(view.camera);
         visual.footprint.visible = groundVisible && floorUnits !== null && (!label || selected);
         selectionIndicator.visible = selected && groundVisible && floorUnits !== null;

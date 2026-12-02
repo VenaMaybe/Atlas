@@ -1,4 +1,7 @@
 // @ts-check
+import { createMapRendering } from "./mapRendering.js";
+import { createGalaxyLayer } from './galaxyLayer.js';
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 import { createMapView, resizeMapViews, disposeMapViews } from "./views.js";
 import { createWorldStore, GALACTIC_SPACE_ID } from "./worldStore.js";
@@ -55,9 +58,11 @@ topDownCamera.up.set(0, 0, -1);
 topDownCamera.lookAt(0, 0, 0);
 topDownCamera.zoom = 0.9;
 topDownCamera.updateProjectionMatrix();
+const rendering = createMapRendering();
+const galaxyScene = createGalaxyLayer(rendering,store);
 const views = [
-    createMapView("#placer-container", topDownCamera),
-    createMapView("#map-container", perspectiveCamera)
+    createMapView("#placer-container", topDownCamera, rendering),
+    createMapView("#map-container", perspectiveCamera, rendering)
 ];
 const resize = () => resizeMapViews(views);
 resize();
@@ -117,14 +122,16 @@ function animate(time) {
     for (const view of views) view.controls.update();
     cursor.update();
     placement.update();
+    galaxyScene.prepare();
     for (const view of views) {
+        rendering.resize(getViewCanvas(view), view.element.clientWidth, view.element.clientHeight);
         celestialScene.prepareForView(view);
         gridController.prepareForView(view);
         cursor.scaleForView(view);
         placement.scaleForView(view);
         cube.visible = scaleMeshToPixels(cube, view, originSizePixels, 1);
         updateCameraClipping(scene, view.camera, view.controls.target);
-        view.renderer.render(scene, view.camera);
+        rendering.render(view, scene, true);
     }
 }
 views[0].renderer.setAnimationLoop(animate);
@@ -141,7 +148,8 @@ function dispose() {
     cursor.dispose();
     celestialScene.dispose();
     gridController.dispose();
-    disposeMapViews(views);
+    galaxyScene.dispose();
+    disposeMapViews(views); rendering.dispose();
 }
 window.addEventListener("pagehide", event => {
     // A cached page is paused by the browser and must still work when navigating back.

@@ -1,8 +1,9 @@
 // @ts-check
 export const paletteDragType = 'application/x-starmap-object';
-/** @type {{type: 'celestialGroup' | import('./projectData.js').ObjectType, label: string}[]} */
+/** @type {{type: import('./projectData.js').PlacementType, label: string}[]} */
 export const paletteItems = [
     { type: 'celestialGroup', label: 'Celestial group / system' },
+    { type: 'galaxy', label: 'Galaxy' },
     { type: 'star', label: 'Star' },
     { type: 'planet', label: 'Planet / rogue planet' },
     { type: 'moon', label: 'Moon' },
@@ -37,9 +38,9 @@ export function createAddEditor(session) {
                     button.setAttribute('aria-pressed', String(button.dataset.placementType === chosen));
                 }
                 const item = paletteItems.find(item => item.type === chosen);
-                hint.textContent = item ? `${item.label} ready to place` : 'Choose an object to place';
+                hint.textContent = item ? `${item.label} ready to place${item.type === 'galaxy' ? ' · Press F after placing to frame it' : ''}` : 'Choose an object to place';
             }
-            /** @param {'celestialGroup' | import('./projectData.js').ObjectType} type */
+            /** @param {import('./projectData.js').PlacementType} type */
             function choose(type) {
                 try {
                     session.commands.requireIdle();

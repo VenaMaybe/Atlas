@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 import { createCelestialVisual } from "./celestialVisual.js";
 import { createCoordinateResolver, getDescendantIds, getRenderEntries, isEntityPlaced } from "./celestialScene.js";
@@ -91,7 +92,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
             const axes = axesForPlane(view?.plane);
             const position = new THREE.Vector3(entry.position.x, entry.position.y, entry.position.z);
             position[axes.normal] = context.getOrigin()[axes.normal];
-            const units = view ? worldUnitsPerPixel(view.camera, view.renderer.domElement, position) : null;
+            const units = view ? worldUnitsPerPixel(view.camera, getViewCanvas(view), position) : null;
             if (view && units === null) return [];
             return [{ id: entry.selectionId, x: position[axes.u], z: position[axes.v],
                 radius: units === null ? footprintRadius : footprintSizePixels / 2 * units,
@@ -119,7 +120,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit);
         // Names use screen-space collision checks independently for each camera.
         // Selected names take priority; ordinary names yield to bodies and other names.
-        const canvas = view.renderer.domElement;
+        const canvas = getViewCanvas(view);
         const entries = [...visuals.values()].map(entry => ({ entry, point: projectToView(movePreview?.get(entry.entityId) ?? entry.position, view) }));
         const occupied = entries.flatMap(({ point }) => point ?
             [{ x: point.x - 10, y: point.y - 10, width: 20, height: 20 }] : []);

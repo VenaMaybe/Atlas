@@ -10,8 +10,13 @@ Third-party files in `node_modules` are not listed here.
 | --- | --- |
 | [map.js](scripts/map.js) | Connects the map session to the workspace and remembers window/camera preferences. |
 | [mapScene.js](scripts/mapScene.js) | One shared world, tools and render loop; views can join or leave the session. |
+| [mapRendering.js](scripts/mapRendering.js) | Owns the session's single WebGL renderer; copies complete frames to independent window surfaces, tracks redraws and handles GPU recovery/disposal. |
+| [galaxyField.js](scripts/galaxyField.js) | Resolves placed galaxy groups into shared-world density contributors and canonical CPU queries. |
+| [galaxyLayer.js](scripts/galaxyLayer.js) | Shares intrinsic GPU density caches, follows center previews and connects combined pigment to the map renderer. |
 | [mapEditors.js](scripts/mapEditors.js) | One map editor adapter; owns its camera, header controls, gizmo and saved settings. |
 | [addEditor.js](scripts/addEditor.js) | Add window with celestial group and object tiles for shared placement or drag onto a map. |
+| [mapTheme.js](scripts/mapTheme.js) | Atlas paper/grid/text palette and independent, locally remembered UI and Atlas theme preferences. |
+| [themeEditor.js](scripts/themeEditor.js) | Theme window with synchronized, independent UI and Atlas Light/Dark switches. |
 | [mapCamera.js](scripts/mapCamera.js) | Named/free camera directions and lens changes that preserve apparent scale. |
 | [mapViewControls.js](scripts/mapViewControls.js) | Direction/projection dropdowns, reverse button and axis-gizmo input. |
 | [mapViewToolbar.js](scripts/mapViewToolbar.js) | Floating map toolbar with shared Select/place and Move actions. |
@@ -54,6 +59,7 @@ Third-party files in `node_modules` are not listed here.
 | --- | --- |
 | [orthographicZoom.js](scripts/orthographicZoom.js) | Anchors orthographic zoom at the pointer without depending on clipping distances. |
 | [views.js](scripts/views.js) | Creates/resizes the canvases and sets up mouse camera controls. |
+| [viewSurface.js](scripts/viewSurface.js) | Returns the window-local canvas for picking, input and pixel measurements independently of the GPU renderer. |
 | [cameraClipping.js](scripts/cameraClipping.js) | Fits near/far planes to the full rendered scene, including the zoom-scaled grid. |
 | [mapNavigation.js](scripts/mapNavigation.js) | Focuses the cameras and editing grid; resets camera views. |
 | [editingContext.js](scripts/editingContext.js) | Tracks the current coordinate space, editing origin and ground plane. |
@@ -121,3 +127,12 @@ These files are not loaded by the editor. Their tests remain available.
 | [commands.test.js](tests/commands.test.js) | Checks shared actions and preservation of unchanged visuals. |
 | [nearby.test.js](tests/nearby.test.js) | Checks the real nearby-star sample, conversions and history. |
 | [celestial.test.js](tests/celestial.test.js) | Checks nested groups, invariant positions, primaries and physical-size modes. |
+
+## Shared galaxy library - `libraries/galaxy/`
+
+The lab's compatibility entry points re-export the same implementations used by Map View.
+`definition.js` validates persistent galaxy definitions and provides the deterministic template.
+`field.js`, `curve.js` and `density.js` define the canonical equations; `fieldResources.js`,
+`curveResources.js`, `fieldShader.js`, `gpuCache.js` and `cachePolicy.js` manage derived GPU
+resources. `worldVolume.js` integrates combined cached contributions; `material.js` holds
+the pigment formula shared with the lab; `renderState.js` scopes GPU state changes.

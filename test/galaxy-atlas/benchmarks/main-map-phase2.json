@@ -1,0 +1,1188 @@
+{
+  "device": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpuTimers": true
+  },
+  "initialResources": {
+    "revision": 5,
+    "galaxies": 2,
+    "instances": [
+      {
+        "id": "5202144b-486c-49ef-8b30-690b27b4e6a6",
+        "position": {
+          "x": 54996.639396681305,
+          "y": 0,
+          "z": 12224.458496431935
+        }
+      },
+      {
+        "id": "baa582f1-e19c-4dc3-b6e3-4218ae9056a0",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 5.773159728050549e-15
+        }
+      }
+    ],
+    "definitions": 1,
+    "densityBytes": 786432,
+    "caches": [
+      {
+        "revision": 0,
+        "started": 1,
+        "published": 1,
+        "cancelled": 0,
+        "failed": 0,
+        "active": null,
+        "slots": [
+          {
+            "name": "overview",
+            "state": "ready",
+            "revision": 0,
+            "stale": false,
+            "bounds": {
+              "min": [
+                -1.015,
+                -0.33460498941515415,
+                -1.015
+              ],
+              "max": [
+                1.015,
+                0.33460498941515415,
+                1.015
+              ]
+            },
+            "size": [
+              128,
+              48,
+              128
+            ],
+            "bytes": 786432,
+            "milliseconds": 4004.2999999970198,
+            "gpuMilliseconds": 10.453031999999999,
+            "error": ""
+          },
+          {
+            "name": "local",
+            "state": "invalidated",
+            "revision": null,
+            "stale": false,
+            "bounds": null,
+            "size": null,
+            "bytes": 0,
+            "milliseconds": null,
+            "gpuMilliseconds": null,
+            "error": ""
+          }
+        ],
+        "allocatedBytes": 786432
+      }
+    ],
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 4,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 4766112
+    }
+  },
+  "probeError": 0.0010625060560311914,
+  "transformedError": 0.0009258754184779394,
+  "previewError": 0.0004539746933256983,
+  "drag": {
+    "inputs": [
+      {
+        "time": 19342
+      },
+      {
+        "time": 19391.10000000894
+      },
+      {
+        "time": 19424.10000000894
+      },
+      {
+        "time": 19457.90000000596
+      },
+      {
+        "time": 19490.79999999702
+      },
+      {
+        "time": 19533.5
+      },
+      {
+        "time": 19592.90000000596
+      },
+      {
+        "time": 19647.70000000298
+      },
+      {
+        "time": 19684.70000000298
+      },
+      {
+        "time": 19743.60000000894
+      },
+      {
+        "time": 19794.90000000596
+      },
+      {
+        "time": 19843.29999999702
+      },
+      {
+        "time": 19900.70000000298
+      },
+      {
+        "time": 19959.29999999702
+      },
+      {
+        "time": 20016.60000000894
+      },
+      {
+        "time": 20070
+      },
+      {
+        "time": 20124.10000000894
+      },
+      {
+        "time": 20178.60000000894
+      },
+      {
+        "time": 20243.10000000894
+      },
+      {
+        "time": 20296.60000000894
+      },
+      {
+        "time": 20347.10000000894
+      },
+      {
+        "time": 20403
+      },
+      {
+        "time": 20460.90000000596
+      },
+      {
+        "time": 20524.10000000894
+      },
+      {
+        "time": 20939.10000000894
+      },
+      {
+        "time": 20939.20000000298
+      }
+    ],
+    "frames": [
+      {
+        "area": "top",
+        "revision": 8,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19344.79999999702,
+        "submissionMs": 0.5,
+        "gpuMs": 10.076626
+      },
+      {
+        "area": "right",
+        "revision": 8,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19349.10000000894,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 7.158888
+      },
+      {
+        "area": "map",
+        "revision": 8,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19351.10000000894,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 7.940051
+      },
+      {
+        "area": "front",
+        "revision": 8,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19354.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.411391
+      },
+      {
+        "area": "top",
+        "revision": 9,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19392.90000000596,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 10.355625
+      },
+      {
+        "area": "right",
+        "revision": 9,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19396.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.844889
+      },
+      {
+        "area": "map",
+        "revision": 9,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19399.40000000596,
+        "submissionMs": 0.3999999910593033,
+        "gpuMs": 6.982972
+      },
+      {
+        "area": "front",
+        "revision": 9,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19403.5,
+        "submissionMs": 0.10000000894069672,
+        "gpuMs": 5.58356
+      },
+      {
+        "area": "top",
+        "revision": 10,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19425.70000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 8.889464
+      },
+      {
+        "area": "right",
+        "revision": 10,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19428.40000000596,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 6.150142
+      },
+      {
+        "area": "map",
+        "revision": 10,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19430.10000000894,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 6.966805
+      },
+      {
+        "area": "front",
+        "revision": 10,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19433,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 5.565977
+      },
+      {
+        "area": "top",
+        "revision": 11,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19460.70000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 8.964964
+      },
+      {
+        "area": "right",
+        "revision": 11,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19463.40000000596,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.197391
+      },
+      {
+        "area": "map",
+        "revision": 11,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19466.20000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 7.082221
+      },
+      {
+        "area": "front",
+        "revision": 11,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19469.29999999702,
+        "submissionMs": 0.10000000894069672,
+        "gpuMs": 5.580144
+      },
+      {
+        "area": "top",
+        "revision": 12,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19492.10000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 9.073713
+      },
+      {
+        "area": "right",
+        "revision": 12,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19495.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.205391
+      },
+      {
+        "area": "map",
+        "revision": 12,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19497.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 7.112554
+      },
+      {
+        "area": "front",
+        "revision": 12,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19501.40000000596,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 5.62506
+      },
+      {
+        "area": "top",
+        "revision": 13,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19534.79999999702,
+        "submissionMs": 0.30000001192092896,
+        "gpuMs": 9.149713
+      },
+      {
+        "area": "right",
+        "revision": 13,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19538.20000000298,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.184141
+      },
+      {
+        "area": "map",
+        "revision": 13,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19540.40000000596,
+        "submissionMs": 0,
+        "gpuMs": 7.196054
+      },
+      {
+        "area": "front",
+        "revision": 13,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19542.70000000298,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 5.537144
+      },
+      {
+        "area": "top",
+        "revision": 14,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19594.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 9.260296
+      },
+      {
+        "area": "right",
+        "revision": 14,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19597.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.170891
+      },
+      {
+        "area": "map",
+        "revision": 14,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19599.70000000298,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 7.272137
+      },
+      {
+        "area": "front",
+        "revision": 14,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19602.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 5.589227
+      },
+      {
+        "area": "top",
+        "revision": 15,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19649.60000000894,
+        "submissionMs": 0.3999999910593033,
+        "gpuMs": 9.227046
+      },
+      {
+        "area": "right",
+        "revision": 15,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19653.90000000596,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.193641
+      },
+      {
+        "area": "map",
+        "revision": 15,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19657.10000000894,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 7.318637
+      },
+      {
+        "area": "front",
+        "revision": 15,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19662.70000000298,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 5.559894
+      },
+      {
+        "area": "top",
+        "revision": 16,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19685.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.265379
+      },
+      {
+        "area": "right",
+        "revision": 16,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19688.70000000298,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.203975
+      },
+      {
+        "area": "map",
+        "revision": 16,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19693.5,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 7.40472
+      },
+      {
+        "area": "front",
+        "revision": 16,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19698.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 5.564311
+      },
+      {
+        "area": "top",
+        "revision": 17,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19745,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.345962
+      },
+      {
+        "area": "right",
+        "revision": 17,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19749,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.157225
+      },
+      {
+        "area": "map",
+        "revision": 17,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19752.5,
+        "submissionMs": 0.4000000059604645,
+        "gpuMs": 8.033801
+      },
+      {
+        "area": "front",
+        "revision": 17,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19756.5,
+        "submissionMs": 0.4000000059604645,
+        "gpuMs": 6.046225
+      },
+      {
+        "area": "top",
+        "revision": 18,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19796.10000000894,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 10.022209
+      },
+      {
+        "area": "right",
+        "revision": 18,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19798.10000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.62139
+      },
+      {
+        "area": "map",
+        "revision": 18,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19801,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 8.114717
+      },
+      {
+        "area": "front",
+        "revision": 18,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19805.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.004142
+      },
+      {
+        "area": "top",
+        "revision": 19,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19844.20000000298,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 10.016709
+      },
+      {
+        "area": "right",
+        "revision": 19,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19849.10000000894,
+        "submissionMs": 0.3999999910593033,
+        "gpuMs": 6.631723
+      },
+      {
+        "area": "map",
+        "revision": 19,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19853.29999999702,
+        "submissionMs": 0.10000000894069672,
+        "gpuMs": 8.206967
+      },
+      {
+        "area": "front",
+        "revision": 19,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19858.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.100392
+      },
+      {
+        "area": "top",
+        "revision": 20,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19902.10000000894,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 10.013626
+      },
+      {
+        "area": "right",
+        "revision": 20,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19906.40000000596,
+        "submissionMs": 0.8999999910593033,
+        "gpuMs": 6.600056
+      },
+      {
+        "area": "map",
+        "revision": 20,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19914.20000000298,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 8.330133
+      },
+      {
+        "area": "front",
+        "revision": 20,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19918.90000000596,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.089642
+      },
+      {
+        "area": "top",
+        "revision": 21,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19962.5,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 10.128792
+      },
+      {
+        "area": "right",
+        "revision": 21,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19966.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 8.620548
+      },
+      {
+        "area": "map",
+        "revision": 21,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19969.60000000894,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 8.396383
+      },
+      {
+        "area": "front",
+        "revision": 21,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 19977.60000000894,
+        "submissionMs": 0.7999999970197678,
+        "gpuMs": 6.828722
+      },
+      {
+        "area": "top",
+        "revision": 22,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20018,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 10.066959
+      },
+      {
+        "area": "right",
+        "revision": 22,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20022.10000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.603056
+      },
+      {
+        "area": "map",
+        "revision": 22,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20027.90000000596,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 8.506049
+      },
+      {
+        "area": "front",
+        "revision": 22,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20035.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.058225
+      },
+      {
+        "area": "top",
+        "revision": 23,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20071.70000000298,
+        "submissionMs": 0.4000000059604645,
+        "gpuMs": 10.005959
+      },
+      {
+        "area": "right",
+        "revision": 23,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20076.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.589556
+      },
+      {
+        "area": "map",
+        "revision": 23,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20082.20000000298,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 8.606965
+      },
+      {
+        "area": "front",
+        "revision": 23,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20088.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.046475
+      },
+      {
+        "area": "top",
+        "revision": 24,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20125.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 10.015709
+      },
+      {
+        "area": "right",
+        "revision": 24,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20129.90000000596,
+        "submissionMs": 0.5,
+        "gpuMs": 6.589473
+      },
+      {
+        "area": "map",
+        "revision": 24,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20136,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 8.685215
+      },
+      {
+        "area": "front",
+        "revision": 24,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20139.70000000298,
+        "submissionMs": 0.5,
+        "gpuMs": 6.047309
+      },
+      {
+        "area": "top",
+        "revision": 25,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20180.90000000596,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 10.003376
+      },
+      {
+        "area": "right",
+        "revision": 25,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20184,
+        "submissionMs": 0.10000000894069672,
+        "gpuMs": 6.604473
+      },
+      {
+        "area": "map",
+        "revision": 25,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20185.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 8.827714
+      },
+      {
+        "area": "front",
+        "revision": 25,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20189.70000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.043809
+      },
+      {
+        "area": "top",
+        "revision": 26,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20246.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.974293
+      },
+      {
+        "area": "right",
+        "revision": 26,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20251.5,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.604056
+      },
+      {
+        "area": "map",
+        "revision": 26,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20255.29999999702,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 11.071705
+      },
+      {
+        "area": "front",
+        "revision": 26,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20261.29999999702,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.022142
+      },
+      {
+        "area": "top",
+        "revision": 27,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20298.29999999702,
+        "submissionMs": 0.30000001192092896,
+        "gpuMs": 10.023376
+      },
+      {
+        "area": "right",
+        "revision": 27,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20302.5,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 6.616306
+      },
+      {
+        "area": "map",
+        "revision": 27,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20305.20000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.06038
+      },
+      {
+        "area": "front",
+        "revision": 27,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20310,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.057892
+      },
+      {
+        "area": "top",
+        "revision": 28,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20348.10000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 9.893127
+      },
+      {
+        "area": "right",
+        "revision": 28,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20352.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.599056
+      },
+      {
+        "area": "map",
+        "revision": 28,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20355.5,
+        "submissionMs": 0.4000000059604645,
+        "gpuMs": 9.231379
+      },
+      {
+        "area": "front",
+        "revision": 28,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20361.90000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 5.978892
+      },
+      {
+        "area": "top",
+        "revision": 29,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20404.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.885293
+      },
+      {
+        "area": "right",
+        "revision": 29,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20409,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.59589
+      },
+      {
+        "area": "map",
+        "revision": 29,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20412.29999999702,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.334795
+      },
+      {
+        "area": "front",
+        "revision": 29,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20417.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 6.005559
+      },
+      {
+        "area": "top",
+        "revision": 30,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20462.70000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.75721
+      },
+      {
+        "area": "right",
+        "revision": 30,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20467,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.594556
+      },
+      {
+        "area": "map",
+        "revision": 30,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20469.70000000298,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 9.506961
+      },
+      {
+        "area": "front",
+        "revision": 30,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20472.5,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 5.917476
+      },
+      {
+        "area": "top",
+        "revision": 31,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20525.70000000298,
+        "submissionMs": 0.29999999701976776,
+        "gpuMs": 9.687211
+      },
+      {
+        "area": "right",
+        "revision": 31,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20529.40000000596,
+        "submissionMs": 0.20000000298023224,
+        "gpuMs": 6.61189
+      },
+      {
+        "area": "map",
+        "revision": 31,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20531.70000000298,
+        "submissionMs": 0.09999999403953552,
+        "gpuMs": 9.609961
+      },
+      {
+        "area": "front",
+        "revision": 31,
+        "pixels": 297882,
+        "steps": 112,
+        "submittedAt": 20534.60000000894,
+        "submissionMs": 0.19999998807907104,
+        "gpuMs": 5.836809
+      }
+    ]
+  },
+  "finalResources": {
+    "revision": 49,
+    "galaxies": 2,
+    "instances": [
+      {
+        "id": "5202144b-486c-49ef-8b30-690b27b4e6a6",
+        "position": {
+          "x": 1000000000,
+          "y": 0,
+          "z": -1000000000
+        }
+      },
+      {
+        "id": "baa582f1-e19c-4dc3-b6e3-4218ae9056a0",
+        "position": {
+          "x": 87907.3435746182,
+          "y": 0,
+          "z": 17603.36344557734
+        }
+      }
+    ],
+    "definitions": 2,
+    "densityBytes": 1572864,
+    "caches": [
+      {
+        "revision": 1,
+        "started": 2,
+        "published": 2,
+        "cancelled": 0,
+        "failed": 0,
+        "active": null,
+        "slots": [
+          {
+            "name": "overview",
+            "state": "ready",
+            "revision": 1,
+            "stale": false,
+            "bounds": {
+              "min": [
+                -1.015,
+                -0.33460498941515415,
+                -1.015
+              ],
+              "max": [
+                1.015,
+                0.33460498941515415,
+                1.015
+              ]
+            },
+            "size": [
+              128,
+              48,
+              128
+            ],
+            "bytes": 786432,
+            "milliseconds": 774.6000000089407,
+            "gpuMilliseconds": 7.648377,
+            "error": ""
+          },
+          {
+            "name": "local",
+            "state": "invalidated",
+            "revision": null,
+            "stale": false,
+            "bounds": null,
+            "size": null,
+            "bytes": 0,
+            "milliseconds": null,
+            "gpuMilliseconds": null,
+            "error": ""
+          }
+        ],
+        "allocatedBytes": 786432
+      },
+      {
+        "revision": 1,
+        "started": 2,
+        "published": 2,
+        "cancelled": 0,
+        "failed": 0,
+        "active": null,
+        "slots": [
+          {
+            "name": "overview",
+            "state": "ready",
+            "revision": 1,
+            "stale": false,
+            "bounds": {
+              "min": [
+                -1.015,
+                -0.33460498941515415,
+                -1.015
+              ],
+              "max": [
+                1.015,
+                0.33460498941515415,
+                1.015
+              ]
+            },
+            "size": [
+              128,
+              48,
+              128
+            ],
+            "bytes": 786432,
+            "milliseconds": 324.3999999910593,
+            "gpuMilliseconds": 11.017282,
+            "error": ""
+          },
+          {
+            "name": "local",
+            "state": "invalidated",
+            "revision": null,
+            "stale": false,
+            "bounds": null,
+            "size": null,
+            "bytes": 0,
+            "milliseconds": null,
+            "gpuMilliseconds": null,
+            "error": ""
+          }
+        ],
+        "allocatedBytes": 786432
+      }
+    ],
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 173,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 4766112
+    }
+  },
+  "notes": "GPU timers cover pigment integration only; submissions are CPU calls, not display latency. Inputs are real CDP pointer events paced at 20 ms. Probe readbacks occur outside drag timing. initialResources captures the first shared template bake before diagnostic probes; finalResources captures regenerated caches after context recovery. Bake wall latency includes scheduling and possible compilation, not just GPU arithmetic."
+}

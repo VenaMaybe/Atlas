@@ -95,6 +95,12 @@ export function getRenderEntries(project, defaultMode) {
         }
         const children = entities.filter(child => child.parentGroupId === entity.id && placed(child) && isSpatialEntity(child));
         const mode = entity.displayMode === "inherit" ? defaultMode : entity.displayMode;
+        // A galaxy's center remains an authored selection handle even with children.
+        if (entity.type === 'galaxy') {
+            entries.push({entity,selectionId:entity.id});
+            if (mode === 'expanded') for (const child of children) visit(child);
+            return;
+        }
         if (mode === "expanded" && children.length) {
             for (const child of children) visit(child);
             return;

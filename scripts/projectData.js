@@ -1,5 +1,6 @@
 // @ts-check
 import { isDistanceUnit } from "./units.js";
+import { readGalaxyDefinition, maxGalaxies } from '../libraries/galaxy/definition.js';
 
 /** @typedef {{x: number, y: number, z: number}} Position */
 /**
@@ -37,10 +38,11 @@ import { isDistanceUnit } from "./units.js";
  * @property {Provenance | null} source
  * @property {string | null} parentGroupId Hierarchy parent; physical position follows coordinate-space anchors.
  */
-/** @typedef {'stellarSystem' | 'planetarySystem' | 'association' | 'custom'} GroupType */
+/** @typedef {'stellarSystem' | 'planetarySystem' | 'association' | 'custom' | 'galaxy'} GroupType */
 /** @typedef {'star' | 'planet' | 'moon' | 'brownDwarf' | 'smallBody' | 'label' | 'other'} ObjectType */
 /** @typedef {'inherit' | 'expanded' | 'primary'} GroupDisplay */
-/** @typedef {EntityBase & {kind: 'celestialGroup', type: GroupType, primaryObjectIds: string[], displayMode: GroupDisplay}} CelestialGroup */
+/** @typedef {EntityBase & {kind: 'celestialGroup', type: GroupType, primaryObjectIds: string[], displayMode: GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition}} CelestialGroup */
+/** @typedef {'celestialGroup' | 'galaxy' | ObjectType} PlacementType */
 /** Physical measurements are nullable when unknown; stored units are explicit in their names.
  * @typedef {object} PhysicalProperties
  * @property {number | null} massKg
@@ -56,7 +58,7 @@ import { isDistanceUnit } from "./units.js";
  * @typedef {object} Project
  * @property {SceneBinding[]} [sceneBindings] Internal identity links for clean outline entries.
  * @property {string} [sceneYAML] Authored document, saved and undone alongside the scene.
- * @property {3} version
+ * @property {4} version
  * @property {{title: string, description: string}} project
  * @property {CoordinateSpace[]} spaces
  * @property {CelestialGroup[]} celestialGroups
@@ -67,7 +69,7 @@ import { isDistanceUnit } from "./units.js";
 export const GALACTIC_SPACE_ID = "galaxy";
 export const CUSTOM_AXES = "Right-handed; X/Z editing floor, +Y height";
 export const GALACTIC_AXES = "Right-handed; +X toward Galactic center, +Y north Galactic pole, -Z direction of Galactic rotation";
-export const GROUP_TYPES = ["stellarSystem", "planetarySystem", "association", "custom"];
+export const GROUP_TYPES = ["stellarSystem", "planetarySystem", "association", "custom", "galaxy"];
 export const OBJECT_TYPES = ["star", "planet", "moon", "brownDwarf", "smallBody", "label", "other"];
 
 /** @returns {PhysicalProperties} */
@@ -77,7 +79,7 @@ export function unknownProperties() {
 
 /** @returns {Project} */
 export function emptyProject() {
-    return { version: 3, project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
+    return { version: 4, project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
         spaces: [{ id: GALACTIC_SPACE_ID, name: "Galactic space", unit: "ly", parentGroupId: null,
             frame: "custom", origin: "Fictional origin (green cube)", axes: CUSTOM_AXES, epoch: null }] };
 }
@@ -146,7 +148,9 @@ export function validateProject(value) {
                 return { ...space, parentGroupId: space.parentSystemId };
             }) };
     }
-    if (data.version !== 3) throw new Error("Unsupported project version. Expected version 3 (or legacy version 1/2).");
+    // Version 3 groups have no density definition; migration introduces no galaxy content.
+    if (data.version === 3) data = { ...data, version: 4 };
+    if (data.version !== 4) throw new Error("Unsupported project version. Expected version 4 (or legacy version 1/2/3).");
     const metadata = object(data.project, "Project metadata");
     const sources = array(data.sources, "Sources").map(value => {
         const s = object(value, "Catalog");
@@ -196,9 +200,12 @@ export function validateProject(value) {
         if (!["inherit", "expanded", "primary"].includes(String(group.displayMode))) throw new Error("Invalid group display mode.");
         const primaryObjectIds = array(group.primaryObjectIds, "Primary object IDs").map(value => id(value, "Primary object"));
         if (new Set(primaryObjectIds).size !== primaryObjectIds.length) throw new Error("Duplicate primary object IDs.");
+        if (group.type !== 'galaxy' && group.galaxy !== undefined) throw new Error('Only a Galaxy group may own a galaxy definition.');
         return { ...readEntity(group), kind: "celestialGroup", type: /** @type {GroupType} */ (group.type),
-            displayMode: /** @type {GroupDisplay} */ (group.displayMode), primaryObjectIds };
+            displayMode: /** @type {GroupDisplay} */ (group.displayMode), primaryObjectIds,
+            ...(group.type === 'galaxy' ? { galaxy: readGalaxyDefinition(group.galaxy) } : {}) };
     });
+    if (celestialGroups.filter(g => g.type === 'galaxy').length > maxGalaxies) throw new Error(`This version supports up to ${maxGalaxies} galaxy groups; none were discarded.`);
     /** @type {CelestialObject[]} */
     const celestialObjects = array(data.celestialObjects, "Celestial objects").map(value => {
         const body = object(value, "Celestial object");
@@ -263,7 +270,7 @@ export function validateProject(value) {
         unique(sceneBindings, "outline binding");
         if (new Set(sceneBindings.map(binding => binding.path.join('.'))).size !== sceneBindings.length) throw new Error("Duplicate outline paths.");
     }
-    return { version: 3, project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
+    return { version: 4, project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
         spaces, celestialGroups, celestialObjects, sources,
         ...(sceneBindings === undefined ? {} : { sceneBindings }),
         ...(data.sceneYAML === undefined ? {} : { sceneYAML: string(data.sceneYAML, "Scene YAML") }) };

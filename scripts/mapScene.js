@@ -12,18 +12,24 @@ import { createCursorController } from './cursor.js';
 import { createPositionPlacementTool } from './positionPlacement.js';
 import { createSelectionTool } from './selectionTool.js';
 import { createGridController } from './gridController.js';
-import { createMapGrid, createDemoCube, sceneBackground, originSizePixels } from './visualAssets.js';
+import { createMapGrid, createDemoCube, sceneBackground, originSizePixels, setMapVisualTheme, gridAppearance } from './visualAssets.js';
+import { mapThemeColors } from './mapTheme.js';
 import { scaleMeshToPixels } from './screenSize.js';
 import { updateCameraClipping } from './cameraClipping.js';
+import { createMapRendering } from './mapRendering.js';
+import { getViewCanvas } from './viewSurface.js';
 import { createMapToolState } from './mapToolState.js';
 import { createMoveTool } from './moveTool.js';
+import { createGalaxyLayer } from './galaxyLayer.js';
 
 /** One world and editing session, independent of how many map windows are open.
  * @param {(message: string) => void} report
  */
 export function createMapScene(report) {
+    const rendering = createMapRendering();
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(sceneBackground);
+    const background = new THREE.Color(sceneBackground);
+    scene.background = background;
     const store = createWorldStore();
     const space = store.getSpace(GALACTIC_SPACE_ID);
     if (!space) throw new Error('Missing galactic coordinate space.');
@@ -32,12 +38,18 @@ export function createMapScene(report) {
     const history = createHistory(store, selection);
     const renderSettings = createRenderSettings();
     const celestialScene = createCelestialLayer(scene, store, context, selection, renderSettings);
+    const galaxyScene = createGalaxyLayer(rendering,store);
     const grid = createMapGrid(); context.frame.add(grid); scene.add(context.frame);
     const gridController = createGridController(grid, context);
     const cube = createDemoCube(); scene.add(cube);
     /** Only visible editors participate in tools, navigation and rendering. */
     /** @type {import('./views.js').View[]} */
     const views = [];
+    const repaint = () => rendering.invalidate(gridAppearance.unitTransitionMs + 34);
+    const events = new AbortController();
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'keydown', 'keyup', 'blur']) {
+        window.addEventListener(type, () => rendering.invalidate(), { capture: true, signal: events.signal });
+    }
     const navigation = createMapNavigation(views, context);
     const cursor = createCursorController(scene, views, context);
     const toolState = createMapToolState(() => { move.cancel(); placement.cancel(); commands.cancelPendingPlacement(); });
@@ -47,7 +59,11 @@ export function createMapScene(report) {
         isBusy: () => move.isActive() || placement.isActive() || selectionTool.isActive(),
         onPlacementChosen: () => toolState.set('interact')
     });
-    const move = createMoveTool({ views, store, context, selection, targets: celestialScene, cursor, commands,
+    const moveTargets = { ...celestialScene,
+        /** @param {Map<string,import('./projectData.js').Position>|null} positions */
+        setMovePreview(positions) { celestialScene.setMovePreview(positions);galaxyScene.setMovePreview(positions); }
+    };
+    const move = createMoveTool({ views, store, context, selection, targets: moveTargets, cursor, commands,
         isEnabled: () => toolState.get() === 'move',
         isBlocked: () => placement.isActive() || selectionTool.isActive(),
         onStart: () => selectionTool.hideBox(), report });
@@ -60,6 +76,8 @@ export function createMapScene(report) {
     });
     const selectionTool = createSelectionTool({ scene, views, context, targets: celestialScene, selection,
         onFocus: commands.focusEntity, isBlocked: () => move.isActive() || placement.isActive() });
+    const repaintSubscriptions = [store.subscribe(repaint), context.subscribe(repaint), selection.subscribe(repaint),
+        renderSettings.subscribe(repaint), toolState.subscribe(repaint)];
     const unsubscribeSpace = store.subscribe(change => {
         if (change.type !== 'project-replaced' && change.type !== 'project-updated') return;
         const next = store.getSpace(GALACTIC_SPACE_ID);
@@ -76,19 +94,22 @@ export function createMapScene(report) {
     function addView(view) {
         if (views.includes(view)) return;
         views.push(view);
+        view.controls.addEventListener('change', repaint); repaint();
         cursor.addView(view); move.addView(view); placement.addView(view); selectionTool.addView(view);
     }
     /** @param {import('./views.js').View} view */
     function removeView(view) {
+        view.controls.removeEventListener('change', repaint); repaint();
         move.removeView(view); placement.removeView(view); selectionTool.removeView(view); cursor.removeView(view);
         gridController.removeView(view);
+        galaxyScene.removeView(view);
         const index = views.indexOf(view);
         if (index !== -1) views.splice(index, 1);
     }
     /** Place a palette item on this view's interaction plane using shared commands/history.
      * @param {import('./views.js').View} view
      * @param {{clientX: number, clientY: number}} event
-     * @param {'celestialGroup' | import('./projectData.js').ObjectType} type
+     * @param {import('./projectData.js').PlacementType} type
      */
     function placePaletteItemAt(view, event, type) {
         try {
@@ -102,25 +123,42 @@ export function createMapScene(report) {
         } catch (error) { report(error instanceof Error ? error.message : String(error)); }
     }
     let frame = 0;
+    const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
     function animate(/** @type {number} */ time) {
         frame = requestAnimationFrame(animate);
         cube.rotation.x = time / 2000; cube.rotation.y = time / 1000;
         for (const view of views) view.controls.update();
         cursor.update(); placement.update();
+        if(views.length)galaxyScene.prepare();
         for (const view of views) {
             if (!view.element.clientWidth || !view.element.clientHeight) continue;
+            // Sync display density before preparing pixel-sized text and markers.
+            rendering.resize(getViewCanvas(view), view.element.clientWidth, view.element.clientHeight);
             celestialScene.prepareForView(view); gridController.prepareForView(view);
             cursor.scaleForView(view); placement.scaleForView(view);
             cube.visible = scaleMeshToPixels(cube, view, originSizePixels, 1);
             updateCameraClipping(scene, view.camera, view.controls.target);
-            view.renderer.render(scene, view.camera);
+            // Keep the existing rotating origin marker animated when it is on screen.
+            // A stationary view without visible animation can retain its complete image.
+            cube.updateMatrixWorld(); view.camera.updateMatrixWorld();
+            frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
+            rendering.render(view, scene, cube.visible && frustum.intersectsObject(cube));
         }
     }
     frame = requestAnimationFrame(animate);
+    /** @param {import('./mapTheme.js').MapTheme} theme */
+    function setTheme(theme) {
+        setMapVisualTheme(theme); background.set(mapThemeColors[theme].background); repaint();
+    }
+    function frameSelected() {
+        try {commands.frameSelected();}
+        catch(error){report(error instanceof Error?error.message:String(error));}
+    }
     function dispose() {
         cancelAnimationFrame(frame);
+        events.abort(); for (const unsubscribe of repaintSubscriptions) unsubscribe();
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
-        celestialScene.dispose(); gridController.dispose(); cube.removeFromParent();
+        galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return { store, context, selection, history, commands, renderSettings, celestialScene, toolState, views, addView, removeView, placePaletteItemAt, dispose };
+    return { store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, frameSelected, setTheme, dispose };
 }

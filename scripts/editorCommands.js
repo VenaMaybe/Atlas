@@ -4,6 +4,7 @@ import { placementBehavior } from "./entityPlacement.js";
 import { convertDistance } from "./units.js";
 import { GALACTIC_SPACE_ID } from "./projectData.js";
 import { createEntityMovePlan } from './entityMovement.js';
+import { resolveGalaxies, galaxyWorldBounds } from './galaxyField.js';
 
 /** Shared world edits for tools, buttons and keyboard shortcuts. No DOM or mesh code.
  * @param {object} options
@@ -17,7 +18,7 @@ import { createEntityMovePlan } from './entityMovement.js';
  * @param {() => void} [options.onPlacementChosen]
  */
 export function createEditorCommands({ store, selection, history, context, navigation, cancelTools, isBusy, onPlacementChosen }) {
-    /** @type {'celestialGroup' | import('./projectData.js').ObjectType} */
+    /** @type {import('./projectData.js').PlacementType} */
     let placementType = "celestialGroup";
 
     /** @type {string | null} */
@@ -46,7 +47,7 @@ export function createEditorCommands({ store, selection, history, context, navig
     function requireIdle() {
         if (isBusy()) throw new Error("Finish or cancel the current drag first.");
     }
-    /** @param {'celestialGroup' | import('./projectData.js').ObjectType} type */
+    /** @param {import('./projectData.js').PlacementType} type */
     function setPlacementType(type) {
         onPlacementChosen?.();
         placementType = type;
@@ -67,8 +68,8 @@ export function createEditorCommands({ store, selection, history, context, navig
                 selection.setIds([entity.id]);
                 return;
             }
-            const entity = placementType === "celestialGroup" ?
-                store.addCelestialGroup("Unnamed celestialGroup", position, context.spaceId, context.focusGroupId) :
+            const entity = placementType === "celestialGroup" || placementType === 'galaxy' ?
+                store.addCelestialGroup(placementType === 'galaxy' ? 'Unnamed galaxy' : "Unnamed celestialGroup", position, context.spaceId, context.focusGroupId, placementType === 'galaxy' ? 'galaxy' : 'stellarSystem') :
                 store.addCelestialObject(`Unnamed ${placementType}`, placementType, position, context.spaceId, context.focusGroupId);
             selection.setIds([entity.id]);
         });
@@ -160,6 +161,27 @@ export function createEditorCommands({ store, selection, history, context, navig
         if (!isEntityPlaced(store.getSnapshot(), id)) throw new Error("Place this object and its parents before focusing it.");
         navigation.focusAt(createCoordinateResolver(store.getSnapshot()).positionOf(id));
     }
+    /** Deliberate framing, separate from focus and Space/reset. */
+    function frameSelected() {
+        requireIdle();
+        const project = store.getSnapshot(), resolver = createCoordinateResolver(project);
+        const ids = new Set(selection.getIds());
+        const galaxies = resolveGalaxies(project).filter(g => ids.has(g.id));
+        const min = [Infinity,Infinity,Infinity], max = [-Infinity,-Infinity,-Infinity];
+        for (const galaxy of galaxies) {
+            const bounds = galaxyWorldBounds(galaxy);
+            bounds.min.forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],bounds.max[i]); });
+        }
+        for (const id of ids) if (isEntityPlaced(project,id) && !galaxies.some(g => g.id === id)) {
+            const p = resolver.positionOf(id);
+            [p.x,p.y,p.z].forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],n); });
+        }
+        if (!Number.isFinite(min[0])) throw Error('Select a placed object to frame.');
+        if (min.every((n,i)=>n===max[i])) {
+            navigation.focusAt({x:min[0],y:min[1],z:min[2]});return;
+        }
+        navigation.frameBounds(min,max);
+    }
 
     /** Entering changes editing units/scale, while all other scene objects remain present.
      * @param {string} id
@@ -170,7 +192,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         if (!group || !isEntityPlaced(store.getSnapshot(), id)) throw new Error("Select a placed object to enter.");
         let space = store.getSnapshot().spaces.find(space => space.parentGroupId === id);
         if (!space) {
-            const unit = group.kind === "celestialObject" ? "km" : group.type === "association" || group.type === "custom" ? context.rootUnit :
+            const unit = group.kind === "celestialObject" ? "km" : group.type === "association" || group.type === "custom" || group.type === 'galaxy' ? context.rootUnit :
                 group.type === "planetarySystem" ? "km" : "au";
             history.execute("create group coordinate space", () => { space = store.addSpace(`${group.name} local space`, unit, id); });
         }
@@ -206,6 +228,6 @@ export function createEditorCommands({ store, selection, history, context, navig
         navigation.reset();
     }
     return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
-        importCatalog, openProject, undo, redo, focusEntity, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
+        importCatalog, openProject, undo, redo, focusEntity, frameSelected, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

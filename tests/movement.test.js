@@ -126,21 +126,24 @@ test('the cursor returns to the release pointer position immediately after movin
     assert.ok(cursor.locationClone().distanceTo(new THREE.Vector3(next.x, next.y, 0)) < 1e-10);
 });
 
-test('a footprint drag leaves the cursor following the ground, including during height scrolling', t => {
+test('an off-center footprint grab centers the cursor throughout dragging and height scrolling', t => {
     const { store, body, pointer, view, cursor, canvas } = setup(t);
     view.camera.position.set(20,15,30); view.camera.up.set(0,1,0);
     view.camera.lookAt(0,0,0); view.camera.updateMatrixWorld();
     view.camera.userData.mapDirection = 'free';
-    const floor = { ...body.position, y: 0 }, next = { ...floor, x: floor.x + 2, z: floor.z + 1 };
-    pointer('pointerdown',floor);
+    const floor = { ...body.position, y: 0 }, grab = { ...floor, x: floor.x + .2 };
+    const next = { ...grab, x: grab.x + 2, z: grab.z + 1 };
+    pointer('pointerdown',grab);
     assert.ok(cursor.locationClone().distanceTo(new THREE.Vector3(floor.x,0,floor.z))<1e-10);
     const event = pointer('pointermove',next); cursor.update();
-    const expected = new THREE.Vector3(next.x,0,next.z);
+    const expected = new THREE.Vector3(floor.x + 2,0,floor.z + 1);
     assert.ok(cursor.locationClone().distanceTo(expected)<1e-10);
     send(canvas,'wheel',{clientX:event.clientX,clientY:event.clientY,deltaY:-20,deltaMode:0});
     cursor.update(); assert.ok(cursor.locationClone().distanceTo(expected)<1e-10);
     pointer('pointerup',next);
-    assert.ok(cursor.locationClone().distanceTo(expected)<1e-10);
+    assert.ok(cursor.locationClone().distanceTo(new THREE.Vector3(next.x,0,next.z))<1e-10);
+    assert.ok(Math.abs(store.getEntity(body.id).position.x-expected.x)<1e-10);
+    assert.ok(Math.abs(store.getEntity(body.id).position.z-expected.z)<1e-10);
     assert.ok(store.getEntity(body.id).position.y>body.position.y);
 });
 

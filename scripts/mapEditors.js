@@ -1,6 +1,6 @@
 // @ts-check
 import * as THREE from 'three';
-import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews } from './views.js';
+import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews, getViewCanvas } from './views.js';
 import { cameraForSettings, directionPlane } from './mapCamera.js';
 import { createMapViewControls } from './mapViewControls.js';
 import { createAddEditor, paletteDragType, paletteItems } from './addEditor.js';
@@ -32,13 +32,13 @@ export function createMapEditors(session) {
             // top-view Z-up vector that must not become the perspective orbit axis.
             if (typeof state.zoom === 'number' && Number.isFinite(state.zoom) && state.zoom > 0) camera.zoom = state.zoom;
             if (typeof state.viewHeight === 'number' && Number.isFinite(state.viewHeight) && state.viewHeight > 0) camera.userData.viewHeight = state.viewHeight;
-            const view = createMapView(host, camera);
+            const view = createMapView(host, camera, session.rendering);
             view.plane = directionPlane(settings.direction);
             view.controls.target.copy(target); view.controls.update(); view.controls.saveState();
-            view.renderer.domElement.tabIndex = 0;
+            getViewCanvas(view).tabIndex = 0;
             const events = new AbortController();
-            const canvas = view.renderer.domElement;
-            const toolbar = createMapViewToolbar(host, () => canvas.focus(), session.toolState);
+            const canvas = getViewCanvas(view);
+            const toolbar = createMapViewToolbar(host, () => canvas.focus(), session.toolState, session.frameSelected);
             canvas.addEventListener('dragover', event => {
                 if (!event.dataTransfer?.types.includes(paletteDragType)) return;
                 event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
@@ -58,11 +58,6 @@ export function createMapEditors(session) {
                 const target = view.controls.target.clone();
                 applyCamera(next, cameraForSettings(next, target, view.camera), target);
             });
-            const studyLink = document.createElement('a');
-            studyLink.href = new URL('../test/galaxy-atlas/', import.meta.url).href;
-            studyLink.textContent = 'Galaxy lab'; studyLink.title = 'Open the separate galaxy material study';
-            studyLink.target = '_blank'; studyLink.rel = 'noopener'; studyLink.className = 'map-study-link';
-            editor.header.append(studyLink);
             /** @param {import('./mapCamera.js').CameraSettings} next
              * @param {import('./views.js').MapCamera} camera @param {THREE.Vector3} target */
             function applyCamera(next, camera, target) {
@@ -102,7 +97,7 @@ export function createMapEditors(session) {
             function updateControls() {
                 host.dataset.mapView = settings.direction; host.dataset.projection = settings.projection;
                 host.dataset.reverse = String(settings.reverse);
-                view.renderer.domElement.setAttribute('aria-label', settings.direction + ' map view');
+                getViewCanvas(view).setAttribute('aria-label', settings.direction + ' map view');
                 controls.update(settings, view.camera);
             }
             bindControls(); updateControls();

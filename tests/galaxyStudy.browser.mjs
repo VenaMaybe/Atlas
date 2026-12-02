@@ -58,6 +58,13 @@ try {
         if (!await evaluate(expression)) { console.error(errors); await screenshot('failure'); assert.fail(label); }
         console.log('PASS ' + label);
     };
+    async function shadersReady(){
+        // Full procedural diagnostics can compile slowly on a cold integrated-GPU driver.
+        // Poll completion separately from the 20-second CDP command deadline.
+        await evaluate(`window.shadersComplete=false;app.viewports.volume.readyShaders().then(()=>window.shadersComplete=true);true`);
+        for(let i=0;i<600;i++){if(await evaluate('window.shadersComplete'))return;await wait(200);}
+        throw Error('Diagnostic shader compilation did not finish within 120 seconds.');
+    }
     async function rendered(){for(let i=0;i<300;i++){if(await evaluate(`[...document.querySelectorAll('.galaxy-view')].every(e=>e.dataset.rendered==='true')&&app.viewports.performance.inFlight===0`))return;await wait(50);}throw Error('Views did not finish rendering.');}
     const bounds = selector => evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()`);
     const mouse = (type, p, extras = {}) => call('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, ...extras });
@@ -91,11 +98,11 @@ try {
     const cacheQuantizationError=await evaluate('cacheError');console.log('GPU cache quantization error',cacheQuantizationError);
     await evaluate(`(()=>{const s=document.querySelector('[data-area="orbit"] [aria-label="Window density backend"]');s.value='procedural';s.dispatchEvent(new Event('change'));})()`); await wait(150);
     await check(`document.querySelector('[data-area="orbit"] .galaxy-view').dataset.backend==='procedural'&&document.querySelector('[data-area="top"] .galaxy-view').dataset.backend==='sampled'`, 'independent windows compare direct and sampled density side by side');
-    await evaluate(`(()=>{const s=document.querySelector('[data-area="orbit"] [aria-label="Window density backend"]');s.value='study';s.dispatchEvent(new Event('change'));app.study.style({backend:'procedural'});})()`); await wait(200);await evaluate(`await app.viewports.volume.readyShaders();true`);await wait(200);
+    await evaluate(`(()=>{const s=document.querySelector('[data-area="orbit"] [aria-label="Window density backend"]');s.value='study';s.dispatchEvent(new Event('change'));app.study.style({backend:'procedural'});})()`); await wait(200);await shadersReady();await wait(200);
     await evaluate(`window.deepStudy=app.study.snapshot();window.deepLayout=app.workspace.getLayout();app.study.detail({strength:1,octaves:6});app.study.style({semantic:false,interactive:false,resolution:1,grain:0,contours:0,tilt:0});window.deepCamera=app.workspace.getLayout();Object.assign(deepCamera.areas.find(a=>a.id==='top').states.galaxy,{direction:'top',projection:'orthographic',position:[30,270,-17.5],target:[30,0,-17.5],zoom:1,span:0.3});app.workspace.load(deepCamera);window.topPixels=()=>{const c=document.querySelector('[data-area="top"] canvas');return c.getContext('2d').getImageData(0,0,c.width,c.height).data;};`); await wait(250);
     await rendered();
     await evaluate(`window.volumeFine=topPixels();app.study.detail({octaves:1});`); await wait(250);
-    await evaluate(`window.volumeRms=Math.sqrt(topPixels().reduce((s,n,i)=>s+(i%4<3?(n-volumeFine[i])**2:0),0)/(volumeFine.length/4*3));app.study.detail({octaves:6});app.study.style({sectionOnly:true});`); await wait(250);await evaluate(`await app.viewports.volume.readyShaders();true`);await wait(200);
+    await evaluate(`window.volumeRms=Math.sqrt(topPixels().reduce((s,n,i)=>s+(i%4<3?(n-volumeFine[i])**2:0),0)/(volumeFine.length/4*3));app.study.detail({octaves:6});app.study.style({sectionOnly:true});`); await wait(250);await shadersReady();await wait(200);
     await screenshot('deep-direct');
     await evaluate(`window.sectionFine=topPixels();app.study.detail({octaves:1});`); await wait(250);
     await evaluate(`window.sectionRms=Math.sqrt(topPixels().reduce((s,n,i)=>s+(i%4<3?(n-sectionFine[i])**2:0),0)/(sectionFine.length/4*3));app.study.detail({octaves:6});app.study.style({backend:'sampled'});`); await wait(250);

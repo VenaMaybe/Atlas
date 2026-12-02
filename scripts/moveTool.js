@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from 'three';
 import { createFloorPointer } from './floorPointer.js';
 import { axesForPlane, isGroundVisible } from './viewPlane.js';
@@ -41,7 +42,7 @@ export function createMoveTool({ views, store, context, selection, targets, curs
     /** @param {import('./views.js').View} view @param {{clientX: number, clientY: number}} event @param {THREE.Vector3} origin
      * @param {import('./viewPlane.js').ViewPlane} [plane] @param {import('./views.js').MapCamera} [camera] */
     function hit(view, event, origin, plane = view.plane, camera = view.camera) {
-        const rect = view.renderer.domElement.getBoundingClientRect();
+        const rect = getViewCanvas(view).getBoundingClientRect();
         if (!rect.width || !rect.height) return null;
         const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
             1 - (event.clientY - rect.top) / rect.height * 2);
@@ -51,7 +52,7 @@ export function createMoveTool({ views, store, context, selection, targets, curs
     function finishPan(restore = false) {
         const previous = pan; pan = null;
         if (!previous) return;
-        const { view } = previous, canvas = view.renderer.domElement;
+        const { view } = previous, canvas = getViewCanvas(view);
         if (restore) { view.camera.position.copy(previous.position); view.controls.target.copy(previous.target); view.controls.update(); }
         view.controls.enabled = previous.enabled;
         if (canvas.hasPointerCapture(previous.pointerId)) canvas.releasePointerCapture(previous.pointerId);
@@ -80,7 +81,7 @@ export function createMoveTool({ views, store, context, selection, targets, curs
     /** Pick either a body marker or its visible ground footprint.
      * @param {import('./views.js').View} view @param {{clientX: number, clientY: number}} event */
     function pick(view, event) {
-        const rect = view.renderer.domElement.getBoundingClientRect();
+        const rect = getViewCanvas(view).getBoundingClientRect();
         const x = event.clientX - rect.left, y = event.clientY - rect.top;
         let distance = 16 ** 2;
         /** @type {{id: string, position: THREE.Vector3, origin: THREE.Vector3, body: boolean} | null} */
@@ -104,7 +105,7 @@ export function createMoveTool({ views, store, context, selection, targets, curs
         for (const [view, enabled] of controls) view.controls.enabled = enabled;
         controls.clear();
         if (previous) {
-            const canvas = previous.view.renderer.domElement;
+            const canvas = getViewCanvas(previous.view);
             if (canvas.hasPointerCapture(previous.pointerId)) canvas.releasePointerCapture(previous.pointerId);
         }
     }
@@ -124,14 +125,17 @@ export function createMoveTool({ views, store, context, selection, targets, curs
             drag.delta[axesForPlane(drag.view.plane).normal] = drag.height;
         }
         targets.setMovePreview(drag.plan.positions(drag.delta));
-        if (drag.body) cursor.setPosition(drag.position.clone().add(drag.delta));
+        const cursorPosition = drag.position.clone().add(drag.delta);
+        // Footprint drags keep the dot at the ground center, even when scrolling changes height.
+        if (!drag.body) cursorPosition.y = context.getOrigin().y;
+        cursor.setPosition(cursorPosition);
     }
     /** @param {import('./views.js').View} view */
     function addView(view) {
         if (bindings.has(view)) return;
         if (drag) { controls.set(view, view.controls.enabled); view.controls.enabled = false; }
         const controller = new AbortController(); bindings.set(view, controller);
-        const signal = controller.signal, canvas = view.renderer.domElement;
+        const signal = controller.signal, canvas = getViewCanvas(view);
         canvas.addEventListener('pointerdown', event => {
             if (pan) { event.preventDefault(); event.stopImmediatePropagation(); return; }
             if (drag) {
@@ -177,9 +181,9 @@ export function createMoveTool({ views, store, context, selection, targets, curs
                     planeOrigin: target.origin, start, position: target.position, delta: new THREE.Vector3(),
                     height: 0, verticalUnits, body: target.body, moved: false, ids, plan };
                 for (const current of views) { controls.set(current, current.controls.enabled); current.controls.enabled = false; }
-                cursor.setFollowingPointer(!target.body);
-                if (target.body) cursor.setPosition(target.position);
-                else cursor.readPosition(view, event);
+                cursor.readPosition(view, event);
+                cursor.setFollowingPointer(false);
+                cursor.setPosition(target.origin);
                 canvas.setPointerCapture(event.pointerId);
             } catch (error) { cancel(); report(error instanceof Error ? error.message : String(error)); }
         }, { capture: true, signal });

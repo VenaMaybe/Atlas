@@ -97,7 +97,7 @@ try {
     await check(`document.querySelectorAll('.map-tool-button[aria-label="Move"][aria-pressed="true"]').length===4`, 'Move is active in every map toolbar');
     // Observe the real per-view render state without exposing production debug globals.
     await evaluate(`window.gridViews={};window.originalBeforeRender=THREE.Scene.prototype.onBeforeRender;
-        THREE.Scene.prototype.onBeforeRender=function(renderer,...args){const id=renderer.domElement.closest('[data-area]')?.dataset.area;
+        THREE.Scene.prototype.onBeforeRender=function(renderer,...args){const id=renderer.domElement.dataset.mapArea||renderer.domElement.closest('[data-area]')?.dataset.area;
             this.traverse(node=>{if(id&&node.material?.uniforms?.gridColor)gridViews[id]={radius:node.getWorldScale(new THREE.Vector3()).x,center:node.getWorldPosition(new THREE.Vector3()).toArray()};});
             return originalBeforeRender.call(this,renderer,...args);};true`);
     await wait(80);

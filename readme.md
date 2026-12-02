@@ -5,7 +5,7 @@ http://localhost:8000/. Three.js is loaded from the installed local modules; no 
 Run checks with `npm test`. See [dictionary.md](dictionary.md) for brief descriptions of each JS file.
 
 The separate [galaxy atlas material study](test/galaxy-atlas/README.md) is available at
-<http://localhost:8000/test/galaxy-atlas/> or through **Galaxy lab** in the map headers.
+<http://localhost:8000/test/galaxy-atlas/>.
 It tests volumetric pigment, density painting and different map scales in our workspace
 library. Its model and saves are independent of the main project. The experiment now
 uses automatic hybrid rendering with GPU-generated overview/local caches and direct
@@ -17,8 +17,15 @@ study and an [integration plan](test/galaxy-atlas/INTEGRATION.md) for the main m
 ## Map workspace
 
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).
-Windows offer **Map view**, **Add**, and **YAML editor** in the editor-type dropdown at the left of each header.
-Choose **Add** for a compact placement shelf: **Celestial group / system**, **Star**,
+Windows offer **Map view**, **Add**, **YAML editor**, and **Theme** in the editor-type dropdown at the left of each header.
+The **Theme** window has independent **UI** and **Atlas** Dark/Light switches, remembered
+locally. UI controls the window chrome, menus, placement shelf and YAML editor. Atlas
+controls the map background, grid and text, using the lab's warm paper and muted teal
+palette in Light. Cursor, body, stem, footprint and selection colors stay the same in both
+atlas themes. Theme preferences are separate from scene data and undo history.
+Scene Label text uses the same display-resolution, pixel-aligned rendering as object
+names; flat grid text uses high-DPI textures and anisotropic filtering for angled views.
+Choose **Add** for a compact placement shelf: **Celestial group / system**, **Galaxy**, **Star**,
 **Planet / rogue planet**, **Moon**, **Brown dwarf**, **Small body**, **Label**, and **Other object**.
 Drag an item onto a map to place it on that view's editing plane, or click it and use the normal
 right-hold/scroll/release placement tool in any map to set depth. The item stays chosen for repeated
@@ -89,11 +96,67 @@ marker/footprint pixels at the shallow camera angle that previously made them di
 `node tests/moveTool.browser.mjs` checks real dragging, depth scrolling, cancellation,
 multi-selection, tool switching and shared undo across the map views.
 
+### Shared Map View renderer
+
+`scripts/mapRendering.js` owns one Three.js WebGL renderer/context for the map session.
+Each Map View keeps its own camera, controls and display/input canvas. After preparing the
+scene for that camera, the shared renderer draws a complete frame offscreen and copies it
+immediately to the window's canvas. Tools use `getViewCanvas(view)` for input, projection
+and screen sizes; `view.renderer.domElement` is the detached GPU canvas.
+
+Antialiasing, logarithmic depth, full window resolution and the existing maximum 2× device
+pixel ratio are retained. World, camera, tool, theme and pointer changes invalidate display
+images. The CPU animation/tool loop remains; unchanged views skip GPU draws and copies
+unless the rotating origin marker is visible. Hidden editors do not render, and retain
+their camera/surface as before. Closing a window releases its surface without disposing
+the shared GPU. Context restoration redraws the windows from the existing scene.
+
+The legacy page also uses this owner, retaining its continuous render loop. Phase 1 changed
+GPU ownership while preserving the existing scene. Galaxy integration below builds on that
+owner. Canvas copies and resizing the shared buffer still have costs; the Phase 1 checks
+are not galaxy-performance benchmarks.
+
+`node tests/mapRendering.browser.mjs` checks one actual context across eight split views,
+pixel equality with direct WebGL at 1×/2× DPR, idle redraws, context recovery and disposal.
+`node tests/theme.browser.mjs` checks independent UI/Atlas themes and high-DPI label behavior;
+`node tests/orthographicRuler.browser.mjs` checks 24 side-view/zoom/viewport combinations.
+
+## Template galaxies in the shared map
+
+Choose **Galaxy** in Add, then drag it onto a Map View or use right-hold/scroll/release.
+The center is a selectable Celestial Group containing a deterministic bulge/disk/spiral
+recipe. Press **F** or use **Frame selection** in the map tools to fit its physical extent;
+normal focus and Space/reset remain available. Galaxies are about 100,000 ly across by
+default, so framing matters when placing them in the initial small-scale map.
+
+Multiple galaxies and authored stars occupy the same world. Density contributions are
+summed and clamped before one cartographic pigment integration. Move a center with the
+existing **M** tool; its density follows the preview, cancellation and shared undo. No
+fictional star cloud or separate galaxy scene is created. There is no galaxy editing
+window yet; this phase supplies the template and persistent data model.
+
+**Ctrl/Cmd-S** downloads the normal project JSON; **Ctrl/Cmd-O** opens it from Map View.
+The clean YAML outline recognizes `[Galaxy]` and preserves matched procedural definitions
+when names or hierarchy change. Deleting or reclassifying the entry removes its density;
+undo restores it. Definitions are saved in project JSON, not embedded in YAML notes.
+
+This version supports **eight galaxy groups**, each with its own lab component limits.
+Identical recipes share one GPU density cache. Physical size, center movement and camera
+navigation reuse that cache. Pigment retains up to 300,000 pixels and 112 samples per
+occupied ray interval while dragging; grid, text and handles keep their full resolution.
+The initial cache still has 128 x 48 x 128 samples; local high-resolution refinement and
+arbitrary astronomical scale transitions are not introduced by this integration.
+
+See [the implementation contracts and limits](test/galaxy-atlas/INTEGRATION.md).
+Run `node tests/mapGalaxy.browser.mjs` for placement, GPU overlap, movement, saving,
+YAML, camera/window lifecycle and restoration checks. It also writes a measured drag
+report to `test/galaxy-atlas/benchmarks/main-map-phase2.json`.
+
 ## Current structure
 
 The world contains two kinds of records:
 
-- **celestialGroups** are named collections: stellar systems, planetary systems, associations,
+- **celestialGroups** are named collections: galaxies, stellar systems, planetary systems, associations,
   or custom groups. They may contain objects or other celestialGroups.
 - **celestialObjects** are individual bodies: stars, planets, moons, brown dwarfs, small bodies,
   or other objects. A rogue planet is a planet without stellar-system membership.
@@ -277,8 +340,9 @@ It does not overwrite the opened file. There is no autosave/backend; open the la
 to continue later. The unsaved indicator compares the world to the last saved/opened state.
 Undoing back to that state clears the indicator. Camera movement and selection do not dirty the world.
 
-Version 3 project files contain `project`, `spaces`, `celestialGroups`, `celestialObjects` and `sources`.
-Version 1/2 files are migrated on open: old systems become stellarSystem celestialGroups with their
+Version 4 project files contain `project`, `spaces`, `celestialGroups`, `celestialObjects` and `sources`.
+Versions 1-3 are migrated on open without adding galaxies. Version 1/2 systems become
+stellarSystem celestialGroups with their
 IDs, positions, notes and provenance preserved. Their contents remain unknown until entered as body records.
 Nothing infers a star count or invents a central star. Source records and original measurements
 remain separate from editable worldbuilding positions.

@@ -167,7 +167,7 @@ try {
     await click('[data-area="front"] .area-editor-tab .workspace-dropdown-trigger');
     await check(`[...document.querySelectorAll('.workspace-dropdown-menu [role="option"]')].some(e=>e.textContent.includes('Add'))`, 'Add is available beside Map view in the editor menu');
     await evaluate(`[...document.querySelectorAll('.workspace-dropdown-menu [role="option"]')].find(e=>e.textContent.includes('Add')).click()`);
-    await check(`app.workspace.getLayout().areas.find(a=>a.id==='front').editor==='add'&&document.querySelectorAll('[data-area="front"] .add-object').length===8`, 'Add window offers all eight placement types');
+    await check(`app.workspace.getLayout().areas.find(a=>a.id==='front').editor==='add'&&document.querySelectorAll('[data-area="front"] .add-object').length===9`, 'Add window offers all nine placement types');
     await evaluate(`window.chooseEditor=(id,value)=>{const s=document.querySelector('[data-area="'+id+'"] [aria-label="Editor type"]');s.value=value;s.dispatchEvent(new Event('change'));};chooseEditor('right','add');window.countBeforeStar=app.worldStore.getEntities().length`);
     await click('[data-area="front"] [data-placement-type="star"]');
     await check(`document.querySelectorAll('.add-object[aria-pressed="true"]').length===2&&app.worldStore.getEntities().length===countBeforeStar`, 'choosing Star synchronizes palettes without creating an object');

@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import { Vector3, Quaternion } from "three";
 
 /** Project relative to the camera first, retaining small offsets far from the origin.
@@ -6,7 +7,7 @@ import { Vector3, Quaternion } from "three";
  * @param {import('./views.js').View} view
  */
 export function projectToView(position, view) {
-    const canvas = view.renderer.domElement;
+    const canvas = getViewCanvas(view);
     if (!canvas.clientWidth || !canvas.clientHeight) return null;
     view.camera.updateMatrixWorld();
     const local = new Vector3(position.x, position.y, position.z)

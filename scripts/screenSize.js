@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 
 /** Purpose:
@@ -60,7 +61,7 @@ export function scaleMeshToPixels(
 
     const unitsPerPixel = worldUnitsPerPixel(
         view.camera,
-        view.renderer.domElement,
+        getViewCanvas(view),
         worldPosition
     );
 

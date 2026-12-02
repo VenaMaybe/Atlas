@@ -1,4 +1,5 @@
 // @ts-check
+import { getViewCanvas } from "./viewSurface.js";
 import * as THREE from "three";
 import { scaleMeshToPixels } from "./screenSize.js";
 import { createFloorPointer } from "./floorPointer.js";
@@ -39,7 +40,7 @@ export function createCursorController(scene, views, context) {
      * @returns {THREE.Vector3 | null}
      */
     function readPosition(view, event) {
-        const rect = view.renderer.domElement.getBoundingClientRect();
+        const rect = getViewCanvas(view).getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return null;
         activeView = view;
         mousePointer.set(
@@ -55,7 +56,7 @@ export function createCursorController(scene, views, context) {
         if (bindings.has(view)) return;
         const events = new AbortController();
         bindings.set(view, events);
-        const canvas = view.renderer.domElement;
+        const canvas = getViewCanvas(view);
         // Observe movement before tools consume it to block camera controls during a drag.
         // The cursor controller is bound before the interaction tools.
         canvas.addEventListener("pointermove", event => {

@@ -30,3 +30,10 @@ I’d approach the next work in this order:
 4. Open system / return to galaxy. Reuse the editor in a separate local space measured in AU, with a visible breadcrumb and distinct object types. Keep this action separate from focusing around a system.
 5. Political relationships and map layers. Add factions, administration, and competing claims as records linked to places. Then display political, travel, and physical information as selectable layers.
 6. Scientific calculations. Add distances and travel times once units and travel assumptions are explicit.
+
+___
+
+Windows:
+    Map View
+    Placer:
+        Star

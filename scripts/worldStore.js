@@ -2,6 +2,7 @@
 import { emptyProject, validateProject, readPosition, unknownProperties, CUSTOM_AXES, GALACTIC_SPACE_ID } from "./projectData.js";
 import { createCoordinateResolver, getDescendantIds } from "./celestialScene.js";
 import { isDistanceUnit } from "./units.js";
+import { templateGalaxy } from '../libraries/galaxy/definition.js';
 export { GALACTIC_SPACE_ID } from "./projectData.js";
 /** @typedef {import('./projectData.js').Position} Position */
 /** @typedef {import('./projectData.js').CoordinateSpace} CoordinateSpace */
@@ -9,7 +10,7 @@ export { GALACTIC_SPACE_ID } from "./projectData.js";
 /** @typedef {import('./projectData.js').CelestialGroup} CelestialGroup */
 /** @typedef {import('./projectData.js').CelestialObject} CelestialObject */
 /** @typedef {{type: 'entity-added' | 'entity-updated' | 'entity-removed' | 'project-updated' | 'project-replaced', entity?: CelestialEntity}} WorldChange */
-/** @typedef {{placed?: boolean, tags?: string[], name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay}} EntityChanges */
+/** @typedef {{placed?: boolean, tags?: string[], name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition}} EntityChanges */
 
 /** Plain world records. Group membership and coordinate anchors are separate relationships. */
 export function createWorldStore() {
@@ -85,7 +86,8 @@ export function createWorldStore() {
         const next = getSnapshot();
         /** @type {CelestialGroup} */
         const group = { id: crypto.randomUUID(), kind: "celestialGroup", name, notes: "", source: null,
-            position: readPosition(position), spaceId, parentGroupId, type, primaryObjectIds: [], displayMode: "inherit" };
+            position: readPosition(position), spaceId, parentGroupId, type, primaryObjectIds: [], displayMode: "inherit",
+            ...(type === 'galaxy' ? { galaxy: templateGalaxy() } : {}) };
         next.celestialGroups.push(group);
         restoreSnapshot(next);
         return structuredClone(group);
@@ -111,6 +113,11 @@ export function createWorldStore() {
         const entity = records.find(record => record.id === id);
         if (!entity) throw new Error("Unknown celestial entity.");
         Object.assign(entity, changes);
+        // Explicit type changes remove density; becoming a Galaxy creates a fresh template.
+        if (entity.kind === 'celestialGroup' && changes.type !== undefined) {
+            if (entity.type !== 'galaxy') delete entity.galaxy;
+            else entity.galaxy ??= templateGalaxy();
+        }
         if (changes.primaryObjectIds !== undefined) {
             const descendants = getDescendantIds(next, id);
             if (entity.kind !== "celestialGroup" || changes.primaryObjectIds.some(primaryId =>

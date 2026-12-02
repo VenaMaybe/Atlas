@@ -1,122 +1,144 @@
-# Integration into map2 — proposal, not implemented
+# Main-map galaxy integration - Phase 2 contracts
 
-Keep the galaxy lab as the tool-development environment for now. The first integration
-should display one saved galaxy in an existing map window alongside authored stars. It
-should not import the lab's workspace, six example systems, storage key or second undo stack.
-The next useful milestone is a small read-only rendering adapter, followed by project
-persistence, then editing. This review changes no main-map runtime or project schema.
+Template integration is implemented. These contracts supersede the earlier single-galaxy
+adapter proposal. The galaxy editing window remains future work.
 
-## What already matches
+- **Ownership:** project version 4 adds `CelestialGroup.type = galaxy` and a validated
+  `galaxy` definition: definition version, physical field-unit length in ly, XYZ rotation
+  in radians, canonical field recipe. Component IDs are scoped by group ID. Versions 1-3
+  migrate without galaxy content. Project JSON is authoritative; ordinary clean YAML
+  preserves matched definitions without displaying their internals. Reclassification
+  explicitly removes density; undo restores it. New Galaxy YAML entries receive the template.
+- **Composition:** the canonical world query is `clamp(sum(sampleField(recipe,
+  inverseGalaxyTransform(worldPoint))))`. Each recipe retains its existing component,
+  noise and ordered Add/Carve semantics, including its final clamp. Sculpt edits remain
+  scoped to their owning recipe; this phase exposes no sculpt tool. Group iteration order
+  is stable by ID; overlap is evaluated before optical integration and contours.
+- **Coordinates:** anchor positions come from the existing coordinate resolver. A field
+  unit has an explicit physical length, independent of grid spacing. Rotation affects
+  density only; hierarchy and authored-star coordinate anchoring keep their existing rules.
+  GPU rays use a camera-focus-relative frame of 50,000 ly; subtraction happens in CPU
+  doubles before conversion to float32. Orthographic rays inspect the complete column;
+  perspective rays inspect forward from the camera, including inside-volume cameras.
+- **Caches:** bounded intrinsic density caches cover each recipe's support, never the
+  empty space between distant galaxies. Identical recipes share a cache. Their values
+  are sampled together by a single world ray integrator; they are not galaxy images.
+  There is no composited world voxel cache to leave stale voxels when a center moves.
+  Transform changes invalidate per-camera pigment images and reuse intrinsic caches.
+  Recipe changes rebuild only affected resources through the existing layered/fenced
+  GPU scheduler. One cache generation is requested at a time across the map.
+- **Capacity:** Phase 2 supports up to eight galaxy groups per project, validated before
+  mutation. Each retains the lab's 16-component/1,024-segment/5,000-stamp limit, rather
+  than sharing a 16-component global budget. Eight sampled-density slots fit WebGL2's
+  minimum fragment texture budget. No accepted contributors are silently discarded.
+  Full sparse streaming and additional capacity are future work.
+- **Passes:** existing atlas background, combined pigment, then existing map geometry,
+  labels and tools. GPU resources belong to `mapRendering`'s one context. Pigment images
+  are per camera and revisioned separately from density. No paper background from the
+  lab, independent renderer, workspace, history, demo landmarks or generated images.
+- **Workflow:** Galaxy joins Add and the existing place/Move/select/delete/undo commands.
+  A deliberate Frame selection action fits physical extents without changing ordinary
+  focus or Space/reset. No galaxy editing window or material redesign is added.
 
-- `scripts/map.js` owns one world/session and supplies editors to our workspace library.
-  A window owns its camera and preferences; astronomical data already lives outside it.
-- Both applications use the same Three.js version, camera helpers, X/Z floor and +Y height.
-  `mapViewControls.js` supplies the existing projection/direction controls.
-- `field.js`, `curve.js` and validated recipe data are independent of any workspace or DOM.
-  GPU caches are derived, revisioned and disposable. They need not become world objects.
-- Map selection, commands and history are already session-level. Galaxy edits should enter
-  those same command transactions rather than run a separate lab history in a map panel.
+## Use it
 
-## Boundaries that need explicit work
+Choose Galaxy in Add, place by palette drop or right-hold/scroll/release, then press F
+or click Frame selection. Select its center and use Move (M) as for existing objects.
+All cameras see the same density. Save with Ctrl/Cmd-S; open project JSON from Map View
+with Ctrl/Cmd-O. Layout preferences remain separate from world saves. Ordinary clean
+YAML edits preserve matched recipes; explicit reclassification removes the definition.
+Galaxy entries without positions remain unplaced and contribute no density.
 
-| Existing code | Integration consequence |
-| --- | --- |
-| `projectData.js`: version 3, explicit object/group type lists and normalized serialization | Adding `galaxy` to YAML or attaching arbitrary JSON will not persist a recipe. Introduce validated project data and a migration deliberately. |
-| `worldStore.js`: snapshots and entity-specific change events | Galaxy recipe edits, removal and restoration need notifications and history coverage. `restoreSnapshot` must observe the new collection. |
-| `celestialScene.js`: units/positions resolved through coordinate-space anchors | Obtain anchor world positions here; organizational `parentGroupId` alone does not define a spatial transform. |
-| `views.js`: one WebGL renderer/context per window | The lab's single shared GPU cache cannot simply be shared across these contexts. GPU ownership is a real integration cost. |
-| `mapScene.js`: continuous animation and a rotating demonstration cube | Do not ray-march unchanged pigment every animation frame. Cache each view's pigment result and invalidate it on relevant changes. |
-| `volume.js`: hard-coded field-to-lab scale and appearance tilt | Supply a complete map-to-field transform and physical camera span instead of reusing lab constants against map coordinates. |
-| Current volume: fullscreen alpha composite, no scene-depth integration | Define pass order explicitly. Initially treat pigment as a cartographic background behind authored markers, labels and tools. Physical cloud occlusion is later work. |
-| YAML binding/placement and current spatial types | Keep authored stars separate from unresolved density. Do not synthesize star entities from density or hide a large recipe inside ordinary YAML `info` text. |
+## Implementation boundaries
 
-## Proposed data ownership
+`libraries/galaxy/` holds the canonical field, curves, GPU resources/baker and shared
+pigment formula. The lab's original module paths re-export these implementations.
+`scripts/galaxyField.js` resolves units, anchors, conservative transformed support and
+canonical CPU world queries. `scripts/galaxyLayer.js` manages shared resources and
+center previews; `worldVolume.js` integrates the common field in one ray pass.
+The legacy interface also uses the layer when loading a galaxy-bearing project.
 
-Use a project-level collection of galaxy density records, associated with placed anchor
-groups through stable IDs. A record owns an authoritative field recipe, a physical field
-unit size in light-years, a local orientation/scale and its pigment presentation. Components
-retain their own identities and local transforms. The anchor supplies position and scene
-selection/group movement; recipe components remain internal editing objects initially.
+Intrinsic caches remain 128 x 48 x 128 R8 voxels: 0.75 MiB per distinct recipe.
+Identical recipes share one cache even at different centers, scales or rotations.
+The scheduler requests one generation at a time. One in-flight back texture can add
+another 0.75 MiB; acceleration data, framebuffers and driver allocations are additional.
+Per-camera pigment is capped at 300,000 pixels with 112 samples per occupied ray interval,
+including during center dragging. Ordinary scene overlays retain their existing full
+resolution and depth behavior. Clip-plane fitting does not invalidate pigment rays.
 
-This is a proposed version-4 schema extension, not a schema added by this iteration. Decide
-whether duplicate groups deep-copy the recipe or reference an explicit asset before exposing
-duplication. For the first single-galaxy slice, one record per anchor avoids accidental shared
-editing. Do not implement an asset manager or multiple-galaxy browser just to establish this.
+The current map adapter uses overview density caches only. It does not connect the lab's
+local refinement, component editing, section or sculpt tools. Very small profiles can
+be unresolved; semantic fading recedes below 18 kly and reaches zero at 400 ly. The
+procedural recipe remains authoritative, not the fixed cache. Contours retain their
+view-dependent projected-peak interpretation and existing visual artifacts.
+Eight overlapping sources and multiple ray intervals can be expensive. Float32 sampling,
+limited ray steps and double-precision anchor subtraction do not solve arbitrary physical
+scale transitions. No general world streaming, depth-aware cloud occlusion, independent
+galaxy styles or global cross-recipe sculpt order is introduced. Galaxy rotation affects
+density; existing authored-star membership/coordinate rules remain unchanged.
 
-Migration must load existing version-3 projects with an empty galaxy collection. Validation
-must reject invalid recipes/anchors atomically and preserve supported fields through save,
-open, undo and redo. Removing an anchor must remove or explicitly detach its density record
-in the same command. Copy/paste must remap both IDs. Never persist GPU textures or caches.
+## Checks and measurement
 
-The lab's version-3 *study* JSON is not version-3 *project* JSON. Provide a deliberate
-"Import galaxy study" command later; copying its top-level fields into a project would lose
-data under the current validator. Import the recipe/material and convert tilt into the
-instance orientation once. Camera/layout state and diagnostic presets remain preferences.
+Run from map2:
 
-## Coordinate contract
+```text
+node --test tests/*.test.js libraries/blender-workspace/tests/*.test.js
+node tests/mapGalaxy.browser.mjs
+node tests/mapWorkspace.browser.mjs
+node tests/mapRendering.browser.mjs
+node tests/moveTool.browser.mjs
+node tests/theme.browser.mjs
+node tests/galaxyStudy.browser.mjs
+node tests/galaxyConstruction.browser.mjs
+```
 
-The lab uses 1 scene unit = 1,000 ly and 1 field unit = 50,000 ly. Main map scene positions
-use the loaded root coordinate-space unit, which may be ly, pc, AU or km. The active editing
-space can differ again. `editingContext.gridScale` is a ruler preference, not a galaxy scale.
+Run GPU/browser checks sequentially. The strict map and lab JS/JSDoc configurations
+also apply. The main-map acceptance run writes
+[raw measurements](benchmarks/main-map-phase2.json): actual GPU density probes against
+independent CPU reconstruction of the filtered R8 caches, plus a real center drag.
+It covers distinct seeds/transforms, overlap/order, distant supports, pointer previews,
+undo/cancel, real project download/open, ordinary YAML typing, four cameras, splitting,
+maximization, one context, GPU resource disposal and restoration with numerical probes.
 
-For an instance with field-unit length L ly, obtain its anchor in root coordinates through
-`createCoordinateResolver`. Build `fieldToRoot = T(anchor) × R(instance) × S(L in root units)`
-and use its inverse for density rays, brush picking and handle projection. Component-local
-transforms stay inside the field. Derive cache footprint and semantic thresholds in physical
-ly; do not feed a camera span measured in AU into the lab's kly thresholds.
+Timing is local evidence on the recorded device. GPU queries cover pigment integration,
+not the full frame; CPU submission is not GPU completion or display latency. Input is
+deliberately paced, and readback diagnostics run outside the drag loop. Cold shader
+compilation and scheduled cache latency remain visible costs. The report does not claim
+maximum-throughput FPS, universal responsiveness or exhaustive browser coverage.
 
-Moving/rotating an entire galaxy should change this instance matrix without rebaking density.
-Editing a component changes the recipe revision. Camera/material changes invalidate the
-appropriate pigment image, not the density cache. At extreme root magnitudes, use a CPU
-camera-relative transform before float32 shader uniforms. Test this rather than promising
-unlimited astronomical precision; the present lab does not solve hierarchical scale transitions.
+### Recorded main-map run
 
-The existing coordinate resolver translates anchors and converts units; it does not implement
-rotated coordinate spaces. An initial instance rotation therefore rotates density only. If
-authored systems should follow a galaxy's rotation, establish that coordinate-frame behavior
-explicitly before adding a whole-galaxy rotation command. Organizational containment alone
-must not silently rotate or relocate star records.
+Intel UHD 620, ANGLE / Direct3D 11, headless Chrome, WebGL2. A real 24-step
+center drag updated two distinct recipes in four cameras. Each camera retained
+297,882 pigment pixels and 112 samples per occupied interval throughout the drag.
+No density generation was requested by movement.
 
-## Rendering ownership: the first decision to measure
+| Camera | Pigment GPU median / p95 / worst (ms) | CPU submission median / p95 / worst (ms) |
+| --- | ---: | ---: |
+| Top | 9.93 / 10.13 / 10.36 | 0.20 / 0.40 / 0.50 |
+| Front | 6.00 / 6.41 / 6.83 | 0.20 / 0.50 / 0.80 |
+| Right | 6.60 / 7.16 / 8.62 | 0.20 / 0.50 / 0.90 |
+| Perspective | 8.27 / 9.61 / 11.07 | 0.20 / 0.40 / 0.40 |
 
-Choose the map canvas/pigment palette deliberately: the lab assumes light paper while the
-main scene has a dark background. Paper belongs to the map presentation, not to each galaxy
-clearing the framebuffer. The initial pass should alpha-composite pigment behind markers,
-preserving the map's chosen background and existing UI theme.
+There were 24 Top submissions. The observed interval between them was
+54.20 / 63.00 / 65.60 ms (median / p95 / worst), with deliberately paced CDP input.
+Time from a recorded preview update to the next Top draw submission was
+1.65 / 3.20 / 3.40 ms across 24 matched updates. This is scheduling/submission
+latency, not GPU completion or display presentation; events without a following draw
+are excluded. The four camera GPU costs are separate, sequential work, not one frame's
+cost or an equal-quality comparison against the former direct preview.
 
-Retain the existing map windows for the first adapter. Each renderer owns its GPU cache and
-pigment targets, with a shared canonical recipe and CPU acceleration data. This duplicates
-density payload and baking across contexts; the current lab's two-front/one-back bound would
-apply per owner, not once to the whole map. Stagger generation, prioritize the active view,
-and measure four-view total memory and edit latency before enabling editing in all windows.
+The first shared template cache took 4004.3 ms wall time to publish,
+including asynchronous scheduling and possible cold compilation; its measured bake
+GPU arithmetic was 10.45 ms. These are different costs. The initial
+cache and final post-context-restoration caches are recorded separately in the raw report.
+Two distinct front density payloads total 1.50 MiB; four pigment images total
+4.55 MiB. Temporary back textures, acceleration data, driver allocations and canvas
+copies are additional.
 
-A later shared-renderer/scissor or offscreen-copy arrangement could restore one cache owner.
-That affects existing view lifetimes, pixel ratios, picking, log-depth rendering and export;
-it should be a separate measured change, not hidden inside "add a galaxy". Do not assume a
-WebGL texture baked in one context is a reusable cache in another, or create the lab's whole
-second renderer/window system beside the map's existing one.
-
-Extract reusable modules into a galaxy library only when this adapter has established their
-contract: canonical model/evaluator; disposable per-renderer resources; cache policy;
-pigment pass with explicit transform/appearance; optional editing overlays. Keep `main.js`,
-fixture controls, file downloads, localStorage and example landmarks in the lab. The generic
-workspace library should receive no galaxy-specific code.
-
-## Small integration sequence and acceptance gates
-
-1. **Read-only map spike:** one checked-in recipe, one existing map view, explicit physical
-   transform, cache-only volume and normal authored star markers. Test Top/Front/Right/3D,
-   projection changes, resize and group focus. No new project format yet.
-2. **Four views:** establish per-context ownership and dirty pigment reuse. Measure the
-   original map plus galaxy, including the continuously animated cube. Check context loss,
-   split/join/dispose, root-unit conversions and retained camera navigation. Decide whether
-   sharing renderers is justified by those measurements.
-3. **Persistent import:** schema migration, import validation, stable anchor/recipe IDs,
-   serialization, deletion/duplication rules and one unified history transaction. Add explicit
-   save/open and undo tests before trusting new project records.
-4. **One editing workflow:** connect the refined curve tool to selected galaxy data and
-   `commands.requireIdle`/tool cancellation. Use map selection and history, preserve authored
-   stars and YAML bindings, and cancel drafts before replacement or anchor deletion.
-
-Each slice should be independently reviewable and reversible. Refine curve creation in the
-lab first; the integration work described here remains a plan for later iterations.
+Maximum absolute GPU world-query error against independent filtered R8 reconstruction
+was 0.001063, below the 0.007 acceptance tolerance.
+All 166 unit tests and both strict JS/JSDoc configurations pass. Browser regressions
+pass for the shared renderer, workspace, Move, themes, side rulers, marker visibility,
+galaxy study and curve construction. The lab diagnostic test explicitly polls cold
+shader preparation separately from each CDP command's deadline.

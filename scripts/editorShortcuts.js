@@ -3,9 +3,10 @@
  * @param {import('./editorCommands.js').EditorCommands} options.commands
  * @param {import('./editorUI.js').PanelActions} options.actions
  * @param {() => void} options.save
+ * @param {() => void} [options.open]
  * @param {ReturnType<import('./mapToolState.js').createMapToolState>} [options.toolState]
  */
-export function createEditorShortcuts({ commands, actions, save, toolState }) {
+export function createEditorShortcuts({ commands, actions, save, open, toolState }) {
     const events = new AbortController();
     window.addEventListener("keydown", event => {
         if (event.defaultPrevented || event.repeat || event.altKey) return;
@@ -18,12 +19,14 @@ export function createEditorShortcuts({ commands, actions, save, toolState }) {
 
         if (event.ctrlKey || event.metaKey) {
             if (key === "s") action = save;
+            else if (key === 'o' && open) action = open;
             else if (!typing && key === "z") action = event.shiftKey ? commands.redo : commands.undo;
             else if (!typing && key === "y") action = commands.redo;
         } else if (!typing && toolState && (key === 'm' || key === 'v')) {
             action = () => toolState.set(key === 'm' ? 'move' : 'interact');
         } else if (!typing && !inPanel) {
             if (event.key === "Delete") action = commands.deleteSelected;
+            else if (key === 'f') action = commands.frameSelected;
             else if (event.code === "Space") action = event.shiftKey ? commands.home : commands.resetCameras;
         }
 
