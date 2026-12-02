@@ -71,8 +71,8 @@ export function createVolume(field, changed = () => {}, budget = /** @type {Retu
                     float t=a+(float(i)+0.5)*stepLength;
                     vec3 p=origin+direction*t;
                     if(cut && p.y>section) continue;
-                    float pixel=max(length(ox+dx*t),length(oy+dy*t));
-                    float density=densityAt(p,max(pixel,stepLength));
+                    ${sampled?'float density=densityAt(p,0.0);':`float pixel=max(length(ox+dx*t),length(oy+dy*t));
+                    float density=densityAt(p,max(pixel,stepLength));`}
                     peak=max(peak,density); optical+=density*stepLength;
                 }
             }`}
@@ -93,12 +93,14 @@ export function createVolume(field, changed = () => {}, budget = /** @type {Retu
                     peak=densityAt(p,max(length(ox+dx*t),length(oy+dy*t))); optical=peak*0.3;
                 ` : `
                     ${draft?'integrate(origin,direction,ox,oy,dx,dy,start,end,min(steps,32),optical,peak);':`
+                    ${sampled?'if(!useLocal){integrate(origin,direction,ox,oy,dx,dy,start,end,steps,optical,peak);}else{':''}
                     // Coarse outer intervals retain context; the focus neighborhood gets the full budget.
                     float center=dot(focus-origin,direction);
                     float nearFocus=clamp(center-focusRadius,start,end), farFocus=clamp(center+focusRadius,start,end);
                     integrate(origin,direction,ox,oy,dx,dy,start,nearFocus,max(16,steps/4),optical,peak);
                     integrate(origin,direction,ox,oy,dx,dy,nearFocus,farFocus,steps,optical,peak);
-                    integrate(origin,direction,ox,oy,dx,dy,farFocus,end,max(16,steps/4),optical,peak);`}
+                    integrate(origin,direction,ox,oy,dx,dy,farFocus,end,max(16,steps/4),optical,peak);
+                    ${sampled?'}':''}`}
                 `}
                 float alpha=1.0-exp(-optical*pigment*9.0);
                 float bands=peak*10.0, edgeDistance=abs(fract(bands+0.5)-0.5), width=max(fwidth(bands),0.018);
@@ -132,6 +134,7 @@ export function createVolume(field, changed = () => {}, budget = /** @type {Retu
         const stride=budget&&appearance.backend==='auto'&&!appearance.sectionOnly?3:1;
         if(pendingField){resources.update(pendingField,stride);pendingField=null;trace?.record('field-upload',{revision:cache.revision,curves:resources.stats().curveSegments,stride});}else resources.setCurveStride(stride);modelEditing=editing;
         preparedAppearance=appearance;lastSpan=span;priority=active;localWanted=detail;
+        reason=appearance.sectionOnly?'section-density':'explicit-backend';
         reduced=moving&&appearance.interactive;
         selected=appearance.backend;
         if (appearance.backend === 'reference') {resources.ensureCache();uniforms.field.value=resources.texture;uniforms.cacheMin.value.copy(uniforms.boundsMin.value);uniforms.cacheMax.value.copy(uniforms.boundsMax.value);selected='sampled';}
@@ -182,10 +185,10 @@ export function createVolume(field, changed = () => {}, budget = /** @type {Retu
         quad.material=material;
         renderer.getDrawingBufferSize(drawingSize);
         state=moving?'interactive':reduced?'current-preview':'settled';
-        const draft=budget?.draft(selected!=='sampled',appearance.previewPreset==='performance')??{pixels:selected==='sampled'?140000:6000,samples:selected==='sampled'?64:24,octaves:2};
+        const draft=budget?.draft(selected!=='sampled',appearance.previewPreset==='performance')??{pixels:selected==='sampled'?140000:96000,samples:selected==='sampled'?64:24,octaves:2};
         const settledPixels=appearance.previewPreset==='performance'?180000:300000;
         const settledScale=budget&&appearance.backend==='auto'&&appearance.previewPreset!=='unlimited'?Math.min(appearance.resolution,Math.sqrt(settledPixels/(drawingSize.x*drawingSize.y))):appearance.resolution;
-        const scale = reduced ? Math.min(appearance.resolution,0.4,Math.sqrt(draft.pixels/(drawingSize.x*drawingSize.y))) : settledScale;
+        const scale = reduced ? Math.min(appearance.resolution,selected==='sampled'?0.4:1,Math.sqrt(draft.pixels/(drawingSize.x*drawingSize.y))) : settledScale;
         if(reduced){uniforms.steps.value=Math.min(uniforms.steps.value,draft.samples);uniforms.contour.value=0;}
         if(reduced&&selected!=='sampled'&&!preparedAppearance.sectionOnly){material=materials.preview;quad.material=material;}
         uniforms.detailOctaves.value=reduced&&selected!=='sampled'?Math.min(resources.field.detail.octaves,draft.octaves):resources.field.detail.octaves;

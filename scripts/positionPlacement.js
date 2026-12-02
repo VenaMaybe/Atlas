@@ -14,8 +14,9 @@ import { axesForPlane, isGroundVisible } from './viewPlane.js';
  * @param {import('./cursor.js').CursorController} options.cursor
  * @param {import('./editingContext.js').EditingContext} options.context
  * @param {(position: import('./worldStore.js').Position) => void} options.onConfirm
+ * @param {() => boolean} [options.isEnabled]
  */
-export function createPositionPlacementTool({ scene, views, cursor, context, onConfirm }) {
+export function createPositionPlacementTool({ scene, views, cursor, context, onConfirm, isEnabled = () => true }) {
     const events = new AbortController();
     /** @type {Map<import('./views.js').View, AbortController>} */
     const bindings = new Map();
@@ -64,7 +65,7 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         canvas.addEventListener("contextmenu", event => event.preventDefault(), { signal: events.signal });
 
         canvas.addEventListener("pointerdown", event => {
-            if (event.button !== 2 || activeDrag) return;
+            if (event.button !== 2 || activeDrag || !isEnabled()) return;
             const hit = cursor.readPosition(view, event);
             if (!hit) return;
             basePosition.copy(hit);

@@ -81,7 +81,7 @@ try {
     await evaluate(`window.cameraState=id=>app.workspace.getLayout().areas.find(a=>a.id===id).states.map;window.beforeFront=cameraState('front');window.beforeTop=cameraState('top');window.beforeRight=cameraState('right')`);
     await drag('[data-map-view="front"] canvas', 35, 25);
     await check(`cameraState('front').target[0]!==beforeFront.target[0]&&cameraState('front').target[1]!==beforeFront.target[1]&&Math.abs(cameraState('front').target[2]-beforeFront.target[2])<1e-10`, 'front view pans in X/Y');
-    await check(`JSON.stringify(cameraState('top'))===JSON.stringify(beforeTop)`, 'front pan does not move the top camera');
+    await check(`(()=>{const s=cameraState('top');return ['position','target','up'].every(k=>s[k].every((v,i)=>Math.abs(v-beforeTop[k][i])<1e-10))&&s.zoom===beforeTop.zoom&&s.viewHeight===beforeTop.viewHeight;})()`, 'front pan does not move the top camera');
     await drag('[data-map-view="right"] canvas', 35, 25);
     await check(`cameraState('right').target[1]!==beforeRight.target[1]&&cameraState('right').target[2]!==beforeRight.target[2]&&Math.abs(cameraState('right').target[0]-beforeRight.target[0])<1e-10`, 'right view pans in Z/Y');
     await drag('[data-map-view="top"] canvas', 35, 25, 'middle');

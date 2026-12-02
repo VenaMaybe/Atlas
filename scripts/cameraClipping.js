@@ -28,12 +28,18 @@ export function updateCameraClipping(scene, camera, target) {
         const depth = offset.copy(sphere.center).sub(cameraPosition).dot(forward);
         const end = depth + sphere.radius;
         if (end <= 0) return;
-        nearest = Math.min(nearest, Math.max(0, depth - sphere.radius));
+        // A sphere straddling the camera (often the ground grid's broad bound)
+        // does not locate a surface directly in front of the lens. Treating it
+        // as zero collapses near to machine epsilon and degenerates projection.
+        const start = depth - sphere.radius;
+        if (start > 0) nearest = Math.min(nearest, start);
         farthest = Math.max(farthest, end);
     });
 
     // A bounding sphere crossing the camera requires a very small near plane.
     // Logarithmic depth is already enabled on the renderers for this wide range.
+    // Use the focus-relative fallback for crossing bounds, while positive bounds
+    // still protect genuinely close bodies independently of the scene's far extent.
     const minimum = Math.max(1e-30, focusDistance * Number.EPSILON);
     const near = Math.max(minimum, Math.min(focusDistance * 1e-6, nearest * 0.1));
     const far = Math.max(farthest * 1.25, near * 1000);

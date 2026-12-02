@@ -3,6 +3,7 @@ import { createCoordinateResolver, getDescendantIds, isEntityPlaced } from "./ce
 import { placementBehavior } from "./entityPlacement.js";
 import { convertDistance } from "./units.js";
 import { GALACTIC_SPACE_ID } from "./projectData.js";
+import { createEntityMovePlan } from './entityMovement.js';
 
 /** Shared world edits for tools, buttons and keyboard shortcuts. No DOM or mesh code.
  * @param {object} options
@@ -13,8 +14,9 @@ import { GALACTIC_SPACE_ID } from "./projectData.js";
  * @param {ReturnType<import('./mapNavigation.js').createMapNavigation>} options.navigation
  * @param {() => void} options.cancelTools
  * @param {() => boolean} options.isBusy
+ * @param {() => void} [options.onPlacementChosen]
  */
-export function createEditorCommands({ store, selection, history, context, navigation, cancelTools, isBusy }) {
+export function createEditorCommands({ store, selection, history, context, navigation, cancelTools, isBusy, onPlacementChosen }) {
     /** @type {'celestialGroup' | import('./projectData.js').ObjectType} */
     let placementType = "celestialGroup";
 
@@ -26,6 +28,7 @@ export function createEditorCommands({ store, selection, history, context, navig
     /** Choose an existing outline entry for the normal right-click placement tool. @param {string} id */
     function beginPlacement(id) {
         requireIdle();
+        onPlacementChosen?.();
         const entity = store.getEntity(id);
         if (!entity) throw new Error("Unknown object.");
         if (placementBehavior(entity) !== "manual") throw new Error("This entry inherits its location. Remove Main, City, or Surface as appropriate in YAML to place it separately.");
@@ -45,6 +48,7 @@ export function createEditorCommands({ store, selection, history, context, navig
     }
     /** @param {'celestialGroup' | import('./projectData.js').ObjectType} type */
     function setPlacementType(type) {
+        onPlacementChosen?.();
         placementType = type;
         for (const listener of placementListeners) listener();
     }
@@ -75,6 +79,14 @@ export function createEditorCommands({ store, selection, history, context, navig
     function editEntity(id, changes, mergeKey) {
         requireIdle();
         history.execute("edit celestial entity", () => { store.updateEntity(id, changes); }, mergeKey);
+    }
+    /** Translate a selection and its contents as one atomic world/YAML transaction.
+     * @param {string[]} ids @param {import('./worldStore.js').Position} delta */
+    function moveEntities(ids, delta) {
+        requireIdle();
+        if (delta.x === 0 && delta.y === 0 && delta.z === 0) return;
+        const plan = createEntityMovePlan(store.getSnapshot(), ids);
+        history.execute('move celestial entities', () => store.restoreSnapshot(plan.translate(delta)));
     }
     /** @param {{title: string, description: string}} details */
     function editProject(details) {
@@ -193,7 +205,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         navigation.reset();
     }
-    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
+    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
         importCatalog, openProject, undo, redo, focusEntity, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

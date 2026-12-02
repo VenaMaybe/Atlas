@@ -1,6 +1,7 @@
 // @ts-check
 import {mountConstructionPanel} from './constructionPanel.js';
 import { createDropdown } from '../../libraries/blender-workspace/dropdown.js';
+import {diagnosticViews} from './multiscale.js';
 
 /** @param {ReturnType<import('./study.js').createStudy>} study @param {ReturnType<import('./viewports.js').createViewports>['tool']} tool
  * @param {ReturnType<import('./construction.js').createConstruction>} construction @param {ReturnType<import('./performance.js').createPerformance>} performanceTrace */
@@ -41,13 +42,23 @@ export function createPanel(study, tool, construction, performanceTrace) {
             for (const [value, text] of choices) input.add(new Option(text, value)); row.append(input);
             input.value = read(); const dropdown = createDropdown(input); dropdowns.push(dropdown);
             input.addEventListener('change', () => write(input.value), { signal: events.signal });
-            refreshers.push(() => { input.value = read(); dropdown.refresh(); });
+            const refresh=() => { input.value = read(); dropdown.refresh(); };refreshers.push(refresh);return refresh;
         }
         /** @param {HTMLElement} parent @param {string} title @param {() => boolean} read @param {(v:boolean) => void} write */
         function check(parent, title, read, write) {
             const row = label(parent, title); row.className = 'check-row'; const input = document.createElement('input'); input.type = 'checkbox'; row.prepend(input);
             input.addEventListener('change', () => write(input.checked), { signal: events.signal });
             const refresh = () => { input.checked = read(); }; refreshers.push(refresh); refresh();
+        }
+        const diagnostic=section('Resolution study');
+        if(new URLSearchParams(location.search).get('diagnostic')==='multiscale'){
+            host.prepend(diagnostic);
+            const text=document.createElement('p');text.textContent='Fixed structures from 4,000 ly to 10 ly. This page does not overwrite your saved study. Save study keeps your edits.';diagnostic.append(text);
+            for(const preset of diagnosticViews){const button=document.createElement('button');button.textContent=preset.name;button.addEventListener('click',()=>tool.frameStudy(preset.target,preset.span),{signal:events.signal});diagnostic.append(button);}
+            check(diagnostic,'Section density at Y = 0',()=>study.appearance.sectionOnly,value=>study.style({sectionOnly:value,section:0}));
+            const note=document.createElement('p');note.textContent='Inspect Top for the section; Front/Right see that plane edge-on. Switch the window backend to GPU cache to compare overview-only with Auto refinement. Local wash fading and random detail start disabled.';diagnostic.append(note);
+        }else{
+            const link=document.createElement('a');link.href='?diagnostic=multiscale';link.target='_blank';link.rel='noopener';link.textContent='Open multiscale diagnostic';diagnostic.append(link);
         }
         const rendering = section('Density renderer', 'Auto shares an overview cache and refines the active regional view. Window headers can override it.');
         const autoButton=document.createElement('button');autoButton.textContent='Use Auto in all views';autoButton.addEventListener('click',tool.useAuto,{signal:events.signal});rendering.append(autoButton);
@@ -61,7 +72,7 @@ export function createPanel(study, tool, construction, performanceTrace) {
         select(rendering,'Interactive preset',[['balanced','Balanced'],['performance','Integrated graphics'],['unlimited','Full settled resolution']],()=>study.appearance.previewPreset,value=>study.style({previewPreset:/** @type {'balanced'|'performance'|'unlimited'} */(value)}));
         const traceButton=document.createElement('button');traceButton.textContent='Download interaction trace';rendering.append(traceButton);traceButton.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(performanceTrace.snapshot(),null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='galaxy-interaction-trace.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},{signal:events.signal});
         check(rendering, 'Rendering diagnostics', () => study.appearance.diagnostics, v => study.style({diagnostics:v}));
-        const shape = section('Galaxy template', '100,000 ly diameter. Template sliders rebuild primitive dimensions. Painting and component transforms are retained.');
+        const shape = section('Legacy generator', 'These sliders update the original generator components and can recreate them after deletion. Appended construction templates and custom curves use their own inspectors. Painting is retained.');
         select(shape, 'Shape', [['spiral', 'Spiral'], ['ring', 'Ring'], ['elliptical', 'Elliptical']], () => study.structure.shape, value => study.shape({ shape: value }));
         // Rebuild only after the slider settles. Pigment changes never rebuild the field.
         let rebuildTimer = 0;
@@ -100,7 +111,8 @@ export function createPanel(study, tool, construction, performanceTrace) {
         range(layers, 'Section height', -12, 12, 0.25, () => study.appearance.section, n => study.style({ section: n }), n => `${n} kly`);
         select(layers, 'Ray samples', [['64', 'Draft · 64'], ['112', 'Standard · 112'], ['176', 'Fine · 176']], () => String(study.appearance.quality), s => study.style({ quality: Number(s) }));
         const paint = section('Density brush', 'Paint in a Top orthographic view. Strokes lie at the section height and rotate with the galaxy.');
-        select(paint, 'Tool', [['navigate', 'Navigate'], ['add', 'Add pigment'], ['carve', 'Carve void']], () => tool.mode, s => { tool.mode = s; });
+        const refreshTool=select(paint, 'Tool', [['navigate', 'Navigate'], ['select','Select components'], ['edit','Edit curves'], ['draw','Drawing curve'], ['add', 'Add pigment'], ['carve', 'Carve void']], () => tool.mode, s => { if(s==='draw')construction.draw();else tool.mode = s; });
+        const unsubscribeTool=construction.subscribe(refreshTool);
         range(paint, 'Brush radius', 0.5, 12, 0.5, () => tool.radius, n => { tool.radius = n; }, n => `${n} kly`);
         const undo = document.createElement('button'); undo.textContent = 'Undo stroke'; undo.addEventListener('click', study.undoStroke, { signal: events.signal });
         const clear = document.createElement('button'); clear.textContent = 'Clear painting'; clear.addEventListener('click', study.clearPaint, { signal: events.signal }); paint.append(undo, clear);
@@ -108,7 +120,7 @@ export function createPanel(study, tool, construction, performanceTrace) {
         section('About this study', 'The blue volume is stellar density, not individual stars. The six named points are illustrative systems. Contours trace projected peak density. No astronomical catalog, images, or generated star population is used.');
         const unsubscribe = study.subscribe(() => { for (const refresh of refreshers) refresh(); });
         for (const refresh of refreshers) refresh();
-        return { dispose() { constructionPanel.dispose();clearTimeout(rebuildTimer); unsubscribe(); events.abort(); for (const dropdown of dropdowns) dropdown.dispose(); host.replaceChildren(); } };
+        return { dispose() { unsubscribeTool();constructionPanel.dispose();clearTimeout(rebuildTimer); unsubscribe(); events.abort(); for (const dropdown of dropdowns) dropdown.dispose(); host.replaceChildren(); } };
     } };
     return editor;
 }

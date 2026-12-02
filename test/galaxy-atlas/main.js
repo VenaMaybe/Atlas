@@ -4,13 +4,16 @@ import { readLayout } from '../../libraries/blender-workspace/layout.js';
 import { createStudy } from './study.js';
 import { createViewports } from './viewports.js';
 import { createPanel } from './panel.js';
+import {createMultiscaleStudy,diagnosticLandmarks} from './multiscale.js';
 
 /** @param {string} id */
 function element(id) { const node = document.getElementById(id); if (!node) throw Error('Missing ' + id); return node; }
 /** @param {string} text */
 function report(text) { element('status').textContent = text; }
 export const study = createStudy(report);
-export const viewports = createViewports(study);
+const diagnostic=new URLSearchParams(location.search).get('diagnostic')==='multiscale';
+if(diagnostic)study.load(createMultiscaleStudy());
+export const viewports = createViewports(study,diagnostic?{landmarks:diagnosticLandmarks}:{});
 const editors = { galaxy: viewports.editor, material: createPanel(study, viewports.tool,viewports.construction,viewports.performance) };
 const initial = readLayout({ version: 1, maximized: null, areas: [
     { id: 'top', editor: 'galaxy', states: { galaxy: { direction: 'top', projection: 'orthographic' } }, x: 0, y: 0, width: 0.39, height: 0.62 },
@@ -22,7 +25,7 @@ const initial = readLayout({ version: 1, maximized: null, areas: [
 const storageKey = 'starmap.galaxy-material-study.v1';
 let layout = initial;
 try {
-    const saved = localStorage.getItem(storageKey);
+    const saved = diagnostic?null:localStorage.getItem(storageKey);
     if (saved) {
         const value = JSON.parse(saved);
         const candidate = readLayout(value.layout);
@@ -32,6 +35,7 @@ try {
 } catch { report('Stored study unavailable; showing the starting galaxy.'); }
 let saveTimer = 0;
 function remember() {
+    if(diagnostic)return; // A reproducible fixture never replaces the user's saved study.
     clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {
         try { localStorage.setItem(storageKey, JSON.stringify({ study: study.snapshot(), layout: workspace.getLayout() })); }
@@ -76,6 +80,6 @@ file.addEventListener('change', async () => {
 window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     clearTimeout(saveTimer);
-    try { localStorage.setItem(storageKey, JSON.stringify({ study: study.snapshot(), layout: workspace.getLayout() })); } catch { /* Download remains available. */ }
+    try { if(!diagnostic)localStorage.setItem(storageKey, JSON.stringify({ study: study.snapshot(), layout: workspace.getLayout() })); } catch { /* Download remains available. */ }
     unsubscribe(); workspace.dispose(); viewports.dispose(); study.dispose();
 });

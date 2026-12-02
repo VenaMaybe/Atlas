@@ -14,6 +14,10 @@ Third-party files in `node_modules` are not listed here.
 | [addEditor.js](scripts/addEditor.js) | Add window with celestial group and object tiles for shared placement or drag onto a map. |
 | [mapCamera.js](scripts/mapCamera.js) | Named/free camera directions and lens changes that preserve apparent scale. |
 | [mapViewControls.js](scripts/mapViewControls.js) | Direction/projection dropdowns, reverse button and axis-gizmo input. |
+| [mapViewToolbar.js](scripts/mapViewToolbar.js) | Floating map toolbar with shared Select/place and Move actions. |
+| [mapToolState.js](scripts/mapToolState.js) | Keeps the active tool synchronized across map windows. |
+| [moveTool.js](scripts/moveTool.js) | Picks and drags objects, previews destinations, handles depth scrolling and cancellation. |
+| [entityMovement.js](scripts/entityMovement.js) | Plans group and multi-object translations without moving anchored contents twice. |
 | [viewPlane.js](scripts/viewPlane.js) | Maps grid and tool coordinates onto X/Z, X/Y or Z/Y editing planes. |
 | [legacyMap.js](scripts/legacyMap.js) | Starts the previous two-view interface at legacy.html while its panels are migrated. |
 | [editorCommands.js](scripts/editorCommands.js) | Shared actions: place, edit, delete, undo, redo, open and focus. |

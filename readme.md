@@ -11,6 +11,8 @@ library. Its model and saves are independent of the main project. The experiment
 uses automatic hybrid rendering with GPU-generated overview/local caches and direct
 procedural components, with editable 3D curves and a component inspector; see its
 [construction and measurement report](test/galaxy-atlas/PHASE3.md).
+The [consolidation review](test/galaxy-atlas/PHASE3_5.md) includes a reproducible multiscale
+study and an [integration plan](test/galaxy-atlas/INTEGRATION.md) for the main map.
 
 ## Map workspace
 
@@ -23,6 +25,20 @@ right-hold/scroll/release placement tool in any map to set depth. The item stays
 placement across all map windows. Both methods create scene entities with shared selection
 and undo/redo. Switching window types preserves the map camera; the chosen window type is
 remembered with the layout. The default four-map layout is unchanged.
+
+The floating toolbar in the focused map chooses one shared tool. **Select/place** is
+the default interaction (**V**); **M** switches to Move. **Move** lets you drag an object or its footprint: Top moves along
+X/Z, Front along X/Y, and Right along Z/Y. In Free orbit, drag the object up/down to change
+only its height, or drag its footprint to move along X/Z. Plane drags keep the grab point under
+the mouse. Scroll during the drag to change the perpendicular coordinate; Shift-scroll is ten
+times finer. Release to commit one undoable move; Escape or right-click cancels and keeps
+selection. Selected objects move together, and a moved group carries its contents without
+moving selected descendants twice. Main and attached entries must move with their parent.
+Empty-space dragging still navigates the camera, and Shift-drag still selects a box.
+In Move mode, right-drag pulls the camera across the X/Z ground at a fixed height and
+viewing angle. Only that map's camera moves; Escape cancels the camera pan.
+Choosing an item in Add returns to Select/place. Previews appear across all maps without
+changing saved records; invalid YAML prevents committing a move.
 
 **YAML editor** mounts the existing Ace editor with its Sample, history, open/save, copy,
 format, validation, placement-data export and font-size tools. Its fullscreen button maximizes
@@ -68,6 +84,10 @@ The sections below also describe features currently available through that legac
 For browser integration checks run `node tests/mapWorkspace.browser.mjs` (Chrome required;
 set `CHROME_BIN` if needed). This checks real cameras, placement, resizing, switching,
 shared state and workspace persistence.
+`node tests/markerVisibility.browser.mjs` replays a saved two-group scene and checks rendered
+marker/footprint pixels at the shallow camera angle that previously made them disappear.
+`node tests/moveTool.browser.mjs` checks real dragging, depth scrolling, cancellation,
+multi-selection, tool switching and shared undo across the map views.
 
 ## Current structure
 

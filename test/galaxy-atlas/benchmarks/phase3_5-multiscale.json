@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "units": "ly",
+  "resolutionResults": [
+    {
+      "preset": {
+        "name": "Overview · 120 kly",
+        "span": 120,
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cache": {
+        "bounds": {
+          "min": [
+            -1.115,
+            -0.41500000000000004,
+            -0.515
+          ],
+          "max": [
+            1.115,
+            0.41500000000000004,
+            0.6150000000000001
+          ]
+        },
+        "size": [
+          128,
+          48,
+          128
+        ]
+      },
+      "cellLy": [
+        871.09375,
+        864.5833333333334,
+        441.40625000000006
+      ],
+      "features": [
+        {
+          "position": [
+            0.35,
+            0,
+            0.15
+          ],
+          "canonical": 0.6692598962443417,
+          "direct": 0.6692599457061258,
+          "cached": 0.23005516708226006,
+          "insideCache": true
+        },
+        {
+          "position": [
+            0.356,
+            0,
+            0.144
+          ],
+          "canonical": 0,
+          "direct": 0,
+          "cached": 0.22475494293898005,
+          "insideCache": true
+        },
+        {
+          "position": [
+            0.346,
+            0,
+            0.146
+          ],
+          "canonical": 1,
+          "direct": 1,
+          "cached": 0.22291667597989298,
+          "insideCache": true
+        }
+      ]
+    },
+    {
+      "preset": {
+        "name": "Region · 8 kly",
+        "span": 8,
+        "target": [
+          17.5,
+          0,
+          7.5
+        ]
+      },
+      "cache": {
+        "bounds": {
+          "min": [
+            0.125,
+            -0.25,
+            -0.125
+          ],
+          "max": [
+            0.625,
+            0.25,
+            0.375
+          ]
+        },
+        "size": [
+          96,
+          96,
+          96
+        ]
+      },
+      "cellLy": [
+        260.4166666666667,
+        260.4166666666667,
+        260.4166666666667
+      ],
+      "features": [
+        {
+          "position": [
+            0.35,
+            0,
+            0.15
+          ],
+          "canonical": 0.6692598962443417,
+          "direct": 0.6692599457061258,
+          "cached": 0.5521140427657392,
+          "insideCache": true
+        },
+        {
+          "position": [
+            0.356,
+            0,
+            0.144
+          ],
+          "canonical": 0,
+          "direct": 0,
+          "cached": 0.3347608646607914,
+          "insideCache": true
+        },
+        {
+          "position": [
+            0.346,
+            0,
+            0.146
+          ],
+          "canonical": 1,
+          "direct": 1,
+          "cached": 0.48956373271725967,
+          "insideCache": true
+        }
+      ]
+    },
+    {
+      "preset": {
+        "name": "Local · 800 ly",
+        "span": 0.8,
+        "target": [
+          17.5,
+          0,
+          7.5
+        ]
+      },
+      "cache": {
+        "bounds": {
+          "min": [
+            0.3125,
+            -0.03125,
+            0.125
+          ],
+          "max": [
+            0.375,
+            0.03125,
+            0.1875
+          ]
+        },
+        "size": [
+          96,
+          96,
+          96
+        ]
+      },
+      "cellLy": [
+        32.552083333333336,
+        32.552083333333336,
+        32.552083333333336
+      ],
+      "features": [
+        {
+          "position": [
+            0.35,
+            0,
+            0.15
+          ],
+          "canonical": 0.6692598962443417,
+          "direct": 0.6692599457061258,
+          "cached": 0.6666666666666666,
+          "insideCache": true
+        },
+        {
+          "position": [
+            0.356,
+            0,
+            0.144
+          ],
+          "canonical": 0,
+          "direct": 0,
+          "cached": 0,
+          "insideCache": true
+        },
+        {
+          "position": [
+            0.346,
+            0,
+            0.146
+          ],
+          "canonical": 1,
+          "direct": 1,
+          "cached": 0.6609056985918104,
+          "insideCache": true
+        }
+      ]
+    },
+    {
+      "preset": {
+        "name": "Fine · 80 ly",
+        "span": 0.08,
+        "target": [
+          17.3,
+          0,
+          7.3
+        ]
+      },
+      "cache": {
+        "bounds": {
+          "min": [
+            0.34375,
+            -0.001953125,
+            0.14453125
+          ],
+          "max": [
+            0.34765625,
+            0.001953125,
+            0.1484375
+          ]
+        },
+        "size": [
+          96,
+          96,
+          96
+        ]
+      },
+      "cellLy": [
+        2.0345052083333335,
+        2.0345052083333335,
+        2.0345052083333335
+      ],
+      "features": [
+        {
+          "position": [
+            0.35,
+            0,
+            0.15
+          ],
+          "canonical": 0.6692598962443417,
+          "direct": 0.6692599457061258,
+          "cached": null,
+          "insideCache": false,
+          "rawClampedTextureSample": 0.6431373145066092
+        },
+        {
+          "position": [
+            0.356,
+            0,
+            0.144
+          ],
+          "canonical": 0,
+          "direct": 0,
+          "cached": null,
+          "insideCache": false,
+          "rawClampedTextureSample": 0.5607843733301385
+        },
+        {
+          "position": [
+            0.346,
+            0,
+            0.146
+          ],
+          "canonical": 1,
+          "direct": 1,
+          "cached": 1,
+          "insideCache": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Direct probes use full definition; sampled values reconstruct R8 caches at arbitrary feature centers.",
+    "Cell dimensions are measured, not claims of guaranteed feature resolution.",
+    "Integrated pigment and section use different density interpretations; compare the Top screenshots.",
+    "Out-of-bounds local-cache probes are null; raw clamp-to-edge samples are not valid density estimates there. The renderer uses overview context outside the local volume."
+  ]
+}

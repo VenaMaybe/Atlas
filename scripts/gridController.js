@@ -143,10 +143,9 @@ export function createGridController(grid, context) {
         edgeRuler.quaternion.copy(orientation);
         edgeRuler.scale.set(radius / context.gridSpacing,
             groundRulerAppearance.halfHeightPixels * localPixel / context.gridSpacing, 1);
-        const uniforms = edgeRuler.material.uniforms;
-        uniforms.fineSpacing.value = detail.spacing / radius; uniforms.fineOpacity.value = detail.fineOpacity;
-        uniforms.previousFineSpacing.value = oldDetail.spacing / radius; uniforms.previousFineOpacity.value = oldDetail.fineOpacity;
-        uniforms.scaleBlend.value = transition.blend; uniforms.opacity.value = opacity;
+        edgeRuler.updateTicks(detail.spacing / radius, detail.fineOpacity,
+            oldDetail.spacing / radius, oldDetail.fineOpacity, transition.blend, localPixel / radius);
+        edgeRuler.material.opacity = opacity;
         if (typeof document === 'undefined') return;
         let labels = edgeLabels.get(view);
         if (!labels) { labels = new Map(); edgeLabels.set(view, labels); }

@@ -1,0 +1,218 @@
+{
+  "project": {
+    "version": 3,
+    "project": {
+      "title": "Untitled starmap",
+      "description": ""
+    },
+    "spaces": [
+      {
+        "id": "galaxy",
+        "name": "Galactic space",
+        "unit": "ly",
+        "parentGroupId": null,
+        "frame": "custom",
+        "origin": "Fictional origin (green cube)",
+        "axes": "Right-handed; X/Z editing floor, +Y height",
+        "epoch": null
+      }
+    ],
+    "celestialGroups": [
+      {
+        "placed": true,
+        "tags": [
+          "Group",
+          "Star System"
+        ],
+        "id": "ef1f7f00-8dd8-47da-8d53-1b190265ac3d",
+        "name": "Unnamed celestialGroup",
+        "notes": "",
+        "spaceId": "galaxy",
+        "position": {
+          "x": 0.8579295127452735,
+          "y": 0.562409740404994,
+          "z": 0.4287566718708977
+        },
+        "source": null,
+        "parentGroupId": null,
+        "kind": "celestialGroup",
+        "type": "stellarSystem",
+        "displayMode": "inherit",
+        "primaryObjectIds": []
+      },
+      {
+        "placed": true,
+        "tags": [
+          "Group",
+          "Star System"
+        ],
+        "id": "282301ee-b941-4940-9b08-a461adba436b",
+        "name": "Unnamed celestialGroup",
+        "notes": "",
+        "spaceId": "galaxy",
+        "position": {
+          "x": -0.9303718516176906,
+          "y": -1.409971258039615,
+          "z": -1.1222103127542011
+        },
+        "source": null,
+        "parentGroupId": null,
+        "kind": "celestialGroup",
+        "type": "stellarSystem",
+        "displayMode": "inherit",
+        "primaryObjectIds": []
+      }
+    ],
+    "celestialObjects": [],
+    "sources": [],
+    "sceneBindings": [
+      {
+        "id": "ef1f7f00-8dd8-47da-8d53-1b190265ac3d",
+        "path": [
+          0
+        ]
+      },
+      {
+        "id": "282301ee-b941-4940-9b08-a461adba436b",
+        "path": [
+          1
+        ]
+      }
+    ],
+    "sceneYAML": "Locations:\n    - name: Unnamed celestialGroup\n      type: [Group, Star System]\n      info: \"\"\n    - name: Unnamed celestialGroup\n      type: [Group, Star System]\n      info: \"\"\n"
+  },
+  "layout": {
+    "version": 1,
+    "maximized": null,
+    "areas": [
+      {
+        "id": "top",
+        "editor": "map",
+        "states": {
+          "map": {
+            "direction": "top",
+            "projection": "orthographic",
+            "reverse": false,
+            "position": [
+              0,
+              53.52965704523638,
+              -5.684341886080802e-14
+            ],
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "up": [
+              0,
+              0,
+              -1
+            ],
+            "zoom": 1,
+            "viewHeight": 20
+          }
+        },
+        "x": 0,
+        "y": 0,
+        "width": 0.53559206,
+        "height": 0.395953757
+      },
+      {
+        "id": "area-9bc0d701-8c0d-4a72-ac3c-560e62f4e32e",
+        "editor": "map",
+        "states": {
+          "map": {
+            "direction": "free",
+            "projection": "perspective",
+            "reverse": false,
+            "position": [
+              2.2189506811555284,
+              0.8535394215294956,
+              -7.510178405120094
+            ],
+            "target": [
+              0.2942825379572113,
+              -0.39419450148196633,
+              0.17440803494818846
+            ],
+            "up": [
+              0,
+              1,
+              0
+            ],
+            "zoom": 1,
+            "viewHeight": 22.22222222222222
+          }
+        },
+        "x": 0.53559206,
+        "y": 0,
+        "width": 0.46440794,
+        "height": 1
+      },
+      {
+        "id": "area-36c315c5-4524-4ffe-98b4-36d11ddd4b0a",
+        "editor": "add",
+        "states": {
+          "map": {
+            "direction": "right",
+            "projection": "orthographic",
+            "reverse": false,
+            "position": [
+              80.0925129378665,
+              0.6154165775643861,
+              -0.13047951088845458
+            ],
+            "target": [
+              3.0859461888152314e-15,
+              0.6154165775643812,
+              -0.13047951088835277
+            ],
+            "up": [
+              0,
+              1,
+              0
+            ],
+            "zoom": 0.6111483038401019,
+            "viewHeight": 22.22222222222222
+          }
+        },
+        "x": 0,
+        "y": 0.714836221,
+        "width": 0.53559206,
+        "height": 0.285163779
+      },
+      {
+        "id": "area-4ffe467e-e831-40ff-8e1b-f5e89cbb9834",
+        "editor": "yaml",
+        "states": {
+          "map": {
+            "direction": "top",
+            "projection": "orthographic",
+            "reverse": false,
+            "position": [
+              0,
+              50,
+              -4.973799150320701e-14
+            ],
+            "target": [
+              0,
+              0,
+              0
+            ],
+            "up": [
+              0,
+              0,
+              -1
+            ],
+            "zoom": 1,
+            "viewHeight": 22.22222222222222
+          }
+        },
+        "x": 0,
+        "y": 0.395953757,
+        "width": 0.53559206,
+        "height": 0.318882464
+      }
+    ]
+  }
+}

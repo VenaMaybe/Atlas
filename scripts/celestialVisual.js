@@ -6,6 +6,7 @@ import { worldUnitsPerPixel } from "./screenSize.js";
 import { markerDiameter } from "./renderSettings.js";
 import { convertDistance } from "./units.js";
 import { isGroundVisible } from './viewPlane.js';
+import { projectToView } from './screenProjection.js';
 
 /**
  * Bind a reusable spatial marker to a saved star-system record.
@@ -38,6 +39,11 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             label.dispose(); label = createAtlasLabel(record.name); visual.group.add(label.sprite);
         }
         current = structuredClone(record);
+        setWorldPosition(position, floor);
+    }
+    /** Preview a world position without changing the underlying entity.
+     * @param {import('./projectData.js').Position} position @param {number} [floor] */
+    function setWorldPosition(position, floor = floorHeight) {
         floorHeight = floor;
         currentPosition.set(position.x, position.y, position.z);
         visual.setPosition(position, floorHeight);
@@ -55,8 +61,17 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         if (!visible) { if (nameLabel) nameLabel.sprite.visible = false; return; }
         const units = worldUnitsPerPixel(view.camera, view.renderer.domElement, currentPosition);
         if (units === null) { if (nameLabel) nameLabel.sprite.visible = false; return; }
-        if (!nameLabel) { nameLabel = createObjectNameLabel(current.name); visual.group.add(nameLabel.sprite); }
-        const offset = new THREE.Vector3(nameOffsetPixels, 0, 0)
+        const pixelRatio = view.renderer.getPixelRatio();
+        if (!nameLabel || nameLabel.pixelRatio !== pixelRatio) {
+            nameLabel?.dispose(); nameLabel = createObjectNameLabel(current.name, pixelRatio);
+            visual.group.add(nameLabel.sprite);
+        }
+        const point = projectToView(currentPosition, view);
+        if (!point) { nameLabel.sprite.visible = false; return; }
+        // Align the label's top-left corner to drawing-buffer pixels without moving the body.
+        const left = Math.round((point.x + nameOffsetPixels) * pixelRatio) / pixelRatio;
+        const top = Math.round((point.y - nameLabelAppearance.labelPixels / 2) * pixelRatio) / pixelRatio;
+        const offset = new THREE.Vector3(left - point.x, point.y - top - nameLabelAppearance.labelPixels / 2, 0)
             .applyQuaternion(view.camera.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(units);
         nameLabel.sprite.position.copy(visual.marker.position).add(offset);
         nameLabel.sprite.scale.set(nameLabelAppearance.labelPixels * units * nameLabel.aspect,
@@ -108,7 +123,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
         selectionIndicator.position.set(footprintRadius * footprintScale, floorUnits, footprintRadius * footprintScale);
     }
 
-    return { ...visual, update, setSelected, showNameForView, scaleForView,
+    return { ...visual, update, setWorldPosition, setSelected, showNameForView, scaleForView,
         getNameOffsetPixels: () => nameOffsetPixels,
         isSelected: () => selected,
         dispose() { label?.dispose(); nameLabel?.dispose(); visual.dispose(); },

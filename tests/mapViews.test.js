@@ -68,6 +68,11 @@ test('side picking and selection indicators project Y rather than the top-view Z
     scene.traverse(object => { if (object.userData.role === 'selection-indicator') dot = object; });
     assert.equal(dot.visible, false, 'ground selection dots are hidden edge-on');
     assert.equal(dot.rotation.x, -Math.PI / 2, 'selection dot stays on the X/Z floor');
+    camera.position.z -= 5; controls.target.z -= 5; controls.update();
+    const pannedPosition = camera.position.clone(), pannedTarget = controls.target.clone();
+    layer.prepareForView(view);
+    assert.deepEqual(camera.position, pannedPosition, 'rendering does not push a panned side camera back');
+    assert.deepEqual(controls.target, pannedTarget);
     layer.dispose();
 });
 
@@ -200,7 +205,7 @@ test('edge-on ground ruler is anchored to the ground and maintains pixel-sized t
             for(const end of [-1,1]) assert.ok(Math.abs(ruler.localToWorld(new THREE.Vector3(end,0,0)).y-7)<1e-10);
             const pixel=worldUnitsPerPixel(camera,view.renderer.domElement,context.getOrigin());
             assert.ok(Math.abs(ruler.scale.y*context.gridScale/pixel-8)<1e-10);
-            assert.equal(ruler.material.uniforms.opacity.value,1);
+            assert.equal(ruler.material.opacity,1);
         }
     }
     const camera=orthographic('top');

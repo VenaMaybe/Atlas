@@ -297,58 +297,67 @@ export const groundRulerAppearance = {
  * The controller supplies world scale and camera orientation; all geometry stays here.
  */
 export function createGroundRuler() {
-    const geometry = new THREE.PlaneGeometry(2, 2);
-    const material = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        uniforms: {
-            fineSpacing: { value: 0.1 }, fineOpacity: { value: 1 },
-            previousFineSpacing: { value: 0.1 }, previousFineOpacity: { value: 1 },
-            scaleBlend: { value: 1 }, opacity: { value: 1 },
-            halfHeightPixels: { value: groundRulerAppearance.halfHeightPixels },
-            fadeStart: { value: gridFadeStart / gridFadeEnd },
-            color: { value: new THREE.Color('#b7bdbb') }
-        },
-        vertexShader: `
-            varying vec2 rulerPosition;
-            #include <common>
-            #include <logdepthbuf_pars_vertex>
-            void main() {
-                rulerPosition = position.xy;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                #include <logdepthbuf_vertex>
-            }`,
-        fragmentShader: `
-            varying vec2 rulerPosition;
-            uniform float fineSpacing, fineOpacity, previousFineSpacing, previousFineOpacity;
-            uniform float scaleBlend, opacity, halfHeightPixels, fadeStart;
-            uniform vec3 color;
-            #include <common>
-            #include <logdepthbuf_pars_fragment>
-            float ticks(float spacing, float height) {
-                float cell = rulerPosition.x / spacing;
-                float dx = abs(fract(cell - 0.5) - 0.5) / max(fwidth(cell), 0.000001);
-                float stroke = 1.0 - smoothstep(0.2, 1.2, dx);
-                float dy = abs(rulerPosition.y * halfHeightPixels);
-                return stroke * (1.0 - smoothstep(height - 0.7, height, dy));
-            }
-            float family(float spacing, float detailOpacity) {
-                return max(ticks(spacing, 3.0) * detailOpacity * 0.6,
-                    max(ticks(spacing * 5.0, 5.0) * 0.75, ticks(spacing * 10.0, 8.0)));
-            }
-            void main() {
-                #include <logdepthbuf_fragment>
-                float marks = mix(family(previousFineSpacing, previousFineOpacity),
-                    family(fineSpacing, fineOpacity), scaleBlend);
-                float line = 1.0 - smoothstep(0.2, 1.1, abs(rulerPosition.y * halfHeightPixels));
-                float fade = 1.0 - smoothstep(fadeStart, 1.0, abs(rulerPosition.x));
-                gl_FragColor = vec4(color, max(line * 0.5, marks * 0.8) * fade * opacity);
-                #include <colorspace_fragment>
-            }`
+    // Use actual stroke geometry instead of a transparent full-width shader quad.
+    // Empty ruler space then draws no fragments, including on orthographic GPU paths.
+    const geometry = new THREE.BufferGeometry();
+    const material = new THREE.MeshBasicMaterial({
+        color: '#b7bdbb', vertexColors: true, transparent: true,
+        depthWrite: false, side: THREE.DoubleSide, toneMapped: false
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.userData.role = 'ground-ruler';
     mesh.renderOrder = 1;
-    return mesh;
+    let previous = '';
+    /** @param {number} fineSpacing @param {number} fineOpacity
+     * @param {number} oldSpacing @param {number} oldOpacity @param {number} blend
+     * @param {number} pixelWidth Width of a screen pixel in normalized ruler coordinates.
+     */
+    function updateTicks(fineSpacing, fineOpacity, oldSpacing, oldOpacity, blend, pixelWidth) {
+        const key = [fineSpacing, fineOpacity, oldSpacing, oldOpacity, blend, pixelWidth].join(':');
+        if (key === previous) return;
+        previous = key;
+        /** @type {number[]} */
+        const positions = [], colors = [];
+        /** @param {number} x */
+        function fade(x) {
+            const t = THREE.MathUtils.clamp((Math.abs(x) - gridFadeStart / gridFadeEnd) / (1 - gridFadeStart / gridFadeEnd), 0, 1);
+            return 1 - t * t * (3 - 2 * t);
+        }
+        /** @param {number} left @param {number} right @param {number} bottom @param {number} top @param {number} opacity */
+        function stroke(left, right, bottom, top, opacity) {
+            if (opacity <= 0) return;
+            for (const [x,y] of [[left,bottom],[right,bottom],[right,top],[left,bottom],[right,top],[left,top]]) {
+                positions.push(x,y,0); colors.push(1,1,1,opacity * fade(x));
+            }
+        }
+        // Segment the baseline so the final tenth fades at both ends.
+        for (let i = 0; i < 100; i++) stroke(-1 + i / 50, -1 + (i + 1) / 50,
+            -0.5 / groundRulerAppearance.halfHeightPixels, 0.5 / groundRulerAppearance.halfHeightPixels, 0.5);
+        /** @param {number} spacing @param {number} fine @param {number} weight */
+        function family(spacing, fine, weight) {
+            if (!(spacing > 0) || !Number.isFinite(spacing) || weight <= 0) return;
+            const count = Math.floor(1 / spacing);
+            for (let index = -count; index <= count; index++) {
+                const major = index % 10 === 0, middle = index % 5 === 0;
+                const height = (major ? 8 : middle ? 5 : 3) / groundRulerAppearance.halfHeightPixels;
+                const opacity = (major ? 1 : middle ? 0.75 : fine * 0.6) * 0.8 * weight;
+                const x = index * spacing;
+                stroke(Math.max(-1,x - pixelWidth / 2), Math.min(1,x + pixelWidth / 2), -height, height, opacity);
+            }
+        }
+        if (fineSpacing === oldSpacing && fineOpacity === oldOpacity) family(fineSpacing, fineOpacity, 1);
+        else { family(oldSpacing, oldOpacity, 1 - blend); family(fineSpacing, fineOpacity, blend); }
+        const count = positions.length / 3;
+        if (!geometry.attributes.position || geometry.attributes.position.count < count) {
+            const capacity = Math.max(2048, count * 2);
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage));
+            geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage));
+        }
+        geometry.attributes.position.array.set(positions); geometry.attributes.position.needsUpdate = true;
+        geometry.attributes.color.array.set(colors); geometry.attributes.color.needsUpdate = true;
+        geometry.setDrawRange(0,count); geometry.computeBoundingSphere();
+    }
+    return Object.assign(mesh, { updateTicks });
 }
 
 /** A flat, antialiased grid. Fine subdivisions fade in without moving existing lines. */
@@ -442,32 +451,42 @@ export function createDemoCube() {
 
 /** A compact billboard name tag, independent of the object's physical radius.
  * @param {string} text
+ * @param {number} [pixelRatio] Match the view's drawing buffer rather than downsampling text.
  */
-export function createObjectNameLabel(text) {
+export function createObjectNameLabel(text, pixelRatio = 1) {
     const canvas = document.createElement("canvas");
     const drawing = canvas.getContext("2d");
     if (!drawing) throw new Error("Cannot draw object name.");
-    drawing.font = "26px sans-serif";
-    const maxWidth = nameLabelAppearance.labelMaxWidthPixels * 2 - 20;
+    const font = '12px sans-serif';
+    const height = nameLabelAppearance.labelPixels;
+    const padding = 5;
+    drawing.font = font;
+    const maxWidth = nameLabelAppearance.labelMaxWidthPixels - padding * 2;
     let name = text;
     while (name.length > 1 && drawing.measureText(name).width > maxWidth) name = name.slice(0, -1);
     if (name !== text) name = name.slice(0, -1) + "…";
-    canvas.width = Math.ceil(drawing.measureText(name).width) + 20;
-    canvas.height = 40;
+    const width = Math.ceil(drawing.measureText(name).width) + padding * 2;
+    canvas.width = Math.ceil(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    drawing.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     drawing.fillStyle = "#101b29cc";
-    drawing.fillRect(0, 0, canvas.width, canvas.height);
-    drawing.font = "26px sans-serif";
+    drawing.fillRect(0, 0, width, height);
+    drawing.font = font;
     drawing.fillStyle = "#cfdfed";
     drawing.textBaseline = "middle";
-    drawing.fillText(name, 10, 21);
+    drawing.fillText(name, padding, height / 2);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    // These labels stay at one screen size; mipmaps add unnecessary text smoothing.
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
     const material = new THREE.SpriteMaterial({ map: texture, transparent: true,
         depthTest: false, depthWrite: false, toneMapped: false });
     const sprite = new THREE.Sprite(material);
     sprite.center.set(0, 0.5);
     sprite.renderOrder = 6;
-    return { sprite, aspect: canvas.width / canvas.height,
+    return { sprite, aspect: width / height, pixelRatio,
         dispose() { sprite.removeFromParent(); material.dispose(); texture.dispose(); } };
 }
 

@@ -64,7 +64,7 @@ function saveProject() {
     report('Project JSON downloaded.');
 }
 const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject,
-    actions
+    actions, toolState: session.toolState
 });
 
 // Stable integration points for the next editor panels. World state never lives in a window.

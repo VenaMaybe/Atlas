@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "notes": [
+    "Real Chrome pointer gestures; same curve in both resolution cases, with another short point drag.",
+    "Screenshots are captured while the pointer is held down.",
+    "GPU timings are optional; observed completion includes fence polling and does not measure presentation."
+  ],
+  "scenarios": [
+    {
+      "scenario": "previous 6000-pixel budget",
+      "preview": {
+        "time": 5663.79999999702,
+        "type": "submit",
+        "view": "top",
+        "moving": false,
+        "span": 120,
+        "requested": "auto",
+        "revision": 16,
+        "intervalMs": 209,
+        "inputAgeMs": 213,
+        "backend": "direct",
+        "reason": "current-edit-preview",
+        "state": "current-preview",
+        "octaves": 2,
+        "curveStride": 3,
+        "displayedModelRevision": 16,
+        "displayedCacheRevision": 16,
+        "samples": 24,
+        "resolution": 0.13456927118789777,
+        "copyMs": 0.30000000074505806,
+        "cpuMs": 1.0999999977648258,
+        "pixels": 5999.999999999998
+      },
+      "frames": [
+        {
+          "gpuMs": 2.576904,
+          "cpuMs": 10.5,
+          "intervalMs": null,
+          "completionObservedMs": 50.399999998509884
+        },
+        {
+          "gpuMs": 2.89282,
+          "cpuMs": 6.199999999254942,
+          "intervalMs": 52.600000001490116,
+          "completionObservedMs": 31.899999998509884
+        },
+        {
+          "gpuMs": 2.91432,
+          "cpuMs": 3.099999997764826,
+          "intervalMs": 59,
+          "completionObservedMs": 21.599999997764826
+        },
+        {
+          "gpuMs": 3.186236,
+          "cpuMs": 7.399999998509884,
+          "intervalMs": 51.5,
+          "completionObservedMs": 48.69999999925494
+        },
+        {
+          "gpuMs": 2.641821,
+          "cpuMs": 8.100000001490116,
+          "intervalMs": 49.29999999701977,
+          "completionObservedMs": 55.70000000298023
+        },
+        {
+          "gpuMs": 2.633404,
+          "cpuMs": 4.100000001490116,
+          "intervalMs": 56.80000000074506,
+          "completionObservedMs": 30.400000002235174
+        },
+        {
+          "gpuMs": 6.078224,
+          "cpuMs": 8.600000001490116,
+          "intervalMs": 60.19999999925494,
+          "completionObservedMs": 47.400000002235174
+        },
+        {
+          "gpuMs": 3.267819,
+          "cpuMs": 3.7999999970197678,
+          "intervalMs": 48.20000000298023,
+          "completionObservedMs": 22
+        },
+        {
+          "gpuMs": 4.881063,
+          "cpuMs": 5.700000002980232,
+          "intervalMs": 49.29999999701977,
+          "completionObservedMs": 21.800000000745058
+        },
+        {
+          "gpuMs": 2.640654,
+          "cpuMs": 3.099999997764826,
+          "intervalMs": 48.20000000298023,
+          "completionObservedMs": 23.799999997019768
+        },
+        {
+          "gpuMs": 2.590571,
+          "cpuMs": 2.699999999254942,
+          "intervalMs": 47.19999999925494,
+          "completionObservedMs": 31.899999998509884
+        },
+        {
+          "gpuMs": 2.604822,
+          "cpuMs": 3.699999999254942,
+          "intervalMs": 32.19999999925494,
+          "completionObservedMs": 34.600000001490116
+        },
+        {
+          "gpuMs": 3.233902,
+          "cpuMs": 4.699999999254942,
+          "intervalMs": 35.19999999925494,
+          "completionObservedMs": 25.800000000745058
+        },
+        {
+          "gpuMs": 2.542905,
+          "cpuMs": 3.2999999970197678,
+          "intervalMs": 50.400000002235174,
+          "completionObservedMs": 49.5
+        },
+        {
+          "gpuMs": 2.537072,
+          "cpuMs": 2.899999998509884,
+          "intervalMs": 50.19999999925494,
+          "completionObservedMs": 41.899999998509884
+        }
+      ]
+    },
+    {
+      "scenario": "higher editing resolution",
+      "preview": {
+        "time": 9015.599999997765,
+        "type": "submit",
+        "view": "top",
+        "moving": false,
+        "span": 120,
+        "requested": "auto",
+        "revision": 31,
+        "intervalMs": 194.09999999776483,
+        "inputAgeMs": 197.80000000074506,
+        "backend": "direct",
+        "reason": "current-edit-preview",
+        "state": "current-preview",
+        "octaves": 1,
+        "curveStride": 3,
+        "displayedModelRevision": 31,
+        "displayedCacheRevision": 31,
+        "samples": 20,
+        "resolution": 0.38061937678517604,
+        "copyMs": 0.30000000074505806,
+        "cpuMs": 1,
+        "pixels": 48000
+      },
+      "frames": [
+        {
+          "gpuMs": 15.372521,
+          "cpuMs": 1.5999999977648258,
+          "intervalMs": null,
+          "completionObservedMs": 32.5
+        },
+        {
+          "gpuMs": 14.490107,
+          "cpuMs": 2,
+          "intervalMs": 32.899999998509884,
+          "completionObservedMs": 32.80000000074506
+        },
+        {
+          "gpuMs": 14.921355,
+          "cpuMs": 2.2000000029802322,
+          "intervalMs": 33.19999999925494,
+          "completionObservedMs": 32.900000002235174
+        },
+        {
+          "gpuMs": 14.656023,
+          "cpuMs": 1.800000000745058,
+          "intervalMs": 33.30000000074506,
+          "completionObservedMs": 29.100000001490116
+        },
+        {
+          "gpuMs": 15.860018,
+          "cpuMs": 2.2000000029802322,
+          "intervalMs": 49.69999999925494,
+          "completionObservedMs": 29.5
+        },
+        {
+          "gpuMs": 14.535274,
+          "cpuMs": 2.2999999970197678,
+          "intervalMs": 51.70000000298023,
+          "completionObservedMs": 27.799999997019768
+        },
+        {
+          "gpuMs": 14.409857,
+          "cpuMs": 2.400000002235174,
+          "intervalMs": 62.29999999701977,
+          "completionObservedMs": 35.80000000074506
+        },
+        {
+          "gpuMs": 15.690768,
+          "cpuMs": 1.800000000745058,
+          "intervalMs": 36.100000001490116,
+          "completionObservedMs": 32.69999999925494
+        },
+        {
+          "gpuMs": 15.850769,
+          "cpuMs": 1.800000000745058,
+          "intervalMs": 33,
+          "completionObservedMs": 33.399999998509884
+        },
+        {
+          "gpuMs": 15.443104,
+          "cpuMs": 1.5999999977648258,
+          "intervalMs": 33.600000001490116,
+          "completionObservedMs": 29.399999998509884
+        },
+        {
+          "gpuMs": 14.568605,
+          "cpuMs": 2.300000000745058,
+          "intervalMs": 51.399999998509884,
+          "completionObservedMs": 28.199999999254942
+        },
+        {
+          "gpuMs": 8.186966,
+          "cpuMs": 1.8999999985098839,
+          "intervalMs": 52.100000001490116,
+          "completionObservedMs": 31.599999997764826
+        },
+        {
+          "gpuMs": 9.103211,
+          "cpuMs": 2.399999998509884,
+          "intervalMs": 32,
+          "completionObservedMs": 34.899999998509884
+        },
+        {
+          "gpuMs": 16.830432,
+          "cpuMs": 3.2999999970197678,
+          "intervalMs": 52.5,
+          "completionObservedMs": 24.699999999254942
+        }
+      ]
+    },
+    {
+      "scenario": "painting",
+      "frames": [
+        {
+          "pixels": 48000,
+          "gpuMs": 10.930454,
+          "cpuMs": 3.399999998509884,
+          "intervalMs": null,
+          "completionObservedMs": 63.100000001490116
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 8.559047,
+          "cpuMs": 1.6000000014901161,
+          "intervalMs": 63.399999998509884,
+          "completionObservedMs": 45.400000002235174
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 6.609973,
+          "cpuMs": 1.5,
+          "intervalMs": 66.5,
+          "completionObservedMs": 45.5
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 6.17639,
+          "cpuMs": 1.199999999254942,
+          "intervalMs": 66.90000000223517,
+          "completionObservedMs": 28.5
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 5.962891,
+          "cpuMs": 1.5,
+          "intervalMs": 101.59999999776483,
+          "completionObservedMs": 27
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 5.970891,
+          "cpuMs": 1.300000000745058,
+          "intervalMs": 82.90000000223517,
+          "completionObservedMs": 28.099999997764826
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 5.935891,
+          "cpuMs": 1.1000000014901161,
+          "intervalMs": 64.69999999925494,
+          "completionObservedMs": 12.699999999254942
+        },
+        {
+          "pixels": 48000,
+          "gpuMs": 6.463472,
+          "cpuMs": 1.1000000014901161,
+          "intervalMs": 100,
+          "completionObservedMs": 12.899999998509884
+        }
+      ]
+    }
+  ]
+}

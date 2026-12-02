@@ -9,6 +9,13 @@ the six named points are illustrative systems. This experiment does not change m
 The [Phase 3 report](PHASE3.md) explains construction, interactive rendering, numerical
 checks, measurements and limits. Phase [1](ARCHITECTURE.md) and [2](PHASE2.md) remain the baseline.
 
+The [Phase 3.5 review](PHASE3_5.md) compares the actual original bounded renderer, reviews
+the construction workflow, and separates measured results from remaining usability questions.
+Try the [isolated multiscale diagnostic](?diagnostic=multiscale): fixed zoom targets and a
+section toggle expose authored structures from 4,000 to 10 ly without replacing your saved study.
+The [map2 integration plan](INTEGRATION.md) describes the proposed data, units and renderer
+boundaries; main-map integration has not begun.
+
 ## Build a galaxy
 
 1. **Use Auto in all views** clears old per-window backend overrides. Balanced and Integrated
@@ -26,6 +33,14 @@ checks, measurements and limits. Phase [1](ARCHITECTURE.md) and [2](PHASE2.md) r
    transforms, profiles and brushes; versions 1 and 2 still load.
 
 See [PHASE3.md](PHASE3.md) for precise composition, capacity and editing semantics.
+
+Editing/moving previews now use a 96,000-pixel budget in Balanced, with a 48,000-pixel
+adaptive floor, replacing the original 6,000-pixel budget. The existing Pigment resolution
+still limits the target; Integrated graphics uses 60% of these budgets. Samples/detail can
+still reduce under load. This improves the moving image at a GPU cost: the recorded simple
+curve drag used about 15 ms GPU at 48,000 pixels versus 2.6 ms at 6,000. Dense curves may
+drag more slowly. [Real pointer test results](benchmarks/edit-preview.json) cover dragging
+and painting; the images are captured before releasing the pointer.
 
 ## Try automatic rendering
 
@@ -87,6 +102,7 @@ quality leave grid and labels sharp; completed cache publication restores settle
 | `construction.js`, `constructionPanel.js` | Component factories/templates, selection, operations and inspector. |
 | `curveOverlay.js` | Sharp shared selection and direct manipulation in orthographic planes. |
 | `performance.js` | Bounded traces, nonblocking GPU completion and adaptive preview budget. |
+| `multiscale.js` | Deterministic diagnostic recipe, physical feature labels and framing presets. |
 | `gpuCache.js` | Layered GPU baking, bounded revision-aware scheduling and atomic publication. |
 | `cachePolicy.js` | Cache identity, stable local bounds and per-view hysteresis. |
 | `density.js` | Original evaluator, noise and voxel-brush helpers retained for regression comparison. |
@@ -117,6 +133,8 @@ From map2:
 ```text
 node --test tests/galaxy*.test.js
 node tests/galaxyStudy.browser.mjs
+node tests/galaxyConsolidation.browser.mjs
+node tests/galaxyPreview.browser.mjs
 node tests/galaxyConstruction.browser.mjs
 node tests/galaxyInteraction.browser.mjs --primitives
 node tests/galaxyInteraction.browser.mjs --curves

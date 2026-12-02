@@ -18,8 +18,12 @@ import { axesForPlane } from './viewPlane.js';
 export function createCelestialLayer(scene, store, context, selection, settings = createRenderSettings()) {
     /** @type {Map<string, {visual: ReturnType<typeof createCelestialVisual>, entityId: string, selectionId: string, position: import('./projectData.js').Position, type: string, name: string}>} */
     const visuals = new Map();
+    /** @type {WeakMap<import('./views.js').MapCamera, number>} */
+    const cameraBounds = new WeakMap();
     let rootUnit = context.unit;
     let dirty = true;
+    /** @type {Map<string, import('./projectData.js').Position> | null} */
+    let movePreview = null;
 
     function updateSelection() {
         const selected = new Set(selection.getIds());
@@ -105,14 +109,18 @@ export function createCelestialLayer(scene, store, context, selection, settings 
             const axis = axesForPlane(view.plane).normal;
             const sign = camera.userData.reverse ? -1 : 1;
             const highest = Math.max(sign * context.getOrigin()[axis], ...[...visuals.values()].map(entry => sign * entry.position[axis]));
-            camera.position[axis] = sign * Math.max(sign * camera.position[axis], highest + 50 * context.unitScale);
-            camera.lookAt(controls.target);
+            const bound = highest + 50 * context.unitScale;
+            // Fit new scene bounds once; later frames must not undo camera navigation.
+            if (cameraBounds.get(camera) !== bound) {
+                camera.position[axis] = sign * Math.max(sign * camera.position[axis], bound);
+                camera.lookAt(controls.target); cameraBounds.set(camera, bound);
+            }
         }
         for (const entry of visuals.values()) entry.visual.scaleForView(view, settings, rootUnit);
         // Names use screen-space collision checks independently for each camera.
         // Selected names take priority; ordinary names yield to bodies and other names.
         const canvas = view.renderer.domElement;
-        const entries = [...visuals.values()].map(entry => ({ entry, point: projectToView(entry.position, view) }));
+        const entries = [...visuals.values()].map(entry => ({ entry, point: projectToView(movePreview?.get(entry.entityId) ?? entry.position, view) }));
         const occupied = entries.flatMap(({ point }) => point ?
             [{ x: point.x - 10, y: point.y - 10, width: 20, height: 20 }] : []);
         entries.sort((a, b) => Number(b.entry.visual.isSelected()) - Number(a.entry.visual.isSelected()));
@@ -137,6 +145,16 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         for (const entry of visuals.values()) entry.visual.dispose();
         visuals.clear();
     }
-    return { getFootprints, refresh, prepareForView, dispose };
+    return { getFootprints, refresh, prepareForView, dispose,
+        /** @param {Map<string, import('./projectData.js').Position> | null} positions */
+        setMovePreview(positions) {
+            movePreview = positions; refresh();
+            for (const entry of visuals.values()) entry.visual.setWorldPosition(movePreview?.get(entry.entityId) ?? entry.position, context.getOrigin().y);
+        },
+        getMoveTargets() {
+            refresh();
+            return [...visuals.values()].map(entry => ({ id: entry.selectionId, position: { ...entry.position } }));
+        }
+    };
 }
 /** @typedef {ReturnType<typeof createCelestialLayer>} CelestialLayer */

@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "baselineCommit": "6a21903",
+  "device": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gpuTimerSupported": true
+  },
+  "configuration": {
+    "samples": 112,
+    "contours": 0,
+    "grain": 0,
+    "pigmentResolution": 1,
+    "texture": [
+      128,
+      48,
+      128
+    ],
+    "bounds": {
+      "min": [
+        -1,
+        -0.24,
+        -1
+      ],
+      "max": [
+        1,
+        0.24,
+        1
+      ]
+    },
+    "components": 3,
+    "detailStrength": 0,
+    "warmups": 2,
+    "measuredFrames": 7
+  },
+  "rows": [
+    {
+      "name": "original",
+      "viewport": [
+        480,
+        320
+      ],
+      "direction": "top",
+      "gpuMs": {
+        "samples": 7,
+        "median": 4.214066,
+        "p95": 4.332232,
+        "worst": 4.332232
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.19999999925494194,
+        "p95": 0.30000000074505806,
+        "worst": 0.30000000074505806
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 5.300000000745058,
+        "p95": 5.600000001490116,
+        "worst": 5.600000001490116
+      }
+    },
+    {
+      "name": "current-identical-texture",
+      "viewport": [
+        480,
+        320
+      ],
+      "direction": "top",
+      "gpuMs": {
+        "samples": 7,
+        "median": 10.771206,
+        "p95": 10.971372,
+        "worst": 10.971372
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.19999999925494194,
+        "p95": 0.30000000074505806,
+        "worst": 0.30000000074505806
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 12,
+        "p95": 12.699999999254942,
+        "worst": 12.699999999254942
+      },
+      "rmsFromOriginal": 0.20063376149093154
+    },
+    {
+      "name": "original",
+      "viewport": [
+        480,
+        320
+      ],
+      "direction": "free",
+      "gpuMs": {
+        "samples": 7,
+        "median": 4.773147,
+        "p95": 4.86598,
+        "worst": 4.86598
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.10000000149011612,
+        "p95": 0.19999999925494194,
+        "worst": 0.19999999925494194
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 5.800000000745058,
+        "p95": 6,
+        "worst": 6
+      }
+    },
+    {
+      "name": "current-identical-texture",
+      "viewport": [
+        480,
+        320
+      ],
+      "direction": "free",
+      "gpuMs": {
+        "samples": 7,
+        "median": 11.902035,
+        "p95": 12.122868,
+        "worst": 12.122868
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.19999999925494194,
+        "p95": 0.20000000298023224,
+        "worst": 0.20000000298023224
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 13.100000001490116,
+        "p95": 13.300000000745058,
+        "worst": 13.300000000745058
+      },
+      "rmsFromOriginal": 0.15251792927390537
+    },
+    {
+      "name": "original",
+      "viewport": [
+        1200,
+        800
+      ],
+      "direction": "top",
+      "gpuMs": {
+        "samples": 7,
+        "median": 23.681405,
+        "p95": 24.092403,
+        "worst": 24.092403
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.10000000149011612,
+        "p95": 0.19999999925494194,
+        "worst": 0.19999999925494194
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 25,
+        "p95": 25.399999998509884,
+        "worst": 25.399999998509884
+      }
+    },
+    {
+      "name": "current-identical-texture",
+      "viewport": [
+        1200,
+        800
+      ],
+      "direction": "top",
+      "gpuMs": {
+        "samples": 7,
+        "median": 50.455048,
+        "p95": 64.448408,
+        "worst": 64.448408
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.19999999925494194,
+        "p95": 0.30000000074505806,
+        "worst": 0.30000000074505806
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 51.900000002235174,
+        "p95": 66.20000000298023,
+        "worst": 66.20000000298023
+      },
+      "rmsFromOriginal": 0.20053141205861547
+    },
+    {
+      "name": "original",
+      "viewport": [
+        1200,
+        800
+      ],
+      "direction": "free",
+      "gpuMs": {
+        "samples": 7,
+        "median": 15.862019,
+        "p95": 16.118435,
+        "worst": 16.118435
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.10000000149011612,
+        "p95": 0.10000000149011612,
+        "worst": 0.10000000149011612
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 17.100000001490116,
+        "p95": 17.5,
+        "worst": 17.5
+      }
+    },
+    {
+      "name": "current-identical-texture",
+      "viewport": [
+        1200,
+        800
+      ],
+      "direction": "free",
+      "gpuMs": {
+        "samples": 7,
+        "median": 39.685507,
+        "p95": 49.900883,
+        "worst": 49.900883
+      },
+      "cpuSubmissionMs": {
+        "samples": 7,
+        "median": 0.10000000149011612,
+        "p95": 0.30000000074505806,
+        "worst": 0.30000000074505806
+      },
+      "completedWallMs": {
+        "samples": 7,
+        "median": 41.19999999925494,
+        "p95": 51.400000002235174,
+        "worst": 51.400000002235174
+      },
+      "rmsFromOriginal": 0.1527491134726047
+    }
+  ],
+  "cpuOriginalBakeMs": {
+    "samples": 3,
+    "median": 312.4000000022352,
+    "p95": 344.8999999985099,
+    "worst": 344.8999999985099
+  },
+  "cpuOriginalSmallStampMs": {
+    "samples": 7,
+    "median": 0.19999999925494194,
+    "p95": 0.5,
+    "worst": 0.5
+  },
+  "gpuOverviewGeneration": [
+    {
+      "wallMs": 351.79999999701977,
+      "gpuMs": 3.996143
+    },
+    {
+      "wallMs": 351.3999999985099,
+      "gpuMs": 4.546975
+    },
+    {
+      "wallMs": 355.70000000298023,
+      "gpuMs": 5.214802
+    }
+  ],
+  "notes": [
+    "Both renderers sample the identical original R8 texture, with identical bounds, cameras, samples, pigment and full output dimensions.",
+    "Current test uses its CPU-reference selection only to bind an externally supplied texture; no CPU bake is timed in render rows. Focus radius covers the complete ray, giving the same 112 positions as the original.",
+    "Current output has the extra pigment/composite pass. Grain/contours are disabled for a controlled absorption comparison; no draft reductions or Auto pixel caps are used.",
+    "Legacy CPU build and localized in-place painting timings exclude GPU upload/draw. GPU generation wall includes scheduling/fences; GPU arithmetic is separate. These operations are not equal latency/quality equivalents.",
+    "Seven frames make p95 the largest sample. Synchronous readback occurs only in this test. The original cannot represent the new density curves without an adapter; historical prototype measurements use its supported primitive scene."
+  ]
+}

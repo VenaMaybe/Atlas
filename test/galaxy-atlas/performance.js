@@ -10,7 +10,12 @@ export function createBudget() {
             else {bad=0;good=0;}
         },
         /** @param {boolean} direct @param {boolean} performance */
-        draft(direct,performance){return {pixels:(direct?6000:140000)*(performance?0.6:1)/2**tier,samples:direct?Math.max(12,24-tier*4):Math.max(24,64-tier*12),octaves:direct?Math.max(0,2-tier):6};}
+        draft(direct,performance){
+            // Keep edited shapes readable. Back off samples/detail before shrinking a
+            // current-density preview below half its initial pixel budget.
+            const pixels=direct?Math.max(48000,96000/2**tier):140000/2**tier;
+            return {pixels:pixels*(performance?0.6:1),samples:direct?Math.max(12,24-tier*4):Math.max(24,64-tier*12),octaves:direct?Math.max(0,2-tier):6};
+        }
     };
 }
 /** Nonblocking GPU completion/timing and a bounded recent trace. Canvas submission,

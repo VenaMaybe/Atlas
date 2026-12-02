@@ -12,8 +12,9 @@ import {createConstruction} from './construction.js';
 import {createCurveOverlay} from './curveOverlay.js';
 
 /** A shared GPU renderer avoids exhausting WebGL contexts when splitting windows.
- * @param {ReturnType<import('./study.js').createStudy>} study */
-export function createViewports(study) {
+ * @param {ReturnType<import('./study.js').createStudy>} study
+ * @param {{landmarks?:{name:string,position:number[]}[]}} [options] */
+export function createViewports(study,options={}) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(1); renderer.autoClear = false;
     const performanceTrace=createPerformance(renderer);
@@ -28,7 +29,7 @@ export function createViewports(study) {
     const gridMaterial = /** @type {THREE.LineBasicMaterial} */ (grid.material);
     gridMaterial.transparent = true; gridMaterial.opacity = 0.42;
     scene.add(grid);
-    const marks = [
+    const marks = options.landmarks?.map(mark=>({name:mark.name,position:new THREE.Vector3(...mark.position)}))??[
         { name: 'Erevan', position: new THREE.Vector3(17, 1.2, 13) }, { name: 'Vesper', position: new THREE.Vector3(24, -1, 5) },
         { name: 'Lys', position: new THREE.Vector3(6, 2, 23) }, { name: 'Astra', position: new THREE.Vector3(-14, 0.5, 19) },
         { name: 'Kyr', position: new THREE.Vector3(-24, -1.5, -8) }, { name: 'Noor', position: new THREE.Vector3(12, 0.8, -25) }
@@ -36,6 +37,7 @@ export function createViewports(study) {
     /** @type {Set<() => void>} */
     const invalidate = new Set();
     /** @type {Set<()=>void>} */const resetBackends=new Set();
+    /** @type {Set<(target:number[],span:number)=>void>} */const framers=new Set();
     const unsubscribe = study.subscribe(() => {
         if (revision !== study.revision) {
             modelRevisions.set(study.field,study.revision);
@@ -67,6 +69,14 @@ export function createViewports(study) {
         if (typeof state.zoom === 'number' && state.zoom > 0) camera.zoom = state.zoom;
         if (typeof state.span === 'number' && state.span > 0) camera.userData.viewHeight = state.span;
         let controls = makeControls();
+        /** @param {number[]} destination @param {number} span */
+        function frameStudy(destination,span){
+            const direction=camera.position.clone().sub(controls.target).normalize();
+            controls.target.fromArray(destination);target.copy(controls.target);camera.zoom=1;camera.userData.viewHeight=span;
+            camera.position.copy(controls.target).addScaledVector(direction,camera instanceof THREE.PerspectiveCamera?span/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))):150);
+            controls.update();resize();context.changed();
+        }
+        framers.add(frameStudy);
         const ui = createMapViewControls(context.header, host, patch => {
             const next = { ...settings, ...patch };
             const replacement = cameraForSettings(next, controls.target, camera);
@@ -239,9 +249,10 @@ export function createViewports(study) {
         return {
             resize, visibility(visible) { shown = visible; if (shown){overlay.refresh();request();} },
             save: () => ({ ...settings, backend: backend.value, position: camera.position.toArray(), target: controls.target.toArray(), zoom: camera.zoom, span: /** @type {number} */ (camera.userData.viewHeight) }),
-            dispose() { disposed = true;overlay.dispose();resetBackends.delete(resetBackend); clearTimeout(settleTimer);clearTimeout(deferredTimer); cancelAnimationFrame(frame);if(activeCanvas===canvas)activeCanvas=null;invalidate.delete(request); events.abort(); controls.dispose(); backendDropdown.dispose(); ui.dispose(); host.replaceChildren(); }
+            dispose() { disposed = true;overlay.dispose();framers.delete(frameStudy);resetBackends.delete(resetBackend); clearTimeout(settleTimer);clearTimeout(deferredTimer); cancelAnimationFrame(frame);if(activeCanvas===canvas)activeCanvas=null;invalidate.delete(request); events.abort(); controls.dispose(); backendDropdown.dispose(); ui.dispose(); host.replaceChildren(); }
         };
     } };
-    const tool = {get mode(){return construction.mode;},set mode(value){construction.mode=value;}, radius: 4,useAuto(){study.style({backend:'auto',interactive:true});for(const reset of resetBackends)reset();} };
+    const tool = {get mode(){return construction.mode;},set mode(value){construction.mode=value;}, radius: 4,useAuto(){study.style({backend:'auto',interactive:true});for(const reset of resetBackends)reset();},
+        /** @param {number[]} target @param {number} span */frameStudy(target,span){for(const frame of framers)frame(target,span);} };
     return { editor, tool,construction, volume, renderer, performance:performanceTrace, dispose() {construction.dispose();performanceTrace.dispose();clearTimeout(editTimer); unsubscribe(); invalidate.clear(); grid.geometry.dispose(); gridMaterial.dispose(); volume.dispose(); renderer.dispose(); } };
 }

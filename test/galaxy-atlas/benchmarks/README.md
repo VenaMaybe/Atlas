@@ -1,5 +1,10 @@
 # Current measurements
 
+The [Phase 3.5 review](../PHASE3_5.md) adds an identical-texture comparison against the
+actual original Git checkpoint and a fixed multiscale study. Raw results are
+`phase3_5-bounded-comparison.json` and `phase3_5-multiscale.json`. The comparison disables
+draft reductions and uses equal output resolution, ray positions, material and density data.
+
 Read [Phase 3 construction and interaction results](../PHASE3.md). The `phase3-*.json`
 artifacts include sustained before/after navigation, primitive/curve microbenchmarks and
 real control-point editing. Earlier application reports are mutable acceptance-test output;

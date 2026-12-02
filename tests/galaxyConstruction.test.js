@@ -51,7 +51,9 @@ test('study v3 round trips curves, legacy saves load, invalid profiles and capac
     assert.equal(sampleField({...save.field,components:[]},[0,0,0]),0);
 });
 test('adaptive budget backs off quickly, recovers slowly and stays within explicit preview limits',()=>{
-    const budget=createBudget();budget.observe(40);budget.observe(40);assert.equal(budget.tier,1);const draft=budget.draft(true,true);assert.ok(draft.pixels<=3000&&draft.samples<=24&&draft.octaves<=2);for(let i=0;i<5;i++)budget.observe(1);assert.ok(budget.tier>=1);for(let i=0;i<120;i++)budget.observe(1);assert.equal(budget.tier,0);
+    const budget=createBudget();assert.equal(budget.draft(true,false).pixels,96000);budget.observe(40);budget.observe(40);assert.equal(budget.tier,1);const draft=budget.draft(true,true);assert.equal(draft.pixels,28800);assert.ok(draft.samples<24&&draft.octaves<2);
+    for(let i=0;i<12;i++)budget.observe(40);assert.equal(budget.tier,3);assert.equal(budget.draft(true,false).pixels,48000);assert.equal(budget.draft(true,true).pixels,28800);assert.ok(budget.draft(false,false).pixels<140000);
+    for(let i=0;i<5;i++)budget.observe(1);assert.ok(budget.tier>=1);for(let i=0;i<160;i++)budget.observe(1);assert.equal(budget.tier,0);
 });
 test('open curves can be extended, end insertion follows the last direction, and cancelled extension preserves the prior curve',()=>{
     const study=createStudy(),editor=createConstruction(study);study.installTemplate([],true);const c=editor.add('curve');study.component(c.id,{curve:{closed:false,points:[curvePoint([0,0,0]),curvePoint([0,0.2,0])]}});editor.select(c.id,1);editor.insert();assert.deepEqual(editor.component.curve.points[2].position,[0,0.4,0]);

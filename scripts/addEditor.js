@@ -32,7 +32,7 @@ export function createAddEditor(session) {
             instructions.textContent = 'Drag an item onto a map, or choose an item and hold the right mouse button in a map. Scroll to adjust depth, then release to place. Escape cancels the placement.';
             host.append(shelf, hint, instructions);
             function render() {
-                const chosen = session.commands.getPendingPlacementId() ? null : session.commands.getPlacementType();
+                const chosen = session.toolState.get() !== 'interact' || session.commands.getPendingPlacementId() ? null : session.commands.getPlacementType();
                 for (const button of shelf.querySelectorAll('button')) {
                     button.setAttribute('aria-pressed', String(button.dataset.placementType === chosen));
                 }
@@ -71,8 +71,9 @@ export function createAddEditor(session) {
                 }, { signal: events.signal });
             }
             const unsubscribe = session.commands.subscribePlacement(render);
+            const unsubscribeTool = session.toolState.subscribe(render);
             render();
-            return { dispose() { events.abort(); unsubscribe(); } };
+            return { dispose() { events.abort(); unsubscribe(); unsubscribeTool(); } };
         }
     };
 }

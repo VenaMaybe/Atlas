@@ -59,7 +59,7 @@ export function createCursorController(scene, views, context) {
         // Observe movement before tools consume it to block camera controls during a drag.
         // The cursor controller is bound before the interaction tools.
         canvas.addEventListener("pointermove", event => {
-            if (followingPointer) readPosition(view, event);
+            readPosition(view, event);
         }, { capture: true, signal: events.signal });
         canvas.addEventListener("pointerleave", () => {
             if (followingPointer && activeView === view) {
@@ -85,7 +85,7 @@ export function createCursorController(scene, views, context) {
     function locationClone() { return valid ? marker.position.clone() : null; }
 
     /** @param {boolean} enabled */
-    function setFollowingPointer(enabled) { followingPointer = enabled; }
+    function setFollowingPointer(enabled) { followingPointer = enabled; if (enabled) update(); }
 
     /** @param {import('./worldStore.js').Position} position */
     function setPosition(position) {

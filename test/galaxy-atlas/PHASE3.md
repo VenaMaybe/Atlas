@@ -1,5 +1,9 @@
 # Phase 3 — Galaxy construction and interaction stability
 
+This report records the original Phase 3 budgets and measurements. The editing preview
+resolution was subsequently raised; see the [current README](README.md) and
+[editing preview check](benchmarks/edit-preview.json). Historical timings below are retained.
+
 The lab now supports authoring a galaxy from independent components and editable 3D
 density curves. It retains the procedural field, GPU overview/local caches, cartographic
 material, workspace library and separate study files. Main map2 project data is unchanged.

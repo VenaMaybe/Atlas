@@ -16,6 +16,7 @@ import { convertDistance } from "../scripts/units.js";
 import { createCelestialVisual } from "../scripts/celestialVisual.js";
 import { createRenderSettings } from "../scripts/renderSettings.js";
 import { updateCameraClipping } from "../scripts/cameraClipping.js";
+import { readFileSync } from 'node:fs';
 
 test("pointer steps and screen-size conversion stay stable across extreme clipping ranges", () => {
     const origin = new THREE.Vector3(10, 2, -3);
@@ -79,6 +80,7 @@ test("near/far planes retain a close moon and a remote system without changing c
     const moon = new THREE.Mesh(new THREE.SphereGeometry(10 * km), new THREE.MeshBasicMaterial());
     moon.position.copy(origin);
     const remote = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial());
+    const grid = createMapGrid(); grid.scale.setScalar(5000); scene.add(grid);
     remote.position.copy(origin).add(new THREE.Vector3(0, -5000, 0));
     scene.add(moon, remote);
     for (const camera of [new THREE.PerspectiveCamera(60, 1, 0.1, 100),
@@ -95,12 +97,34 @@ test("near/far planes retain a close moon and a remote system without changing c
         assert.equal(camera.zoom, before.zoom);
         const wideFar = camera.far;
         remote.visible = false;
+        grid.visible = false;
         updateCameraClipping(scene, camera, origin);
         assert.ok(camera.far < wideFar / 1000);
         remote.visible = true;
+        grid.visible = true;
     }
+    grid.geometry.dispose(); grid.material.dispose();
     moon.geometry.dispose(); moon.material.dispose();
     remote.geometry.dispose(); remote.material.dispose();
+});
+
+test('a ground bound crossing the saved camera does not collapse its near plane', () => {
+    const snapshot = JSON.parse(readFileSync(new URL('./fixtures/group-marker-camera.json', import.meta.url), 'utf8'));
+    const saved = snapshot.layout.areas.find(area => area.states.map?.projection === 'perspective').states.map;
+    const scene = new THREE.Scene();
+    const grid = createMapGrid(); scene.add(grid);
+    const camera = new THREE.PerspectiveCamera(75, 678 / 995, 0.1, 1000);
+    const target = new THREE.Vector3(...saved.target);
+    const offset = new THREE.Vector3(...saved.position).sub(target);
+    for (const factor of [0.5, 1, 2, 4]) {
+        grid.scale.setScalar(20 * factor);
+        camera.position.copy(target).addScaledVector(offset, factor); camera.lookAt(target);
+        updateCameraClipping(scene, camera, target);
+        assert.ok(camera.near >= offset.length() * factor * 1e-7, 'near stays above machine-epsilon distances');
+        assert.ok(Math.fround(camera.projectionMatrix.elements[10]) < -1, 'float32 projection retains a distinct clipping range');
+        assert.ok(camera.far > camera.position.distanceTo(target));
+    }
+    grid.geometry.dispose(); grid.material.dispose();
 });
 
 test("ruler display units follow physical zoom scale with stable switching thresholds", () => {

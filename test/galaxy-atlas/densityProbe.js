@@ -20,7 +20,9 @@ export function probeDensity(renderer, field, points, footprint = 0, cache) {
             uniform sampler2D positions; uniform float probeFootprint;
             void main(){
                 vec3 p=texelFetch(positions,ivec2(int(gl_FragCoord.x),0),0).xyz;
-                float value=floor(clamp(${cache?'texture(cache,(p-cacheMin)/(cacheMax-cacheMin)).r':'proceduralDensity(p,probeFootprint)'},0.0,1.0)*16777215.0+0.5);
+                // float32 rounds 16777215 + 0.5 up to 16777216. Clamp again so
+                // saturated density packs as 0xffffff rather than overflowing red.
+                float value=min(16777215.0,floor(clamp(${cache?'texture(cache,(p-cacheMin)/(cacheMax-cacheMin)).r':'proceduralDensity(p,probeFootprint)'},0.0,1.0)*16777215.0+0.5));
                 gl_FragColor=vec4(floor(value/65536.0),floor(mod(value,65536.0)/256.0),mod(value,256.0),255.0)/255.0;
             }`
     });

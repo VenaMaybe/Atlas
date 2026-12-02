@@ -15,6 +15,8 @@ import { createGridController } from './gridController.js';
 import { createMapGrid, createDemoCube, sceneBackground, originSizePixels } from './visualAssets.js';
 import { scaleMeshToPixels } from './screenSize.js';
 import { updateCameraClipping } from './cameraClipping.js';
+import { createMapToolState } from './mapToolState.js';
+import { createMoveTool } from './moveTool.js';
 
 /** One world and editing session, independent of how many map windows are open.
  * @param {(message: string) => void} report
@@ -38,19 +40,26 @@ export function createMapScene(report) {
     const views = [];
     const navigation = createMapNavigation(views, context);
     const cursor = createCursorController(scene, views, context);
+    const toolState = createMapToolState(() => { move.cancel(); placement.cancel(); commands.cancelPendingPlacement(); });
     const commands = createEditorCommands({
         store, selection, history, context, navigation,
-        cancelTools() { placement.cancel(); selectionTool.clear(); },
-        isBusy: () => placement.isActive() || selectionTool.isActive()
+        cancelTools() { move.cancel(); placement.cancel(); selectionTool.clear(); },
+        isBusy: () => move.isActive() || placement.isActive() || selectionTool.isActive(),
+        onPlacementChosen: () => toolState.set('interact')
     });
+    const move = createMoveTool({ views, store, context, selection, targets: celestialScene, cursor, commands,
+        isEnabled: () => toolState.get() === 'move',
+        isBlocked: () => placement.isActive() || selectionTool.isActive(),
+        onStart: () => selectionTool.hideBox(), report });
     const placement = createPositionPlacementTool({ scene, views, cursor, context,
+        isEnabled: () => toolState.get() === 'interact',
         onConfirm(position) {
             try { commands.placeEntity(position); }
             catch (error) { report(error instanceof Error ? error.message : String(error)); }
         }
     });
     const selectionTool = createSelectionTool({ scene, views, context, targets: celestialScene, selection,
-        onFocus: commands.focusEntity, isBlocked: () => placement.isActive() });
+        onFocus: commands.focusEntity, isBlocked: () => move.isActive() || placement.isActive() });
     const unsubscribeSpace = store.subscribe(change => {
         if (change.type !== 'project-replaced' && change.type !== 'project-updated') return;
         const next = store.getSpace(GALACTIC_SPACE_ID);
@@ -67,11 +76,11 @@ export function createMapScene(report) {
     function addView(view) {
         if (views.includes(view)) return;
         views.push(view);
-        cursor.addView(view); placement.addView(view); selectionTool.addView(view);
+        cursor.addView(view); move.addView(view); placement.addView(view); selectionTool.addView(view);
     }
     /** @param {import('./views.js').View} view */
     function removeView(view) {
-        placement.removeView(view); selectionTool.removeView(view); cursor.removeView(view);
+        move.removeView(view); placement.removeView(view); selectionTool.removeView(view); cursor.removeView(view);
         gridController.removeView(view);
         const index = views.indexOf(view);
         if (index !== -1) views.splice(index, 1);
@@ -110,8 +119,8 @@ export function createMapScene(report) {
     frame = requestAnimationFrame(animate);
     function dispose() {
         cancelAnimationFrame(frame);
-        unsubscribeSpace(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
+        unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
         celestialScene.dispose(); gridController.dispose(); cube.removeFromParent();
     }
-    return { store, context, selection, history, commands, renderSettings, celestialScene, views, addView, removeView, placePaletteItemAt, dispose };
+    return { store, context, selection, history, commands, renderSettings, celestialScene, toolState, views, addView, removeView, placePaletteItemAt, dispose };
 }

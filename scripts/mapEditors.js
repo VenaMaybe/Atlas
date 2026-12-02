@@ -4,6 +4,7 @@ import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews } from
 import { cameraForSettings, directionPlane } from './mapCamera.js';
 import { createMapViewControls } from './mapViewControls.js';
 import { createAddEditor, paletteDragType, paletteItems } from './addEditor.js';
+import { createMapViewToolbar } from './mapViewToolbar.js';
 
 /** @param {import('../libraries/blender-workspace/types').Json | undefined} value */
 function record(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -37,6 +38,7 @@ export function createMapEditors(session) {
             view.renderer.domElement.tabIndex = 0;
             const events = new AbortController();
             const canvas = view.renderer.domElement;
+            const toolbar = createMapViewToolbar(host, () => canvas.focus(), session.toolState);
             canvas.addEventListener('dragover', event => {
                 if (!event.dataTransfer?.types.includes(paletteDragType)) return;
                 event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
@@ -115,6 +117,7 @@ export function createMapEditors(session) {
                 },
                 dispose() {
                     events.abort();
+                    toolbar.dispose();
                     session.removeView(view); controls.dispose();
                     view.controls.removeEventListener('end', editor.changed); view.controls.removeEventListener('change', updateGizmo);
                     disposeMapViews([view]);
