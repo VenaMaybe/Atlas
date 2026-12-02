@@ -29,6 +29,32 @@ function setup() {
     return { store, selection, context, history, commands, navigated, setBusy: value => { busy = value; } };
 }
 
+test('enter-selected requires one placed group and leaving follows the parent hierarchy', () => {
+    const { store, selection, context, commands, setBusy } = setup();
+    const parent = store.addCelestialGroup('Parent', { x: 2, y: 0, z: 1 });
+    const child = store.addCelestialGroup('Child', { x: 3, y: 0, z: 1 }, 'galaxy', parent.id);
+    const body = store.addCelestialObject('Star', 'star', { x: 0, y: 0, z: 0 });
+    for (const ids of [[], [parent.id, child.id], [body.id]]) {
+        selection.setIds(ids);
+        assert.equal(commands.canEnterSelectedGroup(), false);
+        assert.throws(commands.enterSelectedGroup, /one placed celestial group/);
+    }
+    store.updateEntity(child.id, { placed: false }); selection.setIds([child.id]);
+    assert.equal(commands.canEnterSelectedGroup(), false);
+    store.updateEntity(child.id, { placed: true });
+    const positions = store.getEntities().map(entity => entity.position);
+    selection.setIds([parent.id]); commands.enterSelectedGroup();
+    assert.equal(context.focusGroupId, parent.id);
+    assert.equal(commands.canEnterSelectedGroup(), false);
+    selection.setIds([child.id]); commands.enterSelectedGroup();
+    assert.equal(context.focusGroupId, child.id);
+    setBusy(true); assert.throws(commands.leaveCelestialGroup, /Finish/); setBusy(false);
+    commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, parent.id);
+    commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, null);
+    commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, null);
+    assert.deepEqual(store.getEntities().map(entity => entity.position), positions);
+});
+
 test("live edits to one field undo as one action, with separate sessions kept separate", () => {
     const { store, commands } = setup();
     const record = store.addCelestialGroup("Original", { x: 0, y: 0, z: 0 });

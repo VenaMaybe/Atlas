@@ -124,7 +124,8 @@ export function createGridController(grid, context) {
     /** @type {Map<import('./views.js').View, Map<string, ReturnType<typeof createGridRulerLabel>>>} */
     const rulers = new Map();
     /** @type {WeakMap<import('./views.js').View, RulerTransition>} */
-    const transitions = new WeakMap();
+    let transitions = new WeakMap();
+    let transitionFrame = `${context.spaceId}:${context.unit}:${context.rootUnit}`;
     const labelPosition = new Vector3();
     const edgeRoot = new Group(); edgeRoot.visible = false;
     const edgeRuler = createGroundRuler(); edgeRoot.add(edgeRuler); context.frame.add(edgeRoot);
@@ -197,6 +198,13 @@ export function createGridController(grid, context) {
         const units = cameraSpan(view.camera, view.controls?.target ?? context.getOrigin()) / getViewCanvas(view).clientHeight;
         if (!Number.isFinite(units) || units <= 0) { grid.visible = false; return; }
         const localPixel = units / context.unitScale;
+        const currentFrame = `${context.spaceId}:${context.unit}:${context.rootUnit}`;
+        if (currentFrame !== transitionFrame) {
+            // Enter/exit jumps to a new scale. Old ruler families belong to the previous frame;
+            // crossfading them here makes the new grid and labels briefly flash.
+            transitions = new WeakMap();
+            transitionFrame = currentFrame;
+        }
         const previous = transitions.get(view);
         const displayUnit = chooseRulerUnit(localPixel, context.unit, previous?.toUnit);
         const transition = rulerTransition(previous, displayUnit, performance.now());

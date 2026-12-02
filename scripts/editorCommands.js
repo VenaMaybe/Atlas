@@ -177,9 +177,6 @@ export function createEditorCommands({ store, selection, history, context, navig
             [p.x,p.y,p.z].forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],n); });
         }
         if (!Number.isFinite(min[0])) throw Error('Select a placed object to frame.');
-        if (min.every((n,i)=>n===max[i])) {
-            navigation.focusAt({x:min[0],y:min[1],z:min[2]});return;
-        }
         navigation.frameBounds(min,max);
     }
 
@@ -213,12 +210,24 @@ export function createEditorCommands({ store, selection, history, context, navig
             navigation.enterSpace(space, origin, gridSpacing);
         }
     }
+    function canEnterSelectedGroup() {
+        const ids = selection.getIds();
+        return ids.length === 1 && ids[0] !== context.focusGroupId &&
+            store.getEntity(ids[0])?.kind === 'celestialGroup' && isEntityPlaced(store.getSnapshot(), ids[0]);
+    }
+    function enterSelectedGroup() {
+        requireIdle();
+        if (!canEnterSelectedGroup()) throw new Error('Select one placed celestial group to enter.');
+        enterCelestialGroup(selection.getIds()[0]);
+    }
     function home() {
         requireIdle();
         const root = store.getSpace(GALACTIC_SPACE_ID);
         if (root) navigation.enterSpace(root, { x: 0, y: 0, z: 0 });
     }
     function leaveCelestialGroup() {
+        requireIdle();
+        if (!context.focusGroupId) return;
         const group = context.focusGroupId ? store.getEntity(context.focusGroupId) : null;
         if (group?.parentGroupId) enterCelestialGroup(group.parentGroupId);
         else home();
@@ -228,6 +237,6 @@ export function createEditorCommands({ store, selection, history, context, navig
         navigation.reset();
     }
     return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
-        importCatalog, openProject, undo, redo, focusEntity, frameSelected, enterCelestialGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
+        importCatalog, openProject, undo, redo, focusEntity, frameSelected, enterCelestialGroup, canEnterSelectedGroup, enterSelectedGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

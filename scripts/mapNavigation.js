@@ -59,10 +59,17 @@ export function createMapNavigation(views, context) {
      * @param {number[]} min @param {number[]} max */
     function frameBounds(min,max) {
         const center = new THREE.Vector3(...min.map((n,i) => (n+max[i])/2));
-        const radius = Math.max(Number.EPSILON, Math.hypot(...min.map((n,i) => max[i]-n))/2);
-        context.setOrigin(center);
-        context.setGridSpacing(radius / (8 * context.unitScale));
-        for (const {camera,controls,element} of views) {
+        const radius = Math.hypot(...min.map((n,i) => max[i]-n))/2;
+        // Framing is camera navigation only. Each editor remembers the fitted span
+        // for Space; Home still uses the unchanged editing frame and grid scale.
+        for (const {camera,controls,element,framed} of views) {
+            if (radius===0) {
+                camera.position.add(center.clone().sub(controls.target));
+                controls.target.copy(center);
+                framed?.();
+                controls.update();controls.dispatchEvent({type:'end'});
+                continue;
+            }
             const direction = camera.position.clone().sub(controls.target).normalize();
             if (!direction.lengthSq()) direction.set(0,1,0);
             controls.target.copy(center);
@@ -77,7 +84,7 @@ export function createMapNavigation(views, context) {
                 const angle=Math.min(halfFov,Math.atan(Math.tan(halfFov)*aspect));
                 camera.position.copy(center).addScaledVector(direction,radius*1.2/Math.sin(angle));
             }
-            camera.updateProjectionMatrix();controls.update();controls.saveState();controls.dispatchEvent({type:'end'});
+            camera.updateProjectionMatrix();controls.update();framed?.();controls.dispatchEvent({type:'end'});
         }
     }
 

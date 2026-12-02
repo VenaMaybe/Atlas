@@ -1,7 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews, getViewCanvas } from './views.js';
-import { cameraForSettings, directionPlane } from './mapCamera.js';
+import { cameraForSettings, cameraSpan, directionPlane } from './mapCamera.js';
 import { createMapViewControls } from './mapViewControls.js';
 import { createAddEditor, paletteDragType, paletteItems } from './addEditor.js';
 import { createMapViewToolbar } from './mapViewToolbar.js';
@@ -35,10 +35,21 @@ export function createMapEditors(session) {
             const view = createMapView(host, camera, session.rendering);
             view.plane = directionPlane(settings.direction);
             view.controls.target.copy(target); view.controls.update(); view.controls.saveState();
+            // Older layouts lack a reset span. Preserve their loaded apparent
+            // scale rather than shrinking an already framed galaxy on Space.
+            const loadedSpan = camera instanceof THREE.OrthographicCamera ?
+                (typeof state.viewHeight==='number'&&Number.isFinite(state.viewHeight)&&state.viewHeight>0 ? state.viewHeight : camera.userData.viewHeight)/camera.zoom :
+                cameraSpan(camera,view.controls.target);
+            let resetSpan = typeof state.resetSpan==='number'&&Number.isFinite(state.resetSpan)&&state.resetSpan>0 ? state.resetSpan : loadedSpan;
+            const resetTarget = isVector(state.resetTarget) ? new THREE.Vector3(...state.resetTarget) : target.clone();
+            view.framed = () => {
+                resetSpan=cameraSpan(view.camera,view.controls.target);
+                resetTarget.copy(view.controls.target);
+            };
             getViewCanvas(view).tabIndex = 0;
             const events = new AbortController();
             const canvas = getViewCanvas(view);
-            const toolbar = createMapViewToolbar(host, () => canvas.focus(), session.toolState, session.frameSelected);
+            const toolbar = createMapViewToolbar(host, () => canvas.focus(), session);
             canvas.addEventListener('dragover', event => {
                 if (!event.dataTransfer?.types.includes(paletteDragType)) return;
                 event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
@@ -69,9 +80,19 @@ export function createMapEditors(session) {
                 if (visible) session.addView(view);
                 updateControls(); editor.changed();
             }
-            view.reset = () => {
-                const target = session.context.getOrigin();
-                const camera = cameraForSettings(settings, target, undefined, 20 / 0.9 * session.context.gridScale);
+            view.reset = (mode) => {
+                const home=mode!=='view';
+                const target = home ? session.context.getOrigin() : resetTarget.clone();
+                if(home){
+                    resetSpan=20 / 0.9 * session.context.gridScale;
+                    resetTarget.copy(target);
+                }
+                const camera = cameraForSettings(settings, target, undefined, resetSpan);
+                if(mode==='home'){
+                    const distance=camera.position.distanceTo(target);
+                    camera.position.copy(target).addScaledVector(view.camera.getWorldDirection(new THREE.Vector3()),-distance);
+                    camera.up.copy(view.camera.up);camera.quaternion.copy(view.camera.quaternion);
+                }
                 applyCamera(settings, camera, target);
             };
             function updateGizmo() {
@@ -102,7 +123,7 @@ export function createMapEditors(session) {
             }
             bindControls(); updateControls();
             return {
-                save: () => ({ ...settings, position: view.camera.position.toArray(), target: view.controls.target.toArray(),
+                save: () => ({ ...settings, resetSpan, resetTarget:resetTarget.toArray(), position: view.camera.position.toArray(), target: view.controls.target.toArray(),
                     up: view.camera.up.toArray(), zoom: view.camera.zoom, viewHeight: /** @type {number} */ (view.camera.userData.viewHeight) }),
                 resize() { resizeMapViews([view]); updateGizmo(); },
                 visibility(shown) {

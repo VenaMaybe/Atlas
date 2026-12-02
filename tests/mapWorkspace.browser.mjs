@@ -70,6 +70,7 @@ try {
         await wait(120);
     }
     const key = (key, code, modifiers = 0) => call('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers });
+    const homeAll=async()=>{await evaluate(`app.commands.resetCameras();true`);await wait(150);};
     await call('Runtime.enable'); await call('Page.enable');
     await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
     for (let i = 0; i < 100; i++) { if (await evaluate(`document.querySelectorAll('.map-view canvas').length===4`)) break; await wait(100); }
@@ -154,15 +155,37 @@ try {
     // Space restores actual defaults, rather than whichever pan/orbit was loaded last.
     await evaluate(`window.cameraDefaults=await import('./scripts/mapCamera.js');window.THREE=await import('three');window.defaultCamerasMatch=()=>app.workspace.getLayout().areas.every(area=>{const s=area.states.map,target=app.editingContext.getOrigin(),expected=cameraDefaults.cameraForSettings(s,target,undefined,20/0.9*app.editingContext.gridScale),actual=new THREE.Vector3(...s.position);return actual.distanceTo(expected.position)/expected.position.distanceTo(target)<1e-5&&new THREE.Vector3(...s.target).distanceTo(target)<1e-10&&s.zoom===1&&Math.abs(s.viewHeight/(20/0.9*app.editingContext.gridScale)-1)<1e-10});true`);
     await evaluate(`document.querySelector('[data-area="map"] canvas').focus()`);
-    await key(' ', 'Space'); await wait(150);
-    await check(`defaultCamerasMatch()`, 'Space restores default angle, target, zoom and lens framing after reload');
+    await homeAll();
+    await check(`defaultCamerasMatch()`, 'Session reset restores default angle, target, zoom and lens framing after reload');
     const wheelCanvas = await bounds('[data-area="right"] canvas');
     await mouse('mouseMoved', {x:wheelCanvas.x+wheelCanvas.width*0.7,y:wheelCanvas.y+wheelCanvas.height*0.6});
     await mouse('mouseWheel', {x:wheelCanvas.x+wheelCanvas.width*0.7,y:wheelCanvas.y+wheelCanvas.height*0.6}, {deltaX:0,deltaY:-250});
     await drag('[data-area="map"] canvas', 45, 25);
     await check(`!defaultCamerasMatch()`, 'zooming and orbiting move away from the reset defaults');
-    await key(' ', 'Space'); await wait(150);
-    await check(`defaultCamerasMatch()&&app.workspace.getLayout().areas.find(a=>a.id==='right').states.map.reverse`, 'repeated Space restores the same defaults while preserving each view mode and reverse direction');
+    await homeAll();
+    await check(`defaultCamerasMatch()&&app.workspace.getLayout().areas.find(a=>a.id==='right').states.map.reverse`, 'repeated session reset restores defaults while preserving each view mode and reverse direction');
+    await evaluate(`window.pointFrameBefore=app.workspace.getLayout();window.pointFrameOrigin=app.editingContext.getOrigin().toArray();window.pointFrameGrid=app.editingContext.gridSpacing;app.commands.setPlacementType('star');app.commands.placeEntity({x:20000,y:50,z:-10000});window.framePointId=app.selectionState.getIds()[0];document.querySelector('[data-area="map"] canvas').focus();true`);
+    await key('f','KeyF');await wait(150);
+    await check(`app.workspace.getLayout().areas.every(a=>{const before=pointFrameBefore.areas.find(b=>b.id===a.id).states.map,s=a.states.map;return s.viewHeight===before.viewHeight&&s.zoom===before.zoom&&new THREE.Vector3(...s.target).distanceTo(new THREE.Vector3(20000,50,-10000))<1e-8;})&&app.editingContext.getOrigin().toArray().join()===pointFrameOrigin.join()&&app.editingContext.gridSpacing===pointFrameGrid`, 'framing one ordinary object preserves zoom, lens span and the Space reset baseline');
+    await homeAll();
+    await check(`defaultCamerasMatch()`, 'Session reset after single-object framing restores the original default cameras');
+    await evaluate(`app.selectionState.setIds([framePointId]);app.commands.deleteSelected();true`);
+    await evaluate(`app.commands.setPlacementType('star');app.commands.placeEntity({x:10000,y:50,z:-1000});window.resetA=app.selectionState.getIds()[0];app.commands.placeEntity({x:20000,y:500,z:1000});window.resetB=app.selectionState.getIds()[0];app.selectionState.setIds([resetA,resetB]);document.querySelector('[data-area="map"] canvas').focus();true`);
+    await key('f','KeyF');await wait(150);
+    await evaluate(`window.fitted=app.workspace.getLayout().areas.find(a=>a.id==='map').states.map;window.unaffected=JSON.stringify(app.workspace.getLayout().areas.filter(a=>a.id!=='map').map(a=>a.states.map));window.unaffectedCamerasMatch=()=>{const current=app.workspace.getLayout().areas.filter(a=>a.id!=='map').map(a=>a.states.map);return JSON.parse(unaffected).every((before,i)=>Object.entries(before).every(([key,value])=>Array.isArray(value)?value.every((n,j)=>Math.abs(n-current[i][key][j])<1e-8):value===current[i][key]));};window.editingBeforeReset=JSON.stringify([app.editingContext.getOrigin().toArray(),app.editingContext.gridSpacing]);true`);
+    await drag('[data-area="map"] canvas',35,15);
+    await drag('[data-area="map"] canvas',20,10,'middle');
+    const zoomRect=await bounds('[data-area="map"] canvas');
+    await mouse('mouseWheel',{x:zoomRect.x+zoomRect.width/2,y:zoomRect.y+zoomRect.height/2},{deltaX:0,deltaY:-200});await wait(150);
+    await evaluate(`window.resetTarget=app.workspace.getLayout().areas.find(a=>a.id==='map').states.map.target;document.querySelector('[data-area="map"] canvas').focus();true`);
+    await check(`new THREE.Vector3(...resetTarget).distanceTo(new THREE.Vector3(...fitted.target))>1`, 'panning actually moves away from the remembered frame center');
+    await key(' ','Space');await wait(150);
+    await check(`(()=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='map').states.map,expected=cameraDefaults.cameraForSettings(s,new THREE.Vector3(...fitted.target),undefined,fitted.resetSpan);return new THREE.Vector3(...s.target).distanceTo(new THREE.Vector3(...fitted.target))<1e-8&&new THREE.Vector3(...s.position).distanceTo(expected.position)/fitted.resetSpan<1e-5&&s.zoom===1&&s.viewHeight===fitted.resetSpan;})()&&unaffectedCamerasMatch()`, 'Space recenters on the remembered framed position and restores its default angle and scale in only the invoked view');
+    await drag('[data-area="map"] canvas',45,20);
+    await evaluate(`window.homeDirection=(()=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='map').states.map;return new THREE.Vector3(...s.position).sub(new THREE.Vector3(...s.target)).normalize().toArray();})();true`);
+    await key(' ','Space',8);await wait(150);
+    await check(`(()=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='map').states.map,target=app.editingContext.getOrigin(),offset=new THREE.Vector3(...s.position).sub(target),expected=cameraDefaults.cameraForSettings(s,target,undefined,20/.9*app.editingContext.gridScale);return new THREE.Vector3(...s.target).distanceTo(target)<1e-8&&offset.clone().normalize().distanceTo(new THREE.Vector3(...homeDirection))<1e-8&&Math.abs(offset.length()/expected.position.distanceTo(target)-1)<1e-8;})()&&unaffectedCamerasMatch()&&JSON.stringify([app.editingContext.getOrigin().toArray(),app.editingContext.gridSpacing])===editingBeforeReset`, 'Shift-Space returns the invoked view home at default scale while preserving rotation, the editing frame and other cameras');
+    await evaluate(`app.selectionState.setIds([resetA,resetB]);app.commands.deleteSelected();true`);await homeAll();
     // Palette windows share the placement choice and use the existing world/history.
     await click('[data-area="front"] .area-editor-tab .workspace-dropdown-trigger');
     await check(`[...document.querySelectorAll('.workspace-dropdown-menu [role="option"]')].some(e=>e.textContent.includes('Add'))`, 'Add is available beside Map view in the editor menu');
@@ -242,6 +265,61 @@ try {
     await wait(250); await call('Page.reload'); await wait(600);
     await evaluate(`window.app=await import('./scripts/map.js');true`);
     await check(`app.workspace.getLayout().areas.find(a=>a.id==='front').editor==='yaml'&&!!document.querySelector('[data-area="front"] .yaml-panel')`, 'reload restores the YAML editor window type');
+    // Real Shift-click selection and group navigation share the same toolbar/keyboard commands.
+    await evaluate(`window.THREE=await import('three');
+        for(const [label,value] of [['Projection','orthographic'],['View direction','top']]){const s=document.querySelector('[data-area="top"] [aria-label="'+label+'"]');s.value=value;s.dispatchEvent(new Event('change'));}
+        app.commands.home();app.commands.resetCameras();
+        window.outer=app.worldStore.addCelestialGroup('Outer navigation group',{x:-6,y:0,z:-4},'galaxy',null,'association');
+        window.peer=app.worldStore.addCelestialGroup('Peer navigation group',{x:6,y:0,z:-4},'galaxy',null,'association');
+        window.topPoint=position=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='top').states.map,r=document.querySelector('[data-area="top"] canvas').getBoundingClientRect(),h=s.viewHeight,camera=new THREE.OrthographicCamera(-h*r.width/r.height/2,h*r.width/r.height/2,h/2,-h/2,.001,1e9);camera.position.fromArray(s.position);camera.up.fromArray(s.up);camera.zoom=s.zoom;camera.lookAt(new THREE.Vector3(...s.target));camera.updateProjectionMatrix();camera.updateMatrixWorld();const p=new THREE.Vector3(position.x,position.y,position.z).project(camera);return{x:r.x+(p.x+1)*r.width/2,y:r.y+(1-p.y)*r.height/2};};true`);
+    await wait(120);
+    const clickEntity = async (name, shift = false) => {
+        const p=await evaluate(`topPoint(${name}.position)`),modifiers=shift?8:0;
+        await mouse('mouseMoved',p,{modifiers});
+        await mouse('mousePressed',p,{button:'left',buttons:1,clickCount:1,modifiers});
+        await mouse('mouseReleased',p,{button:'left',buttons:0,clickCount:1,modifiers});await wait(90);
+    };
+    await clickEntity('outer');await clickEntity('peer',true);
+    await check(`app.selectionState.getIds().length===2&&app.selectionState.getIds().includes(outer.id)&&app.selectionState.getIds().includes(peer.id)&&document.querySelector('[data-area="top"] [aria-label="Enter group"]').disabled&&document.querySelector('[data-area="top"] [aria-label="Exit group"]').disabled`, 'Shift-click builds a multi-selection and group controls disable for multiple selections/root');
+    await clickEntity('peer',true);
+    await check(`app.selectionState.getIds().length===1&&app.selectionState.getIds()[0]===outer.id&&!document.querySelector('[data-area="top"] [aria-label="Enter group"]').disabled`, 'Shift-click toggles an object off and enables Enter for one group');
+    await evaluate(`window.inner=app.worldStore.addCelestialGroup('Inner navigation group',{x:-5,y:0,z:-4},'galaxy',outer.id,'association');document.querySelector('[data-area="top"] canvas').focus();true`);
+    await key('c','KeyC',2);await wait(80);
+    await check(`app.editingContext.focusGroupId===null`, 'Ctrl-C does not enter a group');
+    await key('c','KeyC');await wait(100);
+    await check(`app.editingContext.focusGroupId===outer.id&&!document.querySelector('[data-area="top"] [aria-label="Exit group"]').disabled&&document.querySelector('[data-area="top"] [aria-label="Enter group"]').disabled`, 'C enters the selected group and updates toolbar availability');
+    await evaluate(`ace.edit(document.querySelector('[data-area="front"] [data-yaml-element="yaml-input"]')).focus();true`);
+    await key('x','KeyX');await wait(80);
+    await check(`app.editingContext.focusGroupId===outer.id`, 'Typing X in YAML does not leave a group');
+    await evaluate(`app.selectionState.setIds([inner.id]);document.querySelector('[data-area="top"] canvas').focus();true`);
+    await key('c','KeyC');await wait(100);
+    await check(`app.editingContext.focusGroupId===inner.id`, 'C enters a nested group');
+    await key('x','KeyX');await wait(100);
+    await check(`app.editingContext.focusGroupId===outer.id`, 'X leaves for the containing group');
+    await key('x','KeyX');await wait(100);
+    await check(`app.editingContext.focusGroupId===null&&document.querySelector('[data-area="top"] [aria-label="Exit group"]').disabled`, 'X returns to the root and disables Exit');
+    await evaluate(`app.selectionState.setIds([outer.id]);document.querySelector('[data-area="top"] canvas').focus();true`);
+    await key('m','KeyM');
+    await click('[data-area="top"] [aria-label="Enter group"]');
+    await check(`app.editingContext.focusGroupId===outer.id&&document.querySelector('[data-area="top"] [aria-label="Move"]').getAttribute('aria-pressed')==='true'&&document.activeElement===document.querySelector('[data-area="top"] canvas')`, 'Enter toolbar action navigates without changing the active tool and returns focus to the map');
+    const groupScreenshot=await call('Page.captureScreenshot',{format:'png'});
+    await fs.writeFile(path.join(profile,'map-group-navigation.png'),Buffer.from(groupScreenshot.data,'base64'));console.log(path.join(profile,'map-group-navigation.png'));
+    await click('[data-area="top"] [aria-label="Exit group"]');
+    await check(`await(async()=>{const {createCoordinateResolver}=await import('./scripts/celestialScene.js'),resolver=createCoordinateResolver(app.worldStore.getSnapshot());return app.editingContext.focusGroupId===null&&resolver.positionOf(outer.id).x===-6&&resolver.positionOf(inner.id).x===-5;})()`, 'Exit toolbar action returns to the root without changing world positions');
+    // Inspect the first rendered frames after a real ly/AU context jump, including label opacity.
+    await evaluate(`window.gridSamples=[];window.beforeGridRender=THREE.Scene.prototype.onBeforeRender;
+        THREE.Scene.prototype.onBeforeRender=function(renderer,...args){
+            const area=renderer.domElement.dataset.mapArea||renderer.domElement.closest('[data-area]')?.dataset.area;
+            this.traverse(node=>{if(area==='top'&&node.material?.uniforms?.scaleBlend)gridSamples.push({space:app.editingContext.spaceId,blend:node.material.uniforms.scaleBlend.value,unit:node.userData.rulerUnit,zeroLabels:node.children.filter(child=>child.visible&&child.material?.map&&child.material.opacity===0).length});});
+            return beforeGridRender.call(this,renderer,...args);};
+        window.localGroup=app.worldStore.addCelestialGroup('Local AU group',{x:0,y:0,z:0});app.selectionState.setIds([localGroup.id]);app.commands.enterSelectedGroup();true`);
+    await wait(80);
+    await check(`gridSamples.length>0&&gridSamples.every(sample=>sample.unit==='au'&&sample.blend===1&&sample.zeroLabels===0)`, 'Entering an AU group renders the new grid and numbers immediately without stale crossfades');
+    await evaluate(`gridSamples.length=0;app.commands.leaveCelestialGroup();true`);
+    for (let i=0;i<40;i++) { if (await evaluate(`gridSamples.length>0`)) break; await wait(25); }
+    await check(`gridSamples.length>0&&gridSamples.every(sample=>sample.unit==='ly'&&sample.blend===1&&sample.zeroLabels===0)`, 'Exiting to light years renders a complete grid from the first frame');
+    await evaluate(`THREE.Scene.prototype.onBeforeRender=beforeGridRender;true`);
+    await check(`getComputedStyle(document.querySelector('[data-area="top"] .map-tool-gap')).height==='8px'&&getComputedStyle(document.querySelector('[data-area="top"] .map-tool-gap')).backgroundColor==='rgba(0, 0, 0, 0)'`, 'Group navigation is separated from the first three tools by an empty gap');
     await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/legacy.html` });
     for (let i = 0; i < 100; i++) { if (await evaluate(`document.querySelectorAll('#placer-container canvas,#map-container canvas').length===2`)) break; await wait(100); }
     await check(`document.querySelectorAll('#placer-container canvas,#map-container canvas').length===2&&!!document.querySelector('.yaml-panel')`, 'previous interface remains available on the legacy page');

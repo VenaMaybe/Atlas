@@ -20,6 +20,33 @@ import { worldUnitsPerPixel } from '../scripts/screenSize.js';
 
 const orthographic = direction => cameraForSettings({ direction, projection: 'orthographic', reverse: false }, new THREE.Vector3());
 
+test('entering and leaving editing spaces resets stale grid crossfades in every view', () => {
+    const root = emptyProject().spaces[0], context = createEditingContext(root);
+    const grid = createMapGrid(); context.frame.add(grid);
+    const controller = createGridController(grid, context);
+    const views = ['top', 'front'].map(direction => {
+        const camera = orthographic(direction), target = new THREE.Vector3();
+        return { camera, plane: directionPlane(direction), renderer: { domElement: { clientHeight: 500, clientWidth: 500 } },
+            controls: { target, update() { camera.lookAt(target); camera.updateMatrixWorld(); }, saveState() {} } };
+    });
+    const navigation = createMapNavigation(views, context);
+    for (const view of views) controller.prepareForView(view);
+    for (const unit of ['au', 'km', 'ly']) {
+        const space = unit === 'ly' ? root : { ...root, id: `local-${unit}`, unit, parentGroupId: `group-${unit}` };
+        navigation.enterSpace(space, { x: 2, y: 1, z: 3 });
+        for (const view of views) {
+            controller.prepareForView(view);
+            assert.equal(grid.userData.rulerUnit, unit);
+            assert.equal(grid.material.uniforms.scaleBlend.value, 1, `${view.plane} immediately uses the new ${unit} frame`);
+            assert.equal(grid.material.uniforms.previousFineSpacing.value, grid.material.uniforms.fineSpacing.value);
+        }
+    }
+    views[0].camera.zoom = 1000; views[0].camera.updateProjectionMatrix();
+    controller.prepareForView(views[0]);
+    assert.ok(grid.material.uniforms.scaleBlend.value < 1, 'ordinary zoom still crossfades units within the same space');
+    controller.dispose();
+});
+
 for (const projection of ['perspective','orthographic']) {
     test(`${projection} grid extent stays stable through panning and offset orbiting, and follows zoom`, () => {
         const context = createEditingContext(emptyProject().spaces[0]);

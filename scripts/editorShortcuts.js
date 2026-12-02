@@ -4,9 +4,10 @@
  * @param {import('./editorUI.js').PanelActions} options.actions
  * @param {() => void} options.save
  * @param {() => void} [options.open]
+ * @param {(home:boolean,target:Element|null)=>void} [options.navigateView]
  * @param {ReturnType<import('./mapToolState.js').createMapToolState>} [options.toolState]
  */
-export function createEditorShortcuts({ commands, actions, save, open, toolState }) {
+export function createEditorShortcuts({ commands, actions, save, open, toolState, navigateView }) {
     const events = new AbortController();
     window.addEventListener("keydown", event => {
         if (event.defaultPrevented || event.repeat || event.altKey) return;
@@ -26,8 +27,10 @@ export function createEditorShortcuts({ commands, actions, save, open, toolState
             action = () => toolState.set(key === 'm' ? 'move' : 'interact');
         } else if (!typing && !inPanel) {
             if (event.key === "Delete") action = commands.deleteSelected;
+            else if (!event.shiftKey && target?.closest('.map-view') && key === 'c') action = commands.enterSelectedGroup;
+            else if (!event.shiftKey && target?.closest('.map-view') && key === 'x') action = commands.leaveCelestialGroup;
             else if (key === 'f') action = commands.frameSelected;
-            else if (event.code === "Space") action = event.shiftKey ? commands.home : commands.resetCameras;
+            else if (event.code === "Space") action = navigateView ? () => navigateView(event.shiftKey,target) : event.shiftKey ? commands.home : commands.resetCameras;
         }
 
         if (action) {

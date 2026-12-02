@@ -2,10 +2,10 @@
 /** Floating map tools, with one shared Select/place or Move interaction.
  * @param {HTMLElement} host
  * @param {() => void} focusMap
- * @param {ReturnType<import('./mapToolState.js').createMapToolState>} toolState
- * @param {()=>void} frameSelected
+ * @param {ReturnType<import('./mapScene.js').createMapScene>} session
  */
-export function createMapViewToolbar(host, focusMap, toolState, frameSelected) {
+export function createMapViewToolbar(host, focusMap, session) {
+    const { toolState, frameSelected, commands, context, selection, store } = session;
     const toolbar = document.createElement('div');
     toolbar.className = 'map-tool-toolbar';
     toolbar.setAttribute('role', 'toolbar');
@@ -38,16 +38,33 @@ export function createMapViewToolbar(host, focusMap, toolState, frameSelected) {
     frame.title='Frame selection (F)';frame.setAttribute('aria-label','Frame selection');frame.setAttribute('aria-keyshortcuts','f');
     frame.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5M8 8h8v8H8Z"/></svg>';
     const chooseFrame=()=>{frameSelected();focusMap();};frame.addEventListener('click',chooseFrame);
-    toolbar.append(interact, move, frame); host.append(toolbar);
+    const separator = document.createElement('div');
+    separator.className = 'map-tool-gap'; separator.setAttribute('aria-hidden', 'true');
+    const enter = document.createElement('button');
+    enter.type = 'button'; enter.className = 'map-tool-button';
+    enter.title = 'Enter selected celestial group (C)'; enter.setAttribute('aria-label', 'Enter group'); enter.setAttribute('aria-keyshortcuts', 'c');
+    enter.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h6l2 3h10v13H3v-3M2 12h12m-4-4 4 4-4 4"/></svg>';
+    const exit = document.createElement('button');
+    exit.type = 'button'; exit.className = 'map-tool-button';
+    exit.title = 'Leave celestial group for its parent (X)'; exit.setAttribute('aria-label', 'Exit group'); exit.setAttribute('aria-keyshortcuts', 'x');
+    exit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h6l2 3h10v13H3v-3M14 12H2m4-4-4 4 4 4"/></svg>';
+    const enterGroup = () => { session.navigateGroup(true); focusMap(); };
+    const exitGroup = () => { session.navigateGroup(false); focusMap(); };
+    enter.addEventListener('click', enterGroup); exit.addEventListener('click', exitGroup);
+    toolbar.append(interact, move, frame, separator, enter, exit); host.append(toolbar);
     function render() {
         host.dataset.mapTool = toolState.get();
         interact.setAttribute('aria-pressed', String(toolState.get() === 'interact'));
         move.setAttribute('aria-pressed', String(toolState.get() === 'move'));
+        enter.disabled = !commands.canEnterSelectedGroup();
+        exit.disabled = !context.focusGroupId;
     }
-    const unsubscribe = toolState.subscribe(render); render();
+    const unsubscribers = [toolState.subscribe(render), selection.subscribe(render), context.subscribe(render), store.subscribe(render)]; render();
     return { dispose() {
-        unsubscribe(); interact.removeEventListener('click', selectPlace);
+        for (const unsubscribe of unsubscribers) unsubscribe();
+        interact.removeEventListener('click', selectPlace);
         move.removeEventListener('click', chooseMove); toolbar.remove();
         frame.removeEventListener('click',chooseFrame);
+        enter.removeEventListener('click', enterGroup); exit.removeEventListener('click', exitGroup);
     } };
 }

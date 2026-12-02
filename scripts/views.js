@@ -19,7 +19,8 @@ const inputEvents = new WeakMap();
  * @property {ReturnType<import('./mapRendering.js').createMapRendering>} [rendering] Shared rendering owner for workspace Map Views.
  * @property {OrbitControls} controls
  * @property {import('./viewPlane.js').ViewPlane} [plane] Editing plane for placement and selection.
- * @property {() => void} [reset] Restore the editor's default camera around the editing focus.
+ * @property {(mode?:'view'|'home') => void} [reset] Restore the editor's default camera around the editing focus.
+ * @property {() => void} [framed] Remember the fitted span as this editor's reset scale.
  */
 
 /** @param {string | HTMLElement} container @param {MapCamera} camera

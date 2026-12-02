@@ -77,10 +77,10 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         selection.clear();
     }
 
-    /** @param {THREE.Vector3 | null} point @param {import('./views.js').View} view */
-    function selectSingle(point, view) {
+    /** @param {THREE.Vector3 | null} point @param {import('./views.js').View} view @param {boolean} [additive] */
+    function selectSingle(point, view, additive = false) {
         box.visible = false;
-        if (!point) { selection.clear(); return null; }
+        if (!point) { if (!additive) selection.clear(); return null; }
         let nearestDistance = Infinity;
         /** @type {string | null} */
         let nearest = null;
@@ -91,7 +91,13 @@ export function createSelectionTool({ scene, views, context, targets, selection,
                 nearest = footprint.id;
             }
         }
-        selection.setIds(nearest ? [nearest] : []);
+        if (additive) {
+            if (nearest) {
+                const ids = new Set(selection.getIds());
+                if (ids.has(nearest)) ids.delete(nearest); else ids.add(nearest);
+                selection.setIds(ids);
+            }
+        } else selection.setIds(nearest ? [nearest] : []);
         return nearest;
     }
 
@@ -130,7 +136,9 @@ export function createSelectionTool({ scene, views, context, targets, selection,
             if (event.shiftKey) {
                 const point = groundHit(view, event);
                 if (!point) return;
-                clear();
+                click = null;
+                finishDrag();
+                box.visible = false;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 start.copy(point);
@@ -157,7 +165,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 const point = groundHit(view, event);
-                if (point) updateBox(point, view);
+                if (point && drag.distance > 16) updateBox(point, view);
             }
         }, { capture: true, signal: events.signal });
 
@@ -169,7 +177,7 @@ export function createSelectionTool({ scene, views, context, targets, selection,
                 const point = groundHit(view, event);
                 const distance = Math.max(drag.distance,
                     (event.clientX - drag.x) ** 2 + (event.clientY - drag.y) ** 2);
-                if (distance <= 16) selectSingle(point, view);
+                if (distance <= 16) selectSingle(point, view, true);
                 else if (point) updateBox(point, view);
                 finishDrag();
             } else if (click?.view === view && click.pointerId === event.pointerId) {

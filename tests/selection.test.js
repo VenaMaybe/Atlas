@@ -119,6 +119,26 @@ test("single-click selects a ground footprint in either view despite system heig
     assert.deepEqual(selection.getIds(), []);
 });
 
+test('Shift-click toggles membership across views without clearing on press or small pointer motion', t => {
+    const { selection, first, second, click, pointer, views } = setup(t);
+    click(99, 49);
+    pointer('pointerdown', 102, 52, { shift: true, view: 1 });
+    assert.deepEqual(selection.getIds(), [first.id]);
+    pointer('pointermove', 102.01, 52, { shift: true, view: 1 });
+    assert.deepEqual(selection.getIds(), [first.id]);
+    pointer('pointerup', 102.01, 52, { shift: true, view: 1 });
+    assert.deepEqual(new Set(selection.getIds()), new Set([first.id, second.id]));
+    pointer('pointerdown', 99, 49, { shift: true });
+    pointer('pointerup', 99, 49, { shift: true });
+    assert.deepEqual(selection.getIds(), [second.id]);
+    pointer('pointerdown', 95, 45, { shift: true });
+    pointer('pointerup', 95, 45, { shift: true });
+    assert.deepEqual(selection.getIds(), [second.id]);
+    assert.ok(views.every(view => view.controls.enabled));
+    click(99, 49);
+    assert.deepEqual(selection.getIds(), [first.id]);
+});
+
 test("Shift-drag selects overlapping footprints and keeps the box in both views until cleared", t => {
     const { selection, first, second, outside, drag, box, dot, views } = setup(t);
     drag(97, 47, 104, 54);

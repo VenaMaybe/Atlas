@@ -105,7 +105,7 @@ export function createWorldVolume(changed) {
     /** OrbitControls can change the last few floating-point bits on update even
      * without input. Ignore numerical drift well below a pigment pixel.
      * @param {number[]} values */
-    const imageValues=values=>values.map(n=>Math.abs(n)<1e-12?0:Number(n.toPrecision(12)));
+    const imageValues=values=>values.map(n=>Math.round(n*1e9)/1e9);
     /** @param {Contributor[]} contributors @param {THREE.Vector3} focus @param {number} rootUnitsPerFrame */
     function bindContributors(contributors,focus,rootUnitsPerFrame){
         uniforms.count.value=contributors.length;
@@ -147,8 +147,8 @@ export function createWorldVolume(changed) {
             const projection=view.camera.projectionMatrix.elements,ortho=view.camera instanceof THREE.OrthographicCamera;
             // Clip planes fit ordinary scene geometry every frame. They do not
             // affect these optical rays and must not invalidate cached pigment.
-            const key=JSON.stringify([revision,width,height,imageValues(view.camera.matrixWorld.elements),
-                imageValues([projection[0],projection[5],projection[ortho?12:8],projection[ortho?13:9]]),ortho,imageValues(focus.toArray()),imageValues([spanLy])]);
+            const key=JSON.stringify([revision,width,height,imageValues(view.camera.matrixWorld.elements.map((n,i)=>i>=12&&i<=14?n/rootUnitsPerFrame:n)),
+                imageValues([projection[0],projection[5],projection[ortho?12:8],projection[ortho?13:9]]),ortho,imageValues(focus.toArray().map(n=>n/rootUnitsPerFrame)),imageValues([spanLy/worldFieldUnitLy])]);
             if(image.key!==key){
                 bindContributors(contributors,focus,rootUnitsPerFrame);
                 uniforms.orthographic.value=view.camera instanceof THREE.OrthographicCamera;

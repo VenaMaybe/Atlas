@@ -84,6 +84,7 @@ projectPicker.addEventListener('change',async()=>{
     finally {if(request===openRequest)projectPicker.value='';}
 },{signal:fileEvents.signal});
 const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject, open:()=>projectPicker.click(),
+    navigateView: session.navigateView,
     actions, toolState: session.toolState
 });
 

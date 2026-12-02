@@ -43,7 +43,11 @@ adapter proposal. The galaxy editing window remains future work.
 ## Use it
 
 Choose Galaxy in Add, place by palette drop or right-hold/scroll/release, then press F
-or click Frame selection. Select its center and use Move (M) as for existing objects.
+or click Frame selection. Framing changes visible cameras only; the editing origin and
+grid scale remain unchanged. Space resets the invoked view to its default angle and
+remembered framing span around its remembered frame center. Shift-Space returns that view to
+the active editing origin at the default scale, preserving rotation. Ctrl-Space only maximizes/restores
+a window. Camera reset spans are layout preferences, not galaxy/project data. Select its center and use Move (M) as for existing objects.
 All cameras see the same density. Save with Ctrl/Cmd-S; open project JSON from Map View
 with Ctrl/Cmd-O. Layout preferences remain separate from world saves. Ordinary clean
 YAML edits preserve matched recipes; explicit reclassification removes the definition.

@@ -42,6 +42,11 @@ times finer. Release to commit one undoable move; Escape or right-click cancels 
 selection. Selected objects move together, and a moved group carries its contents without
 moving selected descendants twice. Main and attached entries must move with their parent.
 Empty-space dragging still navigates the camera, and Shift-drag still selects a box.
+Shift-click adds an object to the selection or removes an already selected object;
+Shift-clicking empty space preserves the selection. A plain click selects only its target.
+Below Frame, the folder-arrow buttons enter the selected celestial group (**C**) or exit
+to its parent (**X**). Enter requires one placed group; Exit is disabled at the root.
+These shortcuts work from a map canvas and do not intercept typing in YAML or other panels.
 In Move mode, right-drag pulls the camera across the X/Z ground at a fixed height and
 viewing angle. Only that map's camera moves; Escape cancels the camera pan.
 Choosing an item in Add returns to Select/place. Previews appear across all maps without
@@ -76,8 +81,8 @@ right hold/release places an object, and wheel while placing changes the perpend
 coordinate (Y in Top/Free, Z in Front, X in Right).
 Shift-wheel gives finer placement. Shift-left drag selects a box; Enter or double-click
 focuses a selected object. Delete removes selected objects, Ctrl-Z/Shift-Ctrl-Z undo/redo
-world edits. Space restores default camera framing around the current editing focus, keeping
-each view's direction and projection. Shift-Space returns to the scene origin, and Ctrl-S downloads project JSON.
+world edits. Space restores the focused view's default angle and remembered framing span around
+its remembered frame center, keeping its direction and projection mode. Shift-Space returns the invoked view to the active editing origin and default scale while preserving rotation, and Ctrl-S downloads project JSON.
 Workspace layout undo is available in the area menu and remains separate from world undo.
 
 The previous interface is preserved at [legacy.html](legacy.html), with its YAML editor,
@@ -125,9 +130,12 @@ pixel equality with direct WebGL at 1×/2× DPR, idle redraws, context recovery 
 
 Choose **Galaxy** in Add, then drag it onto a Map View or use right-hold/scroll/release.
 The center is a selectable Celestial Group containing a deterministic bulge/disk/spiral
-recipe. Press **F** or use **Frame selection** in the map tools to fit its physical extent;
-normal focus and Space/reset remain available. Galaxies are about 100,000 ly across by
-default, so framing matters when placing them in the initial small-scale map.
+recipe. Press **F** or use **Frame selection** in the map tools to fit its physical extent.
+Framing changes only visible cameras, leaving the editing origin and grid spacing intact.
+Space restores the invoked view's default angle and remembered framing scale around its
+remembered frame center. Shift-Space returns that view to the active editing origin and default
+scale while preserving rotation. Ctrl-Space maximizes or restores the window without resetting its camera. Galaxies are about
+100,000 ly across by default, so framing matters when placing them in the initial small-scale map.
 
 Multiple galaxies and authored stars occupy the same world. Density contributions are
 summed and clamped before one cartographic pigment integration. Move a center with the
@@ -226,7 +234,9 @@ The grid picks a power-of-ten cell spacing large enough to frame the group's rec
 Each cell's distance is shown explicitly. A newly needed coordinate space is an undoable world edit.
 
 **Leave celestialGroup** enters its containing group, or returns to the root. Shift + Space returns
-to the root origin (green cube); Space restores camera states around the current focus.
+only the invoked view to the active editing origin at its default scale, preserving rotation and without leaving
+the active group. Space restores that view around its remembered frame center at the remembered
+framing scale.
 Changing focus never alters saved membership or positions. Placement converts a root-scene hit
 into the active space's units and adds the entity to the entered celestialGroup.
 

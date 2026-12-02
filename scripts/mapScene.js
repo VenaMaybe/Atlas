@@ -154,11 +154,23 @@ export function createMapScene(report) {
         try {commands.frameSelected();}
         catch(error){report(error instanceof Error?error.message:String(error));}
     }
+    /** @param {boolean} enter */
+    function navigateGroup(enter) {
+        try { if (enter) commands.enterSelectedGroup(); else commands.leaveCelestialGroup(); }
+        catch (error) { report(error instanceof Error ? error.message : String(error)); }
+    }
+    /** Camera shortcuts never change the shared editing frame or another window.
+     * @param {boolean} home @param {Element|null} target */
+    function navigateView(home,target) {
+        commands.requireIdle();
+        const view=views.find(view=>target&&view.element.contains(target)) ?? (views.length===1?views[0]:undefined);
+        view?.reset?.(home?'home':'view');
+    }
     function dispose() {
         cancelAnimationFrame(frame);
         events.abort(); for (const unsubscribe of repaintSubscriptions) unsubscribe();
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
         galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return { store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, frameSelected, setTheme, dispose };
+    return { store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
 }
