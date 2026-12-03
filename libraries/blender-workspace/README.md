@@ -14,7 +14,7 @@ measured values, local font licenses and the theme API.
   The starting editor is retained once. Neighbors fill unmatched parts of its old area;
   unmatched parts of the other editor remain available.
 - Ctrl-drag a corner to swap editor contents without changing the areas' bounds.
-  Shift-drag duplicates the editor into an independent browser window.
+  Shift-drag duplicates the editor into a browser window sharing the demo project content.
 - Drag a shared border to resize. Ctrl snaps to fractional positions and neighboring edges.
   Shift also moves disconnected aligned borders.
 - Drag the dotted header handle onto another editor: near an edge docks there, center swaps.
@@ -84,6 +84,41 @@ validated copies: non-overlapping rectangles must cover the entire workspace.
 The demo shares one offscreen WebGL renderer among its viewport canvases to avoid exhausting browser
 GPU-context limits during repeated splits. That rendering choice belongs to the demo, not the library.
 
+## Shared content and local views
+
+`createWorkspace` passes `context.sharedState` to every editor factory. This is a generic,
+opt-in key/value store: the library does not assign synchronization behavior by editor type.
+An editor chooses keys from the content it displays, for example
+`project/123/scene/main/frame` or `project/123/object/456/color`. Different editor types can
+observe the same key; identical editor types can use different document keys. Keep each
+independently editable setting under its own key.
+
+Use `get(key, fallback)` to read or seed a value, `set(key, value)` to publish an edit, and
+`subscribe(key => ...)` to update the UI when the relevant key changes. Subscribe updates
+must render shared values, not republish local UI state. Dispose the subscription with the
+editor. Values are JSON and are copied on reads/writes; unchanged writes do not notify.
+The store survives area splits, closures, editor switching and layout undo. Layout undo does
+not undo project edits; application document history should own that behavior.
+
+Cameras, projection, scroll, cursor and other local view choices continue through the editor's
+`save()` result. Shared content belongs to the application store; saved editor state can seed
+missing values but must never overwrite existing shared content when splitting or switching.
+The demo shares frame, document text, cube properties and scene selection. Its viewport cameras
+and text cursors/scroll remain independent. This is demonstration policy, not a built-in rule.
+
+By default each workspace gets an in-memory store. To share content between workspace instances,
+create a store with `createSharedState()` from `sharedState.js` and pass it as the `sharedState`
+workspace option. An application with an existing world/document store can keep using that store
+through its editor factories, as map2 already does, instead of duplicating world data here.
+
+For same-origin browser windows, `createBrowserSharedState(projectNamespace)` from
+`browserSharedState.js` persists each content key separately and receives other windows' changes.
+Use the same namespace only for windows opening the same project. Reloads and newly opened
+popouts read the latest saved values; closing the opener does not disconnect other windows.
+Call its `dispose()` when the page is finished. This adapter requires browser storage access.
+The demo uses a dedicated namespace shared by its demo pages, separate from the main map project.
+Demo Save/Load includes shared content explicitly; loading a saved demo updates its other windows.
+
 ## Blender source studied
 
 This is a new browser implementation of the area interaction model, not a C++ translation or an
@@ -110,8 +145,10 @@ drawing, file serialization and operating-system window layer are not carried ov
 ## Prototype limits
 
 - This tests the workspace interaction, not Blender's complete UI or its editor features.
-- Popout duplicates are independent browser windows. Native windows, synchronized project data
-  across windows, and dragging areas between separate windows are not implemented.
+- Popouts share opted-in content through the browser shared-state adapter. Cameras, layout,
+  cursor and scroll positions remain local. Native windows and cross-window docking are not implemented.
+  The browser adapter uses same-origin localStorage events; concurrent writes to the same key use
+  the last stored value. It is not collaborative text merging or a multi-user server protocol.
 - Corner splitting is previewed and applied on release. It does not continuously instantiate a
   second editor during the drag.
 - Unequal joins fill the retained editor's leftover strips with neighboring editors instead of

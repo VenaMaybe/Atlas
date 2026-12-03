@@ -89,18 +89,32 @@ export function createDemoEditors() {
                 const gutter = document.createElement('div'); gutter.className = 'text-gutter'; gutter.setAttribute('aria-hidden', 'true');
                 function update() { gutter.textContent = textarea.value.split('\n').map((_, index) => index + 1).join('\n'); }
                 const events = new AbortController();
-                textarea.addEventListener('input', () => { update(); context.changed(); }, { signal: events.signal });
+                const textKey = 'demo/document/main/text';
+                function receiveText() {
+                    const value = context.sharedState.get(textKey, textarea.value);
+                    if (typeof value === 'string' && textarea.value !== value) {
+                        const start = textarea.selectionStart, end = textarea.selectionEnd;
+                        const direction = textarea.selectionDirection, top = textarea.scrollTop, left = textarea.scrollLeft;
+                        textarea.value = value;
+                        textarea.setSelectionRange(start, end, direction);
+                        textarea.scrollTop = top; textarea.scrollLeft = left;
+                    }
+                    update();
+                }
+                receiveText();
+                const unsubscribe = context.sharedState.subscribe(key => { if (key === textKey) { receiveText(); context.changed(); } });
+                textarea.addEventListener('input', () => { update(); context.sharedState.set(textKey, textarea.value); context.changed(); }, { signal: events.signal });
                 textarea.addEventListener('scroll', () => { gutter.scrollTop = textarea.scrollTop; }, { signal: events.signal });
                 textarea.addEventListener('keydown', event => {
                     if (event.key === 'Tab') {
                         event.preventDefault(); const start = textarea.selectionStart;
-                        textarea.setRangeText('    ', start, textarea.selectionEnd, 'end'); update(); context.changed();
+                        textarea.setRangeText('    ', start, textarea.selectionEnd, 'end'); update(); context.sharedState.set(textKey, textarea.value); context.changed();
                     }
                 }, { signal: events.signal });
                 host.append(gutter, textarea); update();
                 if (typeof state.cursor === 'number') textarea.setSelectionRange(state.cursor, state.cursor);
                 textarea.scrollTop = typeof state.scroll === 'number' ? state.scroll : 0;
-                return { save: () => ({ text: textarea.value, cursor: textarea.selectionStart, scroll: textarea.scrollTop }), dispose: () => events.abort() };
+                return { save: () => ({ text: textarea.value, cursor: textarea.selectionStart, scroll: textarea.scrollTop }), dispose() { unsubscribe(); events.abort(); } };
             }
         },
         outliner: {
@@ -108,16 +122,22 @@ export function createDemoEditors() {
             create(host, saved, context) {
                 host.classList.add('outliner-editor');
                 const state = record(saved);
-                let selected = typeof state.selected === 'string' ? state.selected : 'Cube';
+                const selectionKey = 'demo/scene/selection';
+                let selected = context.sharedState.get(selectionKey, typeof state.selected === 'string' ? state.selected : 'Cube');
+                function receiveSelection() {
+                    selected = context.sharedState.get(selectionKey, 'Cube');
+                    host.querySelectorAll('button').forEach(button => button.classList.toggle('selected', button.dataset.object === selected));
+                }
+                const unsubscribe = context.sharedState.subscribe(key => { if (key === selectionKey) { receiveSelection(); context.changed(); } });
                 const heading = document.createElement('p'); heading.textContent = '▾  Scene Collection'; host.append(heading);
                 const events = new AbortController();
                 for (const name of ['Collection', 'Camera', 'Cube', 'Light']) {
                     const button = document.createElement('button'); button.type = 'button'; button.textContent = `${name === 'Collection' ? '▾' : '    ◇'}  ${name}`;
-                    button.classList.toggle('selected', selected === name);
-                    button.addEventListener('click', () => { selected = name; host.querySelectorAll('button').forEach(b => b.classList.toggle('selected', b === button)); context.changed(); }, { signal: events.signal });
+                    button.dataset.object = name; button.classList.toggle('selected', selected === name);
+                    button.addEventListener('click', () => { context.sharedState.set(selectionKey, name); }, { signal: events.signal });
                     host.append(button);
                 }
-                return { save: () => ({ selected }), dispose: () => events.abort() };
+                return { save: () => ({ selected }), dispose() { unsubscribe(); events.abort(); } };
             }
         },
         properties: {
@@ -136,8 +156,18 @@ export function createDemoEditors() {
                     input.value = String(vector(state.location, [0, 0, 0])[index]); coordinates.push(input); label.append(input); host.append(label);
                 }
                 const note = document.createElement('p'); note.className = 'editor-note'; note.textContent = 'Demo fields test editor-state persistence. They do not edit the star-map project.'; host.append(note);
-                host.addEventListener('input', context.changed, { signal: events.signal });
-                return { save: () => ({ name: name.value, location: coordinates.map(input => Number(input.value) || 0) }), dispose: () => events.abort() };
+                const objectKey = 'demo/object/cube/properties';
+                const save = () => ({ name: name.value, location: coordinates.map(input => Number(input.value) || 0) });
+                function receiveProperties() {
+                    const value = record(context.sharedState.get(objectKey, save()));
+                    if (typeof value.name === 'string' && name.value !== value.name) name.value = value.name;
+                    const location = vector(value.location, [0, 0, 0]);
+                    coordinates.forEach((input, index) => { if (Number(input.value) !== location[index]) input.value = String(location[index]); });
+                }
+                receiveProperties();
+                const unsubscribe = context.sharedState.subscribe(key => { if (key === objectKey) { receiveProperties(); context.changed(); } });
+                host.addEventListener('input', () => { context.sharedState.set(objectKey, save()); context.changed(); }, { signal: events.signal });
+                return { save, dispose() { unsubscribe(); events.abort(); } };
             }
         },
         timeline: {
@@ -151,9 +181,17 @@ export function createDemoEditors() {
                 for (const n of [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250]) { const tick = document.createElement('span'); tick.textContent = String(n); ticks.append(tick); }
                 const events = new AbortController();
                 function update() { label.textContent = `Frame ${input.value}  /  250`; }
-                input.addEventListener('input', () => { update(); context.changed(); }, { signal: events.signal });
-                host.append(ticks, input, label); update();
-                return { save: () => ({ frame: Number(input.value) }), dispose: () => events.abort() };
+                const frameKey = 'demo/scene/current-frame';
+                function receiveFrame() {
+                    const value = context.sharedState.get(frameKey, Number(input.value));
+                    if (typeof value === 'number') input.value = String(value);
+                    update();
+                }
+                receiveFrame();
+                const unsubscribe = context.sharedState.subscribe(key => { if (key === frameKey) { receiveFrame(); context.changed(); } });
+                input.addEventListener('input', () => { context.sharedState.set(frameKey, Number(input.value)); context.changed(); }, { signal: events.signal });
+                host.append(ticks, input, label);
+                return { save: () => ({ frame: Number(input.value) }), dispose() { unsubscribe(); events.abort(); } };
             }
         }
     };

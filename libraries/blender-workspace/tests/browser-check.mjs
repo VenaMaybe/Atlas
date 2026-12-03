@@ -226,7 +226,7 @@ try {
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', modifiers: 2 });
     await check(`workspaceLab.getLayout().maximized===null`, 'Ctrl-Space restores the full layout');
 
-    await evaluate(`window.testCreateWorkspace=(await import('./workspace.js')).createWorkspace;window.testSingleArea=(await import('./layout.js')).singleArea;true`);
+    await evaluate(`window.testCreateWorkspace=(await import('/libraries/blender-workspace/workspace.js')).createWorkspace;window.testSingleArea=(await import('/libraries/blender-workspace/layout.js')).singleArea;true`);
     await evaluate(`window.peerHost=document.createElement('div');peerHost.id='peer-workspace';peerHost.style.cssText='position:fixed;right:10px;top:80px;width:260px;height:160px;z-index:300';document.body.append(peerHost);window.peer=testCreateWorkspace(peerHost,{layout:testSingleArea('blank'),editors:{blank:{label:'Second workspace',icon:'',create:()=>({})}}});true`);
     await mouse('mouseMoved', { x: main.x + 50, y: main.y + 70 });
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', modifiers: 2 });
@@ -287,6 +287,60 @@ try {
     const popouts = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
     assert.equal(popouts.filter(target => target.type === 'page' && target.url.includes('#area=')).length, 2, 'duplicate browser windows');
     console.log('PASS duplicate editor opens a separate browser window');
+    // Opt-in content sharing across two local editors and actual browser popouts.
+    await evaluate(`window.testIds=workspaceLab.getLayout().areas.map(a=>a.id);window.selectTest=(id,type)=>{const s=document.querySelector('[data-area="'+id+'"] select');s.value=type;s.dispatchEvent(new Event('change'));};selectTest(testIds[0],'timeline');selectTest(testIds[1],'timeline');window.scrub=value=>{const s=document.querySelector('.timeline-editor input');s.value=String(value);s.dispatchEvent(new Event('input',{bubbles:true}));};scrub(83)`);
+    await check(`[...document.querySelectorAll('.timeline-editor input')].every(e=>e.value==='83')`, 'timeline content updates across local editor instances');
+    const popup = popouts.find(target => target.type === 'page' && target.url.includes('#area='));
+    const childSocket = new WebSocket(popup.webSocketDebuggerUrl);
+    await new Promise(resolve => childSocket.addEventListener('open', resolve, {once:true}));
+    let childSeq = 0;
+    const childPending = new Map();
+    childSocket.addEventListener('message', ({data}) => {
+        const message = JSON.parse(data);
+        if (childPending.has(message.id)) { childPending.get(message.id)(message.result); childPending.delete(message.id); }
+    });
+    const childEvaluate = async expression => {
+        const id = ++childSeq;
+        const response = new Promise(resolve => childPending.set(id, resolve));
+        childSocket.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));
+        const result = await response;
+        if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
+        return result.result.value;
+    };
+    try {
+        for (let i = 0; i < 100; i++) {
+            if (await childEvaluate(`typeof workspaceLab!=='undefined' && !!document.querySelector('.editor-select')`)) break;
+            await wait(100);
+        }
+        await childEvaluate(`window.setEditor=type=>{const s=document.querySelector('.editor-select');s.value=type;s.dispatchEvent(new Event('change'));};setEditor('timeline')`);
+        await wait(150);
+        assert.equal(await childEvaluate(`document.querySelector('.timeline-editor input').value`), '83', 'late mounted popup reads latest shared frame');
+        await childEvaluate(`const input=document.querySelector('.timeline-editor input');input.value='127';input.dispatchEvent(new Event('input',{bubbles:true}));`);
+        await wait(150);
+        await check(`[...document.querySelectorAll('.timeline-editor input')].every(e=>e.value==='127')`, 'popup scrubbing synchronizes both parent timelines');
+        await evaluate(`workspaceLab.undo();workspaceLab.redo();scrub(149)`);
+        await wait(150);
+        assert.equal(await childEvaluate(`document.querySelector('.timeline-editor input').value`), '149', 'sharing survives layout history and flows back to popup');
+        await childEvaluate(`setEditor('properties')`);
+        await evaluate(`selectTest(testIds[0],'properties');const input=document.querySelector('.properties-editor input');input.value='Shared cube';input.dispatchEvent(new Event('input',{bubbles:true}));`);
+        await wait(150);
+        assert.equal(await childEvaluate(`document.querySelector('.properties-editor input').value`), 'Shared cube', 'object properties synchronize across windows');
+        await evaluate(`selectTest(testIds[0],'viewport');window.cameraBefore=JSON.stringify(workspaceLab.getLayout().areas[0].states.viewport)`);
+        await childEvaluate(`setEditor('viewport');window.popCameraBefore=JSON.stringify(workspaceLab.getLayout().areas[0].states.viewport);const canvas=document.querySelector('.viewport-editor canvas');canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:400,bubbles:true,cancelable:true}));`);
+        await wait(150);
+        assert.equal(await childEvaluate(`JSON.stringify(workspaceLab.getLayout().areas[0].states.viewport)!==popCameraBefore`), true, 'popup camera actually moves');
+        await check(`JSON.stringify(workspaceLab.getLayout().areas[0].states.viewport)===cameraBefore`, 'popup camera movement leaves parent viewport independent');
+        await childEvaluate(`setEditor('timeline');location.reload()`);
+        await wait(100);
+        for (let i = 0; i < 100; i++) {
+            if (await childEvaluate(`typeof workspaceLab!=='undefined' && typeof setEditor==='undefined' && !!document.querySelector('.editor-select')`)) break;
+            await wait(100);
+        }
+        // Popout hashes restore the original editor type. Reopen Timeline to inspect its content.
+        await childEvaluate(`const s=document.querySelector('.editor-select');s.value='timeline';s.dispatchEvent(new Event('change'));`);
+        assert.equal(await childEvaluate(`document.querySelector('.timeline-editor input')?.value`), '149', 'popup reload restores shared content');
+        console.log('PASS shared content across popup windows, reload, local cameras and layout history');
+    } finally { childSocket.close(); }
     await check(`document.documentElement.scrollWidth<=innerWidth`, 'workspace fits the browser width');
     assert.deepEqual(errors, [], 'no runtime or renderer errors');
     console.log('PASS no runtime or renderer errors');

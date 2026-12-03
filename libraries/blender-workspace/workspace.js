@@ -2,6 +2,7 @@
 import { readLayout, findArea, splitArea, joinAreas, joinBounds, neighborSide, closeArea, swapEditors, dockArea, resizeBoundary, boundaryEdges, topology, right, bottom } from './layout.js';
 import { dockingTarget, splitFactor } from './gestures.js';
 import { createDropdown } from './dropdown.js';
+import { createSharedState } from './sharedState.js';
 
 /** @typedef {import('./layout.js').Layout} Layout */
 /** @typedef {import('./layout.js').Area} Area */
@@ -15,7 +16,7 @@ import { createDropdown } from './dropdown.js';
  * @property {(visible: boolean) => void} [visibility]
  * @property {() => void} [dispose]
  */
-/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void, header: HTMLElement}) => EditorInstance}} EditorDefinition */
+/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void, header: HTMLElement, sharedState: import('./sharedState.js').SharedState}) => EditorInstance}} EditorDefinition */
 /** @typedef {{element: HTMLElement, header: HTMLElement, instance: EditorInstance}} MountedEditor */
 /** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController}} MountedArea */
 /** @typedef {{kind: 'resize' | 'corner' | 'move' | 'split' | 'join' | 'duplicate', before: Layout, sourceId: string, edgeId: string,
@@ -25,9 +26,11 @@ import { createDropdown } from './dropdown.js';
 /** Blender-style areas rendered with ordinary HTML. No docking library or UI framework.
  * @param {HTMLElement} root
  * @param {{layout: Layout, editors: Record<string, EditorDefinition>, theme?: string, onChange?: (layout: Layout) => void,
- * onStatus?: (message: string) => void, onPopout?: (area: Area) => void, historyShortcuts?: boolean}} options
+ * onStatus?: (message: string) => void, onPopout?: (area: Area) => void, historyShortcuts?: boolean,
+ * sharedState?: import('./sharedState.js').SharedState}} options
  */
 export function createWorkspace(root, options) {
+    const sharedState = options.sharedState ?? createSharedState();
     let layout = readLayout(options.layout);
     const events = new AbortController();
     /** @type {Map<string, MountedArea>} */
@@ -200,7 +203,7 @@ export function createWorkspace(root, options) {
                 view.element.querySelector('.area-title-drag')?.before(header);
                 view.body.append(host);
                 if (definition) {
-                    const instance = definition.create(host, area.states[area.editor], { changed, header });
+                    const instance = definition.create(host, area.states[area.editor], { changed, header, sharedState });
                     view.editors.set(area.editor, { element: host, header, instance });
                 } else {
                     host.textContent = `Editor “${area.editor}” is unavailable. Choose another editor above.`;

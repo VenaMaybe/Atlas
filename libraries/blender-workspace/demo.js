@@ -3,6 +3,7 @@ import { createWorkspace } from './workspace.js';
 import { createDemoEditors } from './editors.js';
 import { singleArea, splitArea, readLayout } from './layout.js';
 import { createDropdown } from './dropdown.js';
+import { createBrowserSharedState } from './browserSharedState.js';
 
 /** @param {string} id */
 function element(id) {
@@ -31,6 +32,7 @@ function initialLayout(preset = 'default') {
 const storageKey = 'starmap.blender-workspace-lab.v1';
 const themeStorageKey = 'starmap.blender-workspace-lab.theme.v1';
 const registry = createDemoEditors();
+const sharedState = createBrowserSharedState('starmap.blender-workspace-lab.shared.v1');
 let saveTimer = 0;
 let starting = initialLayout();
 let initialMessage = '';
@@ -43,7 +45,7 @@ try {
     if (duplicate) {
         const area = JSON.parse(duplicate);
         starting = readLayout({ version: 1, maximized: null, areas: [{ ...area, x: 0, y: 0, width: 1, height: 1 }] });
-        initialMessage = 'Duplicated editor in a separate browser window. Editor states are independent.';
+        initialMessage = 'Shared content stays synchronized. Layout, cameras and view controls stay local.';
     } else if (stored) starting = readLayout(JSON.parse(stored));
 } catch { initialMessage = 'Saved layout could not be loaded. The default workspace is shown.'; }
 document.documentElement.dataset.workspaceTheme = startingTheme;
@@ -51,6 +53,7 @@ const workspace = createWorkspace(element('workspace'), {
     layout: starting,
     theme: startingTheme,
     editors: registry.editors,
+    sharedState,
     onStatus(message) { element('status').textContent = message; },
     onChange(layout) {
         clearTimeout(saveTimer);
@@ -86,14 +89,20 @@ element('reset').addEventListener('click', () => {
 preset.addEventListener('change', () => workspace.load(initialLayout(preset.value)));
 const toolbarDropdowns = [theme, preset].map(select => createDropdown(select));
 element('save').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(workspace.getLayout(), null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...workspace.getLayout(), sharedState: sharedState.snapshot() }, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = 'workspace-layout.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 const picker = /** @type {HTMLInputElement} */ (element('load'));
 picker.addEventListener('change', async () => {
     const file = picker.files?.[0]; if (!file) return;
-    try { workspace.load(JSON.parse(await file.text())); }
+    try {
+        const data = JSON.parse(await file.text());
+        workspace.load(data);
+        if (data.sharedState && typeof data.sharedState === 'object' && !Array.isArray(data.sharedState)) {
+            for (const [key, value] of Object.entries(data.sharedState)) sharedState.set(key, /** @type {import('./layout.js').Json} */ (value));
+        }
+    }
     catch (error) { element('status').textContent = error instanceof Error ? error.message : String(error); }
     finally { picker.value = ''; }
 });
@@ -105,7 +114,7 @@ window.addEventListener('pagehide', event => {
     clearTimeout(saveTimer);
     if (!location.hash.includes('area=')) try { localStorage.setItem(storageKey, JSON.stringify(workspace.getLayout())); } catch { /* Storage may be disabled. */ }
     for (const dropdown of toolbarDropdowns) dropdown.dispose();
-    workspace.dispose(); registry.dispose();
+    workspace.dispose(); registry.dispose(); sharedState.dispose();
 });
 // Read-only access to the same public API used by an integrating application.
 Object.assign(window, { workspaceLab: workspace });
