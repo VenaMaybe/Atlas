@@ -8,6 +8,7 @@ import { createCelestialLayer } from "../scripts/celestialLayer.js";
 import { createHistory } from "../scripts/history.js";
 import { createEditorCommands } from "../scripts/editorCommands.js";
 import { prepareCatalogImport } from "../test csv data in/catalogImport.js";
+import { projectFromYAML } from '../scripts/yamlScene.js';
 
 function setup() {
     const store = createWorldStore();
@@ -53,6 +54,65 @@ test('enter-selected requires one placed group and leaving follows the parent hi
     commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, null);
     commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, null);
     assert.deepEqual(store.getEntities().map(entity => entity.position), positions);
+});
+
+test('entering a selected visible body resolves its nearest containing celestial group', () => {
+    const { store, selection, context, commands } = setup();
+    const parent = store.addCelestialGroup('Parent', { x: 0, y: 0, z: 0 });
+    const nested = store.addCelestialGroup('Nested', { x: 1, y: 0, z: 0 }, 'galaxy', parent.id);
+    const main = store.addCelestialObject('Visible main star', 'star', { x: 1, y: 0, z: 0 }, 'galaxy', nested.id);
+    selection.setIds([main.id]);
+    assert.equal(commands.canEnterSelectedGroup(), true);
+    commands.enterSelectedGroup();
+    assert.equal(context.focusGroupId, nested.id);
+    assert.equal(commands.canEnterSelectedGroup(), false);
+    commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, parent.id);
+    commands.leaveCelestialGroup(); assert.equal(context.focusGroupId, null);
+    assert.equal(commands.canEnterSelectedGroup(), true);
+    assert.deepEqual(selection.getIds(), [main.id]);
+});
+
+test('C enters planetary containers and X walks every YAML parent back to the root', () => {
+    const { store, selection, context, commands } = setup();
+    store.restoreSnapshot(projectFromYAML(`Locations:
+  - name: System
+    type: [Star System]
+    position: {x: 1, y: 0, z: 0}
+    contains:
+      - name: Sun
+        type: [Star, Main]
+        contains:
+          - name: Planetary group
+            type: [Planetary System]
+            position: {x: 1, y: 0, z: 0}
+            contains:
+              - name: Planet
+                type: [Planet, Main]
+                contains:
+                  - name: Moon
+                    type: [Moon]
+                    position: {x: 1000, y: 0, z: 0}
+`));
+    const named = name => store.getEntities().find(entity => entity.name === name);
+    assert.equal(named('Planetary group').kind, 'celestialGroup');
+    assert.equal(named('Planetary group').type, 'planetarySystem');
+    for (const name of ['System', 'Sun', 'Planetary group', 'Planet']) {
+        selection.setIds([named(name).id]);
+        assert.equal(commands.canEnterSelectedGroup(), true, `can enter ${name}`);
+        commands.enterSelectedGroup();
+        assert.equal(context.focusGroupId, named(name).id);
+        assert.equal(context.unit, ['System', 'Sun'].includes(name) ? 'au' : 'km');
+        assert.equal(commands.canEnterSelectedGroup(), false, 'C does not navigate upward from the active container');
+    }
+    selection.setIds([named('Moon').id]);
+    assert.equal(commands.canEnterSelectedGroup(), false, 'leaf belongs to the already open planet');
+    for (const name of ['Planetary group', 'Sun', 'System', null]) {
+        commands.leaveCelestialGroup();
+        assert.equal(context.focusGroupId, name ? named(name).id : null);
+    }
+    selection.setIds([named('Moon').id]);
+    commands.enterSelectedGroup();
+    assert.equal(context.focusGroupId, named('Planet').id, 'leaf selection enters its immediate body container');
 });
 
 test("live edits to one field undo as one action, with separate sessions kept separate", () => {

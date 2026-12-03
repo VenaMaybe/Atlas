@@ -4,6 +4,7 @@ import { createMapView, replaceMapCamera, resizeMapViews, disposeMapViews, getVi
 import { cameraForSettings, cameraSpan, directionPlane } from './mapCamera.js';
 import { createMapViewControls } from './mapViewControls.js';
 import { createAddEditor, paletteDragType, paletteItems } from './addEditor.js';
+import { createPlaceEditor, existingEntityDragType } from './placeEditor.js';
 import { createMapViewToolbar } from './mapViewToolbar.js';
 
 /** @param {import('../libraries/blender-workspace/types').Json | undefined} value */
@@ -51,13 +52,15 @@ export function createMapEditors(session) {
             const canvas = getViewCanvas(view);
             const toolbar = createMapViewToolbar(host, () => canvas.focus(), session);
             canvas.addEventListener('dragover', event => {
-                if (!event.dataTransfer?.types.includes(paletteDragType)) return;
-                event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
+                if (!event.dataTransfer?.types.some(type => type === paletteDragType || type === existingEntityDragType)) return;
+                event.preventDefault(); event.dataTransfer.dropEffect = event.dataTransfer.types.includes(existingEntityDragType) ? 'move' : 'copy';
                 host.classList.add('map-drop-target');
             }, { signal: events.signal });
             canvas.addEventListener('dragleave', () => host.classList.remove('map-drop-target'), { signal: events.signal });
             canvas.addEventListener('drop', event => {
                 host.classList.remove('map-drop-target');
+                const existingId = event.dataTransfer?.getData(existingEntityDragType);
+                if (existingId) { event.preventDefault(); session.placeExistingItemAt(view, event, existingId); canvas.focus(); return; }
                 const item = paletteItems.find(item => item.type === event.dataTransfer?.getData(paletteDragType));
                 if (!item) return;
                 event.preventDefault(); session.placePaletteItemAt(view, event, item.type); canvas.focus();
@@ -140,5 +143,5 @@ export function createMapEditors(session) {
                 }
             };
         }
-    }, add: createAddEditor(session) };
+    }, add: createAddEditor(session), place: createPlaceEditor(session) };
 }

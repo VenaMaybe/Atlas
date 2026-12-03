@@ -106,7 +106,8 @@ export function createDemoEditors() {
                 const gutter = document.createElement('div'); gutter.className = 'text-gutter'; gutter.setAttribute('aria-hidden', 'true');
                 function update() { gutter.textContent = textarea.value.split('\n').map((_, index) => index + 1).join('\n'); }
                 const events = new AbortController();
-                const textKey = 'demo/document/main/text';
+                const documentId = record(context.content).documentId;
+                const textKey = `demo/document/${typeof documentId === 'string' ? documentId : 'main'}/text`;
                 function receiveText() {
                     const value = context.sharedState.get(textKey, textarea.value);
                     if (typeof value === 'string' && textarea.value !== value) {

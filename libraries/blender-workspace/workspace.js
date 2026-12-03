@@ -1,10 +1,13 @@
 // @ts-check
-import { readLayout, findArea, splitArea, joinAreas, joinBounds, neighborSide, closeArea, swapEditors, dockArea, resizeBoundary, boundaryEdges, topology, right, bottom } from './layout.js';
+import { readLayout, findArea, splitArea, joinAreas, joinBounds, neighborSide, closeArea, swapEditors, dockArea, resizeBoundary, boundaryEdges, topology, right, bottom, allAreas } from './layout.js';
 import { dockingTarget, splitFactor } from './gestures.js';
 import { createDropdown } from './dropdown.js';
 import { createSharedState } from './sharedState.js';
 import { ensureTabs, tabLayout, activateTab, addTab, closeTab, moveTab } from './tabs.js';
 import { createTabHeader } from './tabHeader.js';
+import { floatWindow, floatTab, dockWindow, removeWindow, floatingBounds, stackingOrder } from './floating.js';
+import { resolveFloatingBounds } from './position.js';
+import { openEditor as openEditorState } from './windows.js';
 
 /** @typedef {import('./layout.js').Layout} Layout */
 /** @typedef {import('./layout.js').Area} Area */
@@ -18,12 +21,12 @@ import { createTabHeader } from './tabHeader.js';
  * @property {(visible: boolean) => void} [visibility]
  * @property {() => void} [dispose]
  */
-/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void, header: HTMLElement, sharedState: import('./sharedState.js').SharedState}) => EditorInstance}} EditorDefinition */
+/** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void, header: HTMLElement, content: Json, openEditor: (request: import('./windows.js').OpenEditorRequest) => import('./windows.js').EditorHandle, closeEditor: (handle?: import('./windows.js').EditorHandle) => void, sharedState: import('./sharedState.js').SharedState}) => EditorInstance}} EditorDefinition */
 /** @typedef {{element: HTMLElement, header: HTMLElement, instance: EditorInstance, tabId: string, type: string}} MountedEditor */
-/** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController, tabs: ReturnType<typeof createTabHeader>}} MountedArea */
-/** @typedef {{kind: 'resize' | 'corner' | 'move' | 'split' | 'join' | 'duplicate', before: Layout, sourceId: string, edgeId: string,
+/** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, pin: HTMLButtonElement, close: HTMLButtonElement, editors: Map<string, MountedEditor>, events: AbortController, tabs: ReturnType<typeof createTabHeader>}} MountedArea */
+/** @typedef {{kind: 'resize' | 'corner' | 'move' | 'split' | 'join' | 'duplicate' | 'float-move' | 'float-resize', before: Layout, sourceId: string, edgeId: string,
  * axis: 'x' | 'y', start: Point, current: Point, targetId: string | null, side: Side | 'center', factor: number,
- * pointerId: number | null, corner: string, moved: boolean, shift: boolean, preview: Layout | null}} Interaction */
+ * pointerId: number | null, corner: string, moved: boolean, shift: boolean, preview: Layout | null, dock?: {targetId: string | undefined, side?: Side}}} Interaction */
 
 /** Blender-style areas rendered with ordinary HTML. No docking library or UI framework.
  * @param {HTMLElement} root
@@ -43,7 +46,7 @@ export function createWorkspace(root, options) {
     const future = [];
     /** @type {Interaction | null} */
     let interaction = null;
-    let activeId = layout.areas[0].id;
+    let activeId = allAreas(layout)[0]?.id ?? '';
     let hoveredId = activeId;
     let disposed = false;
     let suppressContextMenu = false;
@@ -61,6 +64,7 @@ export function createWorkspace(root, options) {
     let menuEvents = null;
     const areaLayer = document.createElement('div');
     areaLayer.className = 'area-layer';
+    const floatingLayer = document.createElement('div'); floatingLayer.className = 'floating-layer';
     const edgeLayer = document.createElement('div');
     edgeLayer.className = 'edge-layer';
     const overlay = document.createElement('div');
@@ -70,7 +74,7 @@ export function createWorkspace(root, options) {
     root.classList.add('blender-workspace');
     root.dataset.workspaceTheme = options.theme ?? 'blender';
     root.tabIndex = 0;
-    root.append(areaLayer, edgeLayer, overlay, guide);
+    root.append(areaLayer, edgeLayer, floatingLayer, overlay, guide);
 
     /** @param {string} message */
     function status(message) { options.onStatus?.(message); }
@@ -83,8 +87,8 @@ export function createWorkspace(root, options) {
         return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
     }
     /** @param {Point} p @param {Layout} [state] */
-    function areaAt(p, state = layout) {
-        return state.areas.find(area => p.x >= area.x && p.x <= right(area) && p.y >= area.y && p.y <= bottom(area));
+    function areaAt(p, state = layout, exclude = '') {
+        return [...stackingOrder(state).reverse(), ...state.areas].filter(area => area.id !== exclude).find(area => p.x >= area.x && p.x <= right(area) && p.y >= area.y && p.y <= bottom(area));
     }
     /** @param {HTMLElement} element @param {import('./layout.js').Rect} bounds */
     function place(element, bounds) {
@@ -94,9 +98,78 @@ export function createWorkspace(root, options) {
     /** @param {'x' | 'y'} axis */
     function minimum(axis) { return axis === 'x' ? Math.min(0.22, 150 / Math.max(root.clientWidth, 1)) : Math.min(0.18, 86 / Math.max(root.clientHeight, 1)); }
 
+    /** @param {string} id */
+    function isFloating(id) { return !!layout.floating?.some(area => area.id === id); }
+    /** API rectangles are workspace-relative CSS pixels; persisted rectangles are normalized.
+     * @param {import('./position.js').FloatingPlacement} [placement] */
+    function apiBounds(placement = {}) {
+        const offset = 32 + (layout.floating?.length ?? 0) % 6 * 24;
+        return resolveFloatingBounds({width:root.clientWidth,height:root.clientHeight}, placement, offset);
+    }
+    /** @param {string} id */
+    function focusWindow(id) {
+        findArea(layout, id);
+        activeId = hoveredId = id;
+        const floating = layout.floating?.find(area => area.id === id);
+        if (floating) layout.floating = [...(layout.floating ?? []).filter(area => area.id !== id), floating];
+        render(); changed();
+    }
+    /** @param {string} id @param {boolean} [pinned] */
+    function pinWindow(id, pinned) {
+        if (interaction) cancel();
+        const before = snapshot(), next = structuredClone(before);
+        const area = next.floating?.find(area => area.id === id);
+        if (!area) throw new Error('Only floating windows can be pinned.');
+        area.pinned = pinned ?? !area.pinned;
+        next.floating = [...(next.floating ?? []).filter(area => area.id !== id), area];
+        commit(next, before);
+    }
+    /** @param {string} id */
+    function closeWindow(id) {
+        if (interaction) cancel();
+        const before = snapshot(); commit(removeWindow(before, id), before);
+    }
+    /** @param {import('./windows.js').EditorHandle} handle */
+    function closeEditorRequest(handle) {
+        if (interaction) cancel();
+        const preferred = allAreas(layout).find(area => area.id === handle.areaId && area.tabs?.some(tab => tab.id === handle.tabId));
+        const matches = preferred ? [preferred] : allAreas(layout).filter(area => area.tabs?.some(tab => tab.id === handle.tabId));
+        if (matches.length !== 1) throw new Error('Editor handle is missing or ambiguous.');
+        const before = snapshot(), area = matches[0];
+        const next = ensureTabs(area).length === 1 ? removeWindow(before, area.id) : closeTab(before, area.id, handle.tabId);
+        commit(next, before);
+    }
+    /** @param {import('./windows.js').OpenEditorRequest} request @returns {import('./windows.js').EditorHandle} */
+    function openEditorRequest(request) {
+        if (!request || !options.editors[request.editor]) throw new Error('Unknown editor type.');
+        if (interaction) cancel();
+        const before = snapshot();
+        const fallback = request.placement === 'split' ? layout.areas[0]?.id : allAreas(layout).find(area => area.id === activeId)?.id;
+        const result = openEditorState(before, { ...request, targetAreaId: request.targetAreaId ?? fallback,
+            bounds: apiBounds(request) }, minimum(request.side === 'top' || request.side === 'bottom' ? 'y' : 'x'));
+        commit(result.layout, before);
+        focusWindow(result.handle.areaId);
+        return result.handle;
+    }
+    /** @param {string} id @param {import('./layout.js').Rect | import('./position.js').FloatingPlacement} [bounds] */
+    function makeFloating(id, bounds) {
+        if (interaction) cancel();
+        const before = snapshot(); commit(floatWindow(before, id, apiBounds(bounds && 'width' in bounds ? {bounds} : bounds)), before, true); focusWindow(id);
+    }
+    /** @param {string} id @param {string} [targetId] @param {Side} [side] */
+    function attachWindow(id, targetId, side) {
+        if (interaction) cancel();
+        const before = snapshot();
+        const source = findArea(before, id), tabId = source.activeTab;
+        const next = dockWindow(before, id, targetId, side, minimum(side === 'left' || side === 'right' ? 'x' : 'y'));
+        commit(next, before, true);
+        const destination = allAreas(next).find(area => area.activeTab === tabId);
+        if (destination) focusWindow(destination.id);
+    }
+
     /** Capture editor contents before changing geometry or transferring editors. */
     function snapshot() {
-        for (const area of layout.areas) {
+        for (const area of allAreas(layout)) {
             const view = mounted.get(area.id);
             if (view) for (const editor of view.editors.values()) {
                 const tab = ensureTabs(area).find(tab => tab.id === editor.tabId);
@@ -123,7 +196,7 @@ export function createWorkspace(root, options) {
         past.push(before); if (past.length > 60) past.shift(); future.length = 0;
         if (recreate) clearEditors();
         layout = next;
-        if (!layout.areas.some(area => area.id === activeId)) activeId = layout.areas[0].id;
+        if (!allAreas(layout).some(area => area.id === activeId)) activeId = allAreas(layout)[0]?.id ?? '';
         render(); changed();
     }
     /** @param {string} id @param {string} type */
@@ -164,7 +237,15 @@ export function createWorkspace(root, options) {
         more.title = 'Area options'; more.setAttribute('aria-label', 'Area options');
         more.addEventListener('click', () => { const r = more.getBoundingClientRect(); openMenu(area.id, r.left, r.bottom); }, { signal: areaEvents.signal });
         const actions = document.createElement('div'); actions.className = 'area-header-actions';
-        actions.append(title, maximize, more);
+        const pin = document.createElement('button'); pin.type = 'button'; pin.className = 'floating-pin';
+        pin.setAttribute('aria-label', 'Pin floating window');
+        pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9 3v7l-3 3v2h12v-2l-3-3V3M12 15v7"/></svg>';
+        pin.addEventListener('click', () => run(() => pinWindow(area.id)), { signal: areaEvents.signal });
+        const close = document.createElement('button'); close.type = 'button'; close.className = 'floating-close'; close.textContent = '\u00d7';
+        close.dataset.icon = 'close';
+        close.setAttribute('aria-label', 'Close floating window');
+        close.addEventListener('click', () => run(() => closeWindow(area.id)), { signal: areaEvents.signal });
+        actions.append(title, maximize, pin, close, more);
         header.append(tab, actions);
         const body = document.createElement('div'); body.className = 'area-body';
         element.append(header, body);
@@ -173,7 +254,11 @@ export function createWorkspace(root, options) {
             handle.dataset.corner = corner; handle.title = 'Drag inward: split. Drag to neighbor: join/dock. Ctrl-drag: swap. Shift-drag: duplicate window.';
             element.append(handle);
         }
-        areaLayer.append(element);
+        (isFloating(area.id) ? floatingLayer : areaLayer).append(element);
+        if (isFloating(area.id)) for (const edge of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) {
+            const handle = document.createElement('div'); handle.className = `floating-resize ${edge}`;
+            handle.dataset.floatResize = edge; element.append(handle);
+        }
         const dropdown = createDropdown(select, {
             theme: () => root.dataset.workspaceTheme ?? 'blender',
             icon: value => options.editors[value]?.symbol,
@@ -222,13 +307,13 @@ export function createWorkspace(root, options) {
             },
             dragEnd: clearTabDrag
         });
-        return { element, select, dropdown, icon, maximize, body, editors: new Map(), events: areaEvents, tabs };
+        return { element, select, dropdown, icon, maximize, body, pin, close, editors: new Map(), events: areaEvents, tabs };
     }
     function resizeEditors() {
-        for (const area of layout.areas) {
+        for (const area of allAreas(layout)) {
             const view = mounted.get(area.id);
             if (!view) continue;
-            const visible = !layout.maximized || layout.maximized === area.id;
+            const visible = isFloating(area.id) || !layout.maximized || layout.maximized === area.id;
             for (const editor of view.editors.values()) {
                 const shown = visible && editor.tabId === area.activeTab && editor.type === area.editor;
                 editor.instance.visibility?.(shown);
@@ -237,14 +322,23 @@ export function createWorkspace(root, options) {
         }
     }
     function render() {
-        const ids = new Set(layout.areas.map(area => area.id));
-        if (!ids.has(activeId)) activeId = layout.areas[0].id;
+        const ids = new Set(allAreas(layout).map(area => area.id));
+        if (!ids.has(activeId)) activeId = allAreas(layout)[0]?.id ?? '';
         if (!ids.has(hoveredId)) hoveredId = activeId;
         for (const [id, area] of mounted) if (!ids.has(id)) { disposeArea(area); mounted.delete(id); }
-        for (const area of layout.areas) {
+        for (const area of allAreas(layout)) {
             let view = mounted.get(area.id);
             if (!view) { view = mountArea(area); mounted.set(area.id, view); }
-            view.element.hidden = !!layout.maximized && layout.maximized !== area.id;
+            const floating = isFloating(area.id);
+            view.element.hidden = !floating && !!layout.maximized && layout.maximized !== area.id;
+            view.element.classList.toggle('area-floating', floating);
+            view.element.dataset.floating = String(floating);
+            const order = stackingOrder(layout).findIndex(entry => entry.id === area.id);
+            view.element.style.zIndex = floating ? String(10 + order) : '';
+            const pinned = layout.floating?.find(entry => entry.id === area.id)?.pinned ?? false;
+            view.pin.hidden = view.close.hidden = !floating;
+            view.pin.setAttribute('aria-pressed', String(pinned));
+            view.pin.title = pinned ? 'Unpin: allow other floating windows above this one' : 'Pin above unpinned floating windows';
             view.element.classList.toggle('active', area.id === activeId);
             view.element.classList.toggle('maximized', layout.maximized === area.id);
             place(view.element, layout.maximized === area.id ? { x: 0, y: 0, width: 1, height: 1 } : area);
@@ -269,7 +363,12 @@ export function createWorkspace(root, options) {
                 const header = document.createElement('div'); header.className = 'area-editor-controls';
                 view.element.querySelector('.area-header-actions')?.before(header);
                 view.body.append(host);
-                const instance = definition ? definition.create(host, area.states[area.editor], { changed, header, sharedState }) : {};
+                const instanceTabId = area.activeTab ?? '';
+                const instance = definition ? definition.create(host, area.states[area.editor], { changed, header, sharedState,
+                    content: structuredClone(areaTabs.find(tab => tab.id === instanceTabId)?.content ?? null),
+                    openEditor: request => openEditorRequest({ ...request, targetAreaId: request.targetAreaId ?? (request.placement === 'split' && isFloating(area.id) ? layout.areas[0]?.id : area.id) }),
+                    closeEditor: handle => closeEditorRequest(handle ?? { areaId: area.id, tabId: instanceTabId })
+                }) : {};
                 if (!definition) host.textContent = `Editor "${area.editor}" is unavailable. Choose another editor above.`;
                 view.editors.set(key, { element: host, header, instance, tabId: area.activeTab ?? '', type: area.editor });
             }
@@ -304,8 +403,9 @@ export function createWorkspace(root, options) {
 
     /** @param {string} id */
     function toggleMaximize(id) {
+        if (!allAreas(layout).length) return;
         if (interaction) cancel();
-        if (!layout.areas.some(area => area.id === id)) id = activeId;
+        if (!allAreas(layout).some(area => area.id === id)) id = activeId;
         snapshot();
         layout.maximized = layout.maximized === id ? null : id;
         activeId = id; render(); changed();
@@ -340,15 +440,21 @@ export function createWorkspace(root, options) {
             menu?.append(button);
         }
         const maximized = layout.maximized !== null;
-        item('Split vertically', () => arm('split', id, 'x'), maximized);
-        item('Split horizontally', () => arm('split', id, 'y'), maximized);
-        item('Join into neighbor…', () => arm('join', id), maximized || layout.areas.length === 1);
-        item('Close area', () => { const before = snapshot(); commit(closeArea(before, id), before); }, maximized || layout.areas.length === 1);
-        item('Swap with area…', () => { arm('move', id); if (interaction) interaction.shift = true; }, maximized || layout.areas.length === 1);
+        const floating = isFloating(id);
+        item('Split vertically', () => arm('split', id, 'x'), maximized || floating);
+        item('Split horizontally', () => arm('split', id, 'y'), maximized || floating);
+        item('Join into neighbor…', () => arm('join', id), maximized || floating || layout.areas.length === 1);
+        item('Close area', () => closeWindow(id), maximized || (!floating && layout.areas.length === 1 && layout.floating === undefined));
+        item('Swap with area…', () => { arm('move', id); if (interaction) interaction.shift = true; }, maximized || floating || layout.areas.length === 1);
+        if (!floating) item('Make floating', () => makeFloating(id));
+        else {
+            item('Dock to workspace', () => attachWindow(id, layout.areas[0]?.id, layout.areas.length ? 'right' : undefined));
+            item('Close floating window', () => closeWindow(id));
+        }
         item(maximized ? 'Restore area    Ctrl Space' : 'Maximize area    Ctrl Space', () => toggleMaximize(id));
         item('New editor tab', () => { const before = snapshot(); commit(addTab(before, id, findArea(before, id).editor), before); });
         item('Duplicate active tab', () => { const before = snapshot(), area = findArea(before, id); commit(addTab(before, id, area.editor, area.states), before); });
-        item('Close active tab', () => { const before = snapshot(), area = findArea(before, id); commit(closeTab(before, id, area.activeTab ?? ''), before); }, layout.areas.length === 1 && ensureTabs(findArea(layout, id)).length === 1);
+        item('Close active tab', () => { const area = findArea(layout, id); closeEditorRequest({ areaId: id, tabId: area.activeTab ?? '' }); });
         if (options.onPopout) item('Duplicate into new window', () => { options.onPopout?.(structuredClone(findArea(snapshot(), id))); });
         item('Undo workspace change', () => undo(), !past.length);
         item('Redo workspace change', () => undo(true), !future.length);
@@ -364,7 +470,7 @@ export function createWorkspace(root, options) {
             side: 'center', factor: 0.5, pointerId: null, corner: '', moved: false, shift: false,
             before: snapshot(), preview: null };
         root.classList.add('modal'); root.focus({ preventScroll: true });
-        if (kind === 'move') mounted.get(id)?.element.classList.add('area-relocating');
+        if (kind === 'move' || kind === 'float-move') mounted.get(id)?.element.classList.add('area-relocating');
         status(kind === 'split' ? 'Move the split line and click to confirm. Middle click flips direction. Escape cancels.' :
             'Choose the destination area. Click to confirm; Escape cancels.');
     }
@@ -384,13 +490,52 @@ export function createWorkspace(root, options) {
     function showPreview(rect, message, kind) {
         place(overlay, rect); overlay.textContent = message; overlay.dataset.kind = kind; overlay.hidden = false;
     }
-    /** @param {Point} p @param {boolean} ctrl @param {boolean} [alt] */
-    function updateInteraction(p, ctrl, alt = false) {
+    /** @param {Point} p @param {boolean} ctrl @param {boolean} [alt] @param {boolean} [shift] */
+    function updateInteraction(p, ctrl, alt = false, shift = false) {
         const op = interaction;
         if (!op) return;
         op.current = p;
         const source = findArea(op.before, op.sourceId);
         op.moved ||= Math.hypot((p.x - op.start.x) * root.clientWidth, (p.y - op.start.y) * root.clientHeight) > 7;
+        if (op.kind === 'float-move' || op.kind === 'float-resize') {
+            const next = structuredClone(op.before), area = findArea(next, op.sourceId);
+            const dx = p.x - op.start.x, dy = p.y - op.start.y;
+            if (op.kind === 'float-move') Object.assign(area, floatingBounds({ ...source, x: source.x + dx, y: source.y + dy }));
+            else {
+                const minWidth = Math.min(1, 180 / Math.max(root.clientWidth, 1));
+                const minHeight = Math.min(1, 100 / Math.max(root.clientHeight, 1));
+                let left = source.x, top = source.y, endX = right(source), endY = bottom(source);
+                if (op.corner.includes('w')) left = Math.max(0, Math.min(endX - minWidth, source.x + dx));
+                if (op.corner.includes('e')) endX = Math.min(1, Math.max(left + minWidth, right(source) + dx));
+                if (op.corner.includes('n')) top = Math.max(0, Math.min(endY - minHeight, source.y + dy));
+                if (op.corner.includes('s')) endY = Math.min(1, Math.max(top + minHeight, bottom(source) + dy));
+                Object.assign(area, floatingBounds({ x: left, y: top, width: endX - left, height: endY - top }));
+            }
+            op.preview = next; layout = next; render(); overlay.hidden = true; op.dock = undefined;
+            if (op.kind === 'float-move' && op.moved && !shift) {
+                const target = areaAt(p, op.before, source.id);
+                if (target) {
+                    const headerHeight = mounted.get(target.id)?.element.querySelector('.area-header')?.getBoundingClientRect().height ?? 24;
+                    const x = (p.x - target.x) * root.clientWidth, y = (p.y - target.y) * root.clientHeight;
+                    const header = y >= 0 && y <= headerHeight;
+                    const distances = [
+                        { side: /** @type {Side} */ ('left'), value: x },
+                        { side: /** @type {Side} */ ('right'), value: (right(target) - p.x) * root.clientWidth },
+                        { side: /** @type {Side} */ ('top'), value: y - headerHeight },
+                        { side: /** @type {Side} */ ('bottom'), value: (bottom(target) - p.y) * root.clientHeight }
+                    ].sort((a, b) => a.value - b.value);
+                    if (header || (!op.before.floating?.some(area => area.id === target.id) && distances[0].value <= 28)) {
+                        const side = header ? undefined : distances[0].side;
+                        op.dock = { targetId: target.id, side };
+                        const rect = { x: target.x, y: target.y, width: target.width, height: target.height };
+                        if (side === 'left' || side === 'right') { rect.width /= 2; if (side === 'right') rect.x += rect.width; }
+                        if (side === 'top' || side === 'bottom') { rect.height /= 2; if (side === 'bottom') rect.y += rect.height; }
+                        showPreview(rect, side ? `Dock ${side}` : 'Attach as tabs', 'dock');
+                    }
+                }
+            }
+            return;
+        }
         if (op.kind === 'resize') {
             const edge = topology(op.before).edges.find(edge => edge.id === op.edgeId);
             if (!edge) return;
@@ -405,6 +550,13 @@ export function createWorkspace(root, options) {
         if (!op.moved && op.pointerId !== null) return;
         op.preview = null; overlay.hidden = guide.hidden = true;
         if (op.kind === 'duplicate') { showPreview(source, 'Duplicate into new window', 'swap'); return; }
+        if ((op.kind === 'move' || op.kind === 'corner') && shift && !op.shift) {
+            const bounds = floatingBounds({ x: p.x - Math.min(source.width, 440 / root.clientWidth) / 2,
+                y: p.y - 12 / root.clientHeight, width: Math.min(source.width, 440 / root.clientWidth),
+                height: Math.min(source.height, 320 / root.clientHeight) });
+            op.preview = floatWindow(op.before, source.id, bounds);
+            showPreview(bounds, 'Float window', 'dock'); return;
+        }
         const target = areaAt(p, op.before);
         op.targetId = target?.id ?? null;
         const inside = p.x > source.x && p.x < right(source) && p.y > source.y && p.y < bottom(source);
@@ -425,6 +577,10 @@ export function createWorkspace(root, options) {
                 guide.hidden = false;
                 status('Split area · Release/click: confirm · Ctrl: snap to fractions/edges · Escape: cancel');
             } else if (target && target.id !== source.id) {
+                if (op.before.floating?.some(area => area.id === target.id)) {
+                    op.preview = dockWindow(floatWindow(op.before, source.id, source), source.id, target.id);
+                    showPreview(target, 'Attach as tabs', 'dock'); return;
+                }
                 const bounds = joinBounds(source, target);
                 if (op.shift) {
                     op.preview = swapEditors(op.before, source.id, target.id);
@@ -463,11 +619,22 @@ export function createWorkspace(root, options) {
         if (op.pointerId !== null && root.hasPointerCapture(op.pointerId)) root.releasePointerCapture(op.pointerId);
         const splitting = op.kind === 'split' || (op.kind === 'corner' && !guide.hidden);
         hidePreview();
+        if (op.kind === 'float-move' && op.dock) {
+            try {
+                const next = dockWindow(op.preview ?? op.before, op.sourceId, op.dock?.targetId, op.dock?.side,
+                    minimum(op.dock?.side === 'left' || op.dock?.side === 'right' ? 'x' : 'y'));
+                commit(next, op.before, true);
+            } catch (error) {
+                commit(op.preview ?? op.before, op.before);
+                status(error instanceof Error ? error.message : String(error));
+            }
+            return;
+        }
         if (op.kind === 'duplicate' && op.moved) {
             render(); options.onPopout?.(structuredClone(findArea(op.before, op.sourceId))); return;
         }
         if (op.preview) {
-            const recreate = op.kind !== 'resize' && !splitting;
+            const recreate = !['resize', 'float-move', 'float-resize'].includes(op.kind) && !splitting;
             commit(op.preview, op.before, recreate);
             status('Workspace updated. Ctrl + Z undoes the layout change.');
         } else {
@@ -511,7 +678,7 @@ export function createWorkspace(root, options) {
             const distanceX = Math.max(headerRect.left - event.clientX, event.clientX - headerRect.right, 0);
             const tolerance = draggingTab.snapped ? 32 : 6;
             // Hysteresis avoids flickering between reorder and docking near the boundary.
-            draggingTab.snapped = distanceY <= tolerance && distanceX <= tolerance;
+            draggingTab.snapped = !event.shiftKey && distanceY <= tolerance && distanceX <= tolerance;
             root.classList.toggle('tab-drag-snapped', draggingTab.snapped);
             root.classList.toggle('tab-drag-detached', !draggingTab.snapped);
             if (draggingTab.snapped) {
@@ -550,6 +717,12 @@ export function createWorkspace(root, options) {
             tabGhost.style.left = `${event.clientX - draggingTab.offsetX}px`;
             tabGhost.style.top = `${event.clientY - draggingTab.offsetY}px`;
         }
+        if (event.shiftKey) {
+            const source = findArea(layout, draggingTab.areaId);
+            const bounds = floatingBounds({ x: point(event).x - 40 / root.clientWidth, y: point(event).y - 12 / root.clientHeight,
+                width: Math.min(source.width, 440 / root.clientWidth), height: Math.min(source.height, 320 / root.clientHeight) });
+            tabDrop = null; showPreview(bounds, 'Float tab', 'dock'); return;
+        }
         const element = event.target instanceof Element ? event.target : null;
         const areaElement = element?.closest('[data-area]');
         if (!(areaElement instanceof HTMLElement) || !root.contains(areaElement)) { tabDrop = null; overlay.hidden = true; return; }
@@ -564,7 +737,7 @@ export function createWorkspace(root, options) {
             showPreview(target, 'Move tab into this area', 'tab');
         } else {
             const docking = dockingTarget(target, point(event), { x: minimum('x'), y: minimum('y') });
-            const side = docking.side === 'center' ? undefined : docking.side;
+            const side = isFloating(target.id) || docking.side === 'center' ? undefined : docking.side;
             tabDrop = { targetId: target.id, side };
             const rect = { x: target.x, y: target.y, width: target.width, height: target.height };
             if (side === 'left' || side === 'right') { rect.width /= 2; if (side === 'right') rect.x += rect.width; }
@@ -578,13 +751,20 @@ export function createWorkspace(root, options) {
     }, { signal: events.signal });
     /** @param {DragEvent} event */
     function dropTab(event) {
-        if (!draggingTab || !tabDrop) return;
+        if (!draggingTab || (!tabDrop && !event.shiftKey)) return;
         event.preventDefault();
         try {
             const data = JSON.parse(event.dataTransfer?.getData(dragMime) ?? '{}');
             if (data.workspaceId !== workspaceId) return;
             const source = draggingTab, destination = tabDrop;
             const before = snapshot();
+            if (event.shiftKey) {
+                const area = findArea(before, source.areaId);
+                const bounds = floatingBounds({ x: point(event).x - 40 / root.clientWidth, y: point(event).y - 12 / root.clientHeight,
+                    width: Math.min(area.width, 440 / root.clientWidth), height: Math.min(area.height, 320 / root.clientHeight) });
+                commit(floatTab(before, source.areaId, source.tabId, bounds), before, true); return;
+            }
+            if (!destination) return;
             commit(moveTab(before, source.areaId, source.tabId, destination.targetId, {
                 beforeTab: destination.beforeTab, side: destination.side,
                 minimum: minimum(destination.side === 'left' || destination.side === 'right' ? 'x' : 'y')
@@ -613,12 +793,27 @@ export function createWorkspace(root, options) {
         if (interaction && interaction.pointerId === null) {
             event.preventDefault(); event.stopImmediatePropagation();
             if (event.button === 2) { suppressContextMenu = true; cancel(); }
-            else if (event.button === 1 && interaction.kind === 'split') { interaction.axis = interaction.axis === 'x' ? 'y' : 'x'; updateInteraction(point(event), event.ctrlKey, event.altKey); }
-            else if (event.button === 0) { updateInteraction(point(event), event.ctrlKey, event.altKey); finish(); }
+            else if (event.button === 1 && interaction.kind === 'split') { interaction.axis = interaction.axis === 'x' ? 'y' : 'x'; updateInteraction(point(event), event.ctrlKey, event.altKey, event.shiftKey); }
+            else if (event.button === 0) { updateInteraction(point(event), event.ctrlKey, event.altKey, event.shiftKey); finish(); }
             return;
         }
         const areaElement = target.closest('[data-area]');
         if (areaElement instanceof HTMLElement) activeId = hoveredId = areaElement.dataset.area ?? activeId;
+        if (areaElement instanceof HTMLElement && isFloating(activeId)) {
+            focusWindow(activeId);
+            const resize = target.closest('[data-float-resize]');
+            const headerDrag = target.closest('.area-header') && !target.closest('button,input,select,textarea,a,[contenteditable],[role="button"]');
+            if (event.button === 0 && layout.maximized !== activeId && (resize || headerDrag)) {
+                closeMenu(); event.preventDefault(); event.stopImmediatePropagation();
+                arm(resize ? 'float-resize' : 'float-move', activeId);
+                if (interaction) {
+                    interaction.start = interaction.current = point(event); interaction.pointerId = event.pointerId;
+                    interaction.corner = resize instanceof HTMLElement ? resize.dataset.floatResize ?? '' : '';
+                    root.setPointerCapture(event.pointerId);
+                }
+            }
+            return;
+        }
         if (event.button !== 0 || layout.maximized) return;
         const corner = target.closest('[data-corner]'), edgeElement = target.closest('[data-edge]');
         const drag = target.closest('.area-title-drag');
@@ -646,12 +841,12 @@ export function createWorkspace(root, options) {
         hoveredId = layout.maximized ?? areaAt(p)?.id ?? hoveredId;
         if (interaction) {
             if (interaction.pointerId !== null && interaction.pointerId !== event.pointerId) return;
-            event.preventDefault(); updateInteraction(p, event.ctrlKey, event.altKey);
+            event.preventDefault(); updateInteraction(p, event.ctrlKey, event.altKey, event.shiftKey);
         } else if (root.dataset.workspaceTheme !== 'visual-studio' && activeId !== hoveredId) { activeId = hoveredId; updateActive(); }
     }, { signal: events.signal });
     root.addEventListener('pointerup', event => {
         if (interaction?.pointerId !== event.pointerId || event.button !== 0) return;
-        updateInteraction(point(event), event.ctrlKey, event.altKey); finish();
+        updateInteraction(point(event), event.ctrlKey, event.altKey, event.shiftKey); finish();
     }, { signal: events.signal });
     root.addEventListener('pointercancel', () => { if (interaction) cancel(); }, { signal: events.signal });
     root.addEventListener('lostpointercapture', () => { if (interaction?.pointerId !== null && interaction) cancel(); }, { signal: events.signal });
@@ -697,7 +892,7 @@ export function createWorkspace(root, options) {
         }
         if (interaction) {
             if (interaction.kind === 'resize' && event.key === 'Shift') interaction.shift = true;
-            if (['Shift', 'Control', 'Alt'].includes(event.key)) updateInteraction(interaction.current, event.ctrlKey, event.altKey);
+            if (['Shift', 'Control', 'Alt'].includes(event.key)) updateInteraction(interaction.current, event.ctrlKey, event.altKey, event.shiftKey);
             if (event.key === 'Enter') { event.preventDefault(); finish(); }
             return;
         }
@@ -725,7 +920,7 @@ export function createWorkspace(root, options) {
     window.addEventListener('keyup', event => {
         if (!interaction) return;
         if (interaction.kind === 'resize' && event.key === 'Shift') interaction.shift = false;
-        if (['Shift', 'Control', 'Alt'].includes(event.key)) updateInteraction(interaction.current, event.ctrlKey, event.altKey);
+        if (['Shift', 'Control', 'Alt'].includes(event.key)) updateInteraction(interaction.current, event.ctrlKey, event.altKey, event.shiftKey);
     }, { signal: events.signal });
     window.addEventListener('blur', () => { if (interaction) cancel(); clearTabDrag(); closeMenu(); }, { signal: events.signal });
     let observedWidth = root.clientWidth, observedHeight = root.clientHeight;
@@ -743,6 +938,14 @@ export function createWorkspace(root, options) {
 
     return {
         getLayout: snapshot,
+        openEditor: openEditorRequest,
+        openWindow: openEditorRequest,
+        closeEditor: closeEditorRequest,
+        closeWindow,
+        floatWindow: makeFloating,
+        dockWindow: attachWindow,
+        pinWindow,
+        focusWindow,
         /** @param {string} areaId @param {string} editor @param {Record<string, Json>} [states] @param {string} [title] */
         addTab(areaId, editor, states = {}, title) {
             if (!options.editors[editor]) throw new Error('Unknown editor type.');
@@ -794,7 +997,7 @@ export function createWorkspace(root, options) {
             if (interaction) cancel();
             clearTabDrag();
             disposed = true; events.abort(); observer.disconnect(); closeMenu(); clearEditors();
-            areaLayer.remove(); edgeLayer.remove(); overlay.remove(); guide.remove();
+            areaLayer.remove(); floatingLayer.remove(); edgeLayer.remove(); overlay.remove(); guide.remove();
             root.classList.remove('blender-workspace');
             delete root.dataset.workspaceTheme;
         }

@@ -8,8 +8,9 @@ import { getElement } from './uiElements.js';
  * @param {import('./selectionState.js').SelectionState} selection
  * @param {import('./editorUI.js').PanelActions} actions
  * @param {() => void} [fullscreen]
+ * @param {() => void} [openPlace]
  */
-export function createYAMLDocumentView(root, documentModel, selection, actions, fullscreen) {
+export function createYAMLDocumentView(root, documentModel, selection, actions, fullscreen, openPlace) {
     const events = new AbortController();
     const element = (/** @type {string} */ id) => getElement(id, root);
     const status = element('yaml-scene-status');
@@ -24,7 +25,11 @@ export function createYAMLDocumentView(root, documentModel, selection, actions, 
     let displayedMatch = null;
     function render() {
         const state = documentModel.getState();
-        editor.setText(state.text); status.textContent = state.status;
+        editor.setText(state.text); status.replaceChildren();
+        if (openPlace && state.status === 'Scene is up to date.' && state.unplacedCount > 0) {
+            const link = document.createElement('button'); link.type = 'button'; link.className = 'yaml-unplaced-link';
+            link.textContent = 'There are unplaced items.'; link.addEventListener('click', openPlace); status.append(link);
+        } else status.textContent = state.status;
         if (state.match === displayedMatch) return;
         displayedMatch = state.match;
         matchPanel.replaceChildren(); matchPanel.hidden = !state.match;

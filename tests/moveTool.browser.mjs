@@ -86,11 +86,11 @@ try {
         await mouse('mouseReleased',p,{button:'left',buttons:0,clickCount:1});await wait(90);
     };
     const bodyPosition=()=>evaluate(`app.worldStore.getEntity(bodyId).position`);
-    async function beginMove(id='top',dx=35,dy=20) {
+    async function beginMove(id='top',dx=35,dy=20,modifiers=0) {
         const p=await evaluate(`pointInMap('${id}',app.worldStore.getEntity(bodyId).position)`);
-        await mouse('mouseMoved',p);await mouse('mousePressed',p,{button:'left',buttons:1,clickCount:1});
+        await mouse('mouseMoved',p);await mouse('mousePressed',p,{button:'left',buttons:1,clickCount:1,modifiers});
         const end={x:p.x+dx,y:p.y+dy};
-        await mouse('mouseMoved',end,{button:'left',buttons:1});await wait(90);return end;
+        await mouse('mouseMoved',end,{button:'left',buttons:1,modifiers});await wait(90);return end;
     }
     const release=async p=>{await mouse('mouseReleased',p,{button:'left',buttons:0,clickCount:1});await wait(100);};
     await click('[data-area="top"] .map-tool-button[aria-label="Move"]');
@@ -158,6 +158,13 @@ try {
         assert.ok(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z)>.01);
         await check(`(()=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='${id}').states.map;return s.target.every((v,i)=>Math.abs(v-${JSON.stringify(state.target)}[i])<1e-10)&&s.position.every((v,i)=>Math.abs(v-${JSON.stringify(state.position)}[i])<1e-10);})()`, `${id} moves the body without moving its camera`);
     }
+    const altBefore=await bodyPosition(),altCamera=await evaluate(`app.workspace.getLayout().areas.find(a=>a.id==='map').states.map`);
+    end=await beginMove('map',25,-15,1);await release(end);
+    const altProjected=await evaluate(`pointInMap('map',app.worldStore.getEntity(bodyId).position)`),altAfter=await bodyPosition();
+    assert.ok(Math.abs(altProjected.x-end.x)<.2&&Math.abs(altProjected.y-end.y)<.2,'Alt-dragged body follows the pointer');
+    assert.ok(altAfter.x!==altBefore.x||altAfter.z!==altBefore.z,'Alt overrides height-only body movement');
+    await check(`(()=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='map').states.map;return JSON.stringify(s.position)===${JSON.stringify(JSON.stringify(altCamera.position))}&&JSON.stringify(s.target)===${JSON.stringify(JSON.stringify(altCamera.target))};})()`, 'Alt point drag uses a 3D plane without navigating the main map camera');
+    await evaluate(`app.commands.undo();true`);assert.deepEqual(await bodyPosition(),altBefore);
     await evaluate(`app.commands.placeEntity({x:-3,y:-1,z:2});window.secondId=app.selectionState.getIds()[0];app.selectionState.setIds([bodyId,secondId]);window.pairBefore=[app.worldStore.getEntity(bodyId).position,app.worldStore.getEntity(secondId).position];true`);
     end=await beginMove('top',35,20);await release(end);
     await check(`(()=>{const a=app.worldStore.getEntity(bodyId).position,b=app.worldStore.getEntity(secondId).position;return ['x','y','z'].every(k=>Math.abs((b[k]-a[k])-(pairBefore[1][k]-pairBefore[0][k]))<1e-10)&&app.selectionState.getIds().length===2;})()`, 'multi-selection moves as a rigid set');

@@ -42,7 +42,7 @@ export function createMapViewToolbar(host, focusMap, session) {
     separator.className = 'map-tool-gap'; separator.setAttribute('aria-hidden', 'true');
     const enter = document.createElement('button');
     enter.type = 'button'; enter.className = 'map-tool-button';
-    enter.title = 'Enter selected celestial group (C)'; enter.setAttribute('aria-label', 'Enter group'); enter.setAttribute('aria-keyshortcuts', 'c');
+    enter.title = 'Enter selected container or containing group (C)'; enter.setAttribute('aria-label', 'Enter group'); enter.setAttribute('aria-keyshortcuts', 'c');
     enter.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h6l2 3h10v13H3v-3M2 12h12m-4-4 4 4-4 4"/></svg>';
     const exit = document.createElement('button');
     exit.type = 'button'; exit.className = 'map-tool-button';

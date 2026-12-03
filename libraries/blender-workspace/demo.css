@@ -1,4 +1,7 @@
 :root { color-scheme: dark; font: 12px/1.5 "Segoe UI", sans-serif; background: #202023; color: #c8c8cd; }
+.launcher-editor { padding: 16px; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; background: var(--workspace-content, #28282d); }
+.launcher-editor h3 { margin: 0; font-size: 13px; font-weight: 500; }
+.launcher-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0,1fr) 25px; overflow: hidden; }

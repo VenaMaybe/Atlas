@@ -14,6 +14,10 @@ procedural components, with editable 3D curves and a component inspector; see it
 The [consolidation review](test/galaxy-atlas/PHASE3_5.md) includes a reproducible multiscale
 study and an [integration plan](test/galaxy-atlas/INTEGRATION.md) for the main map.
 
+The reusable [interaction controller library](libraries/interaction/README.md) powers
+map placement/movement and the lab's curve editing. Its [standalone controller demo](libraries/interaction/demo/index.html)
+shows spatial handles, rings, curves, scalar channels and a separate 2D profile editor.
+
 ## Map workspace
 
 Use **Area options ? Duplicate into new window**, or Shift-drag an area's corner,
@@ -49,6 +53,15 @@ placement across all map windows. Both methods create scene entities with shared
 and undo/redo. Switching window types preserves the map camera; the chosen window type is
 remembered with the layout. The default four-map layout is unchanged.
 
+Choose **Place** to position existing unplaced YAML entries. Named tiles show their parent
+path and wait until their parent is placed; Main and attached information inherit location
+and have no tile. Clicking a tile enters and frames its parent before preparing right-click
+placement. Dragging it onto a map keeps the camera framing. Placement preserves the record's
+ID and hierarchy, removes its tile, and supports undo. Escape or Cancel stops preparation.
+The YAML status becomes the underlined **There are unplaced items.** link while valid entries
+still need placement. Clicking it opens or reuses a floating Place window through the workspace
+API. YAML errors and incomplete edits keep their own status instead.
+
 The floating toolbar in the focused map chooses one shared tool. **Select/place** is
 the default interaction (**V**); **M** switches to Move. **Move** lets you drag an object or its footprint: Top moves along
 X/Z, Front along X/Y, and Right along Z/Y. In Free orbit, drag the object up/down to change
@@ -61,7 +74,10 @@ Empty-space dragging still navigates the camera, and Shift-drag still selects a 
 Shift-click adds an object to the selection or removes an already selected object;
 Shift-clicking empty space preserves the selection. A plain click selects only its target.
 Below Frame, the folder-arrow buttons enter the selected celestial group (**C**) or exit
-to its parent (**X**). Enter requires one placed group; Exit is disabled at the root.
+to its parent (**X**). Select one placed group or one of its visible bodies to enter;
+selecting a star or planet with children enters its own local group; selecting a leaf body
+enters its nearest containing group. X follows each parent, including stars and planets,
+back to the root. Exit is disabled at the root.
 These shortcuts work from a map canvas and do not intercept typing in YAML or other panels.
 In Move mode, right-drag pulls the camera across the X/Z ground at a fixed height and
 viewing angle. Only that map's camera moves; Escape cancels the camera pan.

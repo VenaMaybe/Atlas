@@ -5,6 +5,7 @@ import { singleArea, splitArea, readLayout } from './layout.js';
 import { createDropdown } from './dropdown.js';
 import { createBrowserSharedState } from './browserSharedState.js';
 import { addTab, activateTab, tabLayout } from './tabs.js';
+import { openEditor as openEditorState } from './windows.js';
 
 /** @param {string} id */
 function element(id) {
@@ -15,6 +16,13 @@ function element(id) {
 
 /** @param {string} [preset] */
 function initialLayout(preset = 'default') {
+    if (preset === 'floating') {
+        let demo = initialLayout('default'); demo.areas[1].editor = 'launcher';
+        demo = openEditorState(demo, { editor: 'text', title: 'Floating notes', placement: 'floating',
+            bounds: { x: 0.12, y: 0.15, width: 0.42, height: 0.5 } }).layout;
+        return openEditorState(demo, { editor: 'timeline', title: 'Pinned timeline', placement: 'floating', pinned: true,
+            bounds: { x: 0.33, y: 0.4, width: 0.36, height: 0.28 } }).layout;
+    }
     if (preset === 'tabs') {
         let demo = tabLayout(initialLayout('default'));
         const main = demo.areas[0], first = main.activeTab ?? '';
@@ -40,10 +48,42 @@ function initialLayout(preset = 'default') {
     }
     return layout;
 }
-const demoPreset = location.pathname.includes('/window-lib-demo') || new URLSearchParams(location.search).get('layout') === 'tabs' ? 'tabs' : 'default';
-const storageKey = demoPreset === 'tabs' ? 'starmap.blender-workspace-lab.tabs.v1' : 'starmap.blender-workspace-lab.v1';
+const requestedPreset = new URLSearchParams(location.search).get('layout');
+const demoPreset = requestedPreset === 'floating' ? 'floating' : location.pathname.includes('/window-lib-demo') || requestedPreset === 'tabs' ? 'tabs' : 'default';
+const storageKey = demoPreset === 'default' ? 'starmap.blender-workspace-lab.v1' : `starmap.blender-workspace-lab.${demoPreset}.v1`;
 const themeStorageKey = 'starmap.blender-workspace-lab.theme.v1';
 const registry = createDemoEditors();
+registry.editors.launcher = {
+    label: 'Window launcher', icon: '+', symbol: 'open_in_new',
+    create(host, saved, context) {
+        host.classList.add('launcher-editor');
+        const title = document.createElement('h3'); title.textContent = 'Open an editor';
+        const type = document.createElement('select'); type.setAttribute('aria-label', 'Editor to open');
+        for (const id of ['text', 'timeline', 'properties', 'viewport']) type.add(new Option(registry.editors[id].label, id));
+        const reuseLabel = document.createElement('label'), reuse = document.createElement('input'); reuse.type = 'checkbox';
+        reuseLabel.append(reuse, ' Focus an existing matching editor');
+        reuseLabel.title = 'When checked, bring the same editor and content key forward. When unchecked, open another view.';
+        const position = document.createElement('select'); position.setAttribute('aria-label', 'Floating window position');
+        for (const anchor of ['center','top-left','top','top-right','left','right','bottom-left','bottom','bottom-right']) position.add(new Option(anchor,anchor));
+        const buttons = document.createElement('div'); buttons.className = 'launcher-actions';
+        const events = new AbortController();
+        for (const [placement, label] of [['tab', 'New tab'], ['split', 'New split'], ['floating', 'New floating']]) {
+            const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
+            button.dataset.openPlacement = placement;
+            button.addEventListener('click', () => context.openEditor({ editor: type.value,
+                placement: /** @type {'tab'|'split'|'floating'} */ (placement), key: `launcher/${type.value}`,
+                content: { documentId: 'demo-scene' }, reuse: reuse.checked,
+                position: { anchor: /** @type {import('./position.js').Anchor} */ (position.value), offsetX: 24, offsetY: 24 },
+                size: { width: 440, height: 320 },
+                title: registry.editors[type.value].label }), { signal: events.signal });
+            buttons.append(button);
+        }
+        const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close this editor';
+        close.addEventListener('click', () => context.closeEditor(), { signal: events.signal });
+        host.append(title, type, reuseLabel, position, buttons, close);
+        return { dispose() { events.abort(); } };
+    }
+};
 const sharedState = createBrowserSharedState('starmap.blender-workspace-lab.shared.v1');
 let saveTimer = 0;
 let starting = initialLayout(demoPreset);
@@ -82,6 +122,7 @@ const workspace = createWorkspace(element('workspace'), {
     }
 });
 if (initialMessage) element('status').textContent = initialMessage;
+element('open-floating').addEventListener('click', () => workspace.openEditor({ editor: 'launcher', placement: 'floating', title: 'Window launcher' }));
 
 const theme = /** @type {HTMLSelectElement} */ (element('theme'));
 theme.value = startingTheme;

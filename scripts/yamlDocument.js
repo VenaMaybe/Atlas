@@ -1,5 +1,6 @@
 // @ts-check
 import { formatSceneYAML } from './yamlFormat.js';
+import { getUnplacedItems } from './unplacedItems.js';
 import { projectFromOutline, synchronizeOutline, exportSceneYAML, createOutlineTracker, OutlineMatchError } from './sceneOutline.js';
 
 /** One shared YAML document, independent of how many editor windows are open.
@@ -90,7 +91,7 @@ export function createYAMLDocument({ store, history, selection, commands }) {
         notify();
     }
     return {
-        getState: () => ({ text, status, dirty, match }),
+        getState: () => ({ text, status, dirty, match, unplacedCount: getUnplacedItems(store.getSnapshot()).length }),
         exportDraft:()=>({text,status,dirty,hints:[...tracker.hints()],choices:[...matchChoices]}),
         restoreDraft,
         /** @param {()=>void} restore @param {Parameters<typeof restoreDraft>[0]} draft */

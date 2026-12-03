@@ -5,6 +5,7 @@ import { convertDistance } from "./units.js";
 import { GALACTIC_SPACE_ID } from "./projectData.js";
 import { createEntityMovePlan } from './entityMovement.js';
 import { resolveGalaxies, galaxyWorldBounds } from './galaxyField.js';
+import {createFrameTool,createGroupNavigationTool} from '../libraries/interaction/tools/commandTools.js';
 
 /** Shared world edits for tools, buttons and keyboard shortcuts. No DOM or mesh code.
  * @param {object} options
@@ -26,15 +27,22 @@ export function createEditorCommands({ store, selection, history, context, navig
     /** @type {Set<() => void>} */
     const placementListeners = new Set();
     function cancelPendingPlacement() { pendingPlacementId = null; for (const listener of placementListeners) listener(); }
-    /** Choose an existing outline entry for the normal right-click placement tool. @param {string} id */
-    function beginPlacement(id) {
+    /** Choose an existing outline entry for the normal right-click placement tool.
+     * @param {string} id @param {{frameParent?:boolean}} [options] */
+    function beginPlacement(id, { frameParent = false } = {}) {
         requireIdle();
         onPlacementChosen?.();
         const entity = store.getEntity(id);
         if (!entity) throw new Error("Unknown object.");
         if (placementBehavior(entity) !== "manual") throw new Error("This entry inherits its location. Remove Main, City, or Surface as appropriate in YAML to place it separately.");
         if (entity.parentGroupId && !isEntityPlaced(store.getSnapshot(), entity.parentGroupId)) throw new Error("Place the parent first.");
-        const space = store.getSpace(entity.spaceId);
+        if (frameParent) {
+            if (entity.parentGroupId) enterCelestialGroup(entity.parentGroupId);
+            else home();
+        }
+        // Entering can create a space and normalize YAML's parent-relative coordinates.
+        const current = store.getEntity(id);
+        const space = current && store.getSpace(current.spaceId);
         if (!space) throw new Error("Missing coordinate space.");
         const origin = space.parentGroupId ? createCoordinateResolver(store.getSnapshot()).positionOf(space.parentGroupId) : { x: 0, y: 0, z: 0 };
         navigation.enterSpace(space, origin, undefined, { preserveView: true });
@@ -162,8 +170,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         navigation.focusAt(createCoordinateResolver(store.getSnapshot()).positionOf(id));
     }
     /** Deliberate framing, separate from focus and Space/reset. */
-    function frameSelected() {
-        requireIdle();
+    const frameTool=createFrameTool({requireIdle,frameBounds:navigation.frameBounds,getBounds(){
         const project = store.getSnapshot(), resolver = createCoordinateResolver(project);
         const ids = new Set(selection.getIds());
         const galaxies = resolveGalaxies(project).filter(g => ids.has(g.id));
@@ -177,8 +184,9 @@ export function createEditorCommands({ store, selection, history, context, navig
             [p.x,p.y,p.z].forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],n); });
         }
         if (!Number.isFinite(min[0])) throw Error('Select a placed object to frame.');
-        navigation.frameBounds(min,max);
-    }
+        return {min,max};
+    }});
+    const frameSelected=frameTool.execute;
 
     /** Entering changes editing units/scale, while all other scene objects remain present.
      * @param {string} id
@@ -210,28 +218,20 @@ export function createEditorCommands({ store, selection, history, context, navig
             navigation.enterSpace(space, origin, gridSpacing);
         }
     }
-    function canEnterSelectedGroup() {
-        const ids = selection.getIds();
-        return ids.length === 1 && ids[0] !== context.focusGroupId &&
-            store.getEntity(ids[0])?.kind === 'celestialGroup' && isEntityPlaced(store.getSnapshot(), ids[0]);
-    }
-    function enterSelectedGroup() {
-        requireIdle();
-        if (!canEnterSelectedGroup()) throw new Error('Select one placed celestial group to enter.');
-        enterCelestialGroup(selection.getIds()[0]);
-    }
+    const groupNavigation=createGroupNavigationTool({requireIdle,getSelection:selection.getIds,
+        getCurrent:()=>context.focusGroupId,isPlaced:id=>isEntityPlaced(store.getSnapshot(),id),
+        exists:id=>!!store.getEntity(id),getParent:id=>store.getEntity(id)?.parentGroupId??null,
+        isContainer(id){const entity=store.getEntity(id);return entity?.kind==='celestialGroup'||
+            store.getEntities().some(child=>child.parentGroupId===id)||store.getSnapshot().spaces.some(space=>space.parentGroupId===id);},
+        enter:enterCelestialGroup,home,
+        invalidSelectionMessage:'Select one placed celestial group, container, or one of its objects to enter.'});
+    const canEnterSelectedGroup=groupNavigation.canEnter,enterSelectedGroup=groupNavigation.enter;
     function home() {
         requireIdle();
         const root = store.getSpace(GALACTIC_SPACE_ID);
         if (root) navigation.enterSpace(root, { x: 0, y: 0, z: 0 });
     }
-    function leaveCelestialGroup() {
-        requireIdle();
-        if (!context.focusGroupId) return;
-        const group = context.focusGroupId ? store.getEntity(context.focusGroupId) : null;
-        if (group?.parentGroupId) enterCelestialGroup(group.parentGroupId);
-        else home();
-    }
+    const leaveCelestialGroup=groupNavigation.leave;
     function resetCameras() {
         requireIdle();
         navigation.reset();

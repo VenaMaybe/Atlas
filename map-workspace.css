@@ -1,6 +1,6 @@
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--workspace-content, #1e1e1e); color-scheme: dark; }
 #map-workspace { width: 100%; height: 100dvh; }
-.map-view { width: 100%; height: 100%; overflow: hidden; }
+.map-view { --map-axis-x-color: #df7279; width: 100%; height: 100%; overflow: hidden; }
 .map-view canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 .map-tool-toolbar { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; color: var(--workspace-text); pointer-events: none; }
 .map-tool-group { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--workspace-border); border-radius: 4px; background: var(--workspace-header); box-shadow: 0 2px 8px #0004; pointer-events: auto; }
@@ -45,6 +45,12 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .add-object[aria-pressed="true"] { border-color: var(--workspace-active-tab); background: var(--workspace-dropdown-selection); }
 .add-object:focus-visible { outline: 1px solid var(--workspace-active-tab); outline-offset: 2px; }
 .add-object:active { cursor: grabbing; }
+.place-shelf { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.place-object { width: 100%; box-sizing: border-box; }
+.place-object:disabled { opacity: 0.5; cursor: default; }
+.place-parent { color: var(--workspace-muted); font-size: 9px; }
+.place-cancel { margin: 0 0 10px; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.yaml-workspace-editor .yaml-unplaced-link { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .add-star-preview { display: block; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffde7 0%, #ffe8a1 24%, #ffc057 52%, #e47d24 76%, #97450d 100%); box-shadow: 0 0 10px #ffb84c30, inset -5px -4px 10px #9c3c1240; }
 .add-object-preview { display: block; flex-shrink: 0; width: 48px; height: 48px; box-sizing: border-box; }
 .add-celestialGroup-preview { background: #9fc5e8; clip-path: polygon(50% 5%, 98% 92%, 2% 92%, 50% 5%, 50% 20%, 16% 84%, 84% 84%, 50% 20%); }
@@ -72,6 +78,11 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .yaml-workspace-editor .yaml-panel :is(#yaml-input, [data-yaml-element="yaml-input"]) { flex: 1 1 0; min-height: 0; width: 100%; }
 .yaml-workspace-editor .yaml-status-bar { flex-shrink: 0; min-height: 20px; background: var(--workspace-header); border: 0; border-top: 1px solid var(--workspace-border); color: var(--workspace-muted); font-size: 10px; }
 .yaml-workspace-editor .yaml-font-tools button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 19px; color: var(--workspace-text); }
+.yaml-workspace-editor .yaml-font-tools { position: relative; z-index: 41; }
+.yaml-workspace-editor .yaml-font-tools button[aria-pressed="true"] { background: var(--workspace-icon-hover); }
+/* The local Material Icons font includes the Place pin; the workspace Symbols subset does not. */
+#map-workspace [data-icon="place"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="place"]::before { font-family: "Material Icons"; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-export-scene, [data-yaml-element="yaml-export-scene"], #yaml-copy-scene, [data-yaml-element="yaml-copy-scene"], #yaml-format, [data-yaml-element="yaml-format"]) { font: inherit; font-size: 10px; margin: 2px 4px; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-scene-status, [data-yaml-element="yaml-scene-status"]) { flex-shrink: 0; max-height: 25%; overflow: auto; margin: 0; text-align: left; font: inherit; font-size: 10px; padding: 2px 6px; }
 .yaml-workspace-editor .yaml-validation { flex: 0 1 220px; min-height: 80px; overflow: auto; }
@@ -120,7 +131,8 @@ html[data-map-theme="light"] .blender-workspace .area-edge::after { background: 
 /* Navigation sits over the atlas and follows its background independently of the UI theme. */
 html[data-atlas-theme="light"] .map-axis-gizmo .gizmo-background { fill: #e2e7e2; }
 html[data-atlas-theme="light"] .map-axis-gizmo [data-reverse="true"] circle { fill: #faf9f5; }
-html[data-atlas-theme="light"] .map-axis-gizmo [data-direction="right"] { --map-axis-color: #b34752; }
+html[data-atlas-theme="light"] .map-view { --map-axis-x-color: #b34752; }
+html[data-atlas-theme="light"] .map-axis-gizmo [data-direction="right"] { --map-axis-color: var(--map-axis-x-color); }
 html[data-atlas-theme="light"] .map-axis-gizmo [data-direction="top"] { --map-axis-color: #4c7d3c; }
 html[data-atlas-theme="light"] .map-axis-gizmo [data-direction="front"] { --map-axis-color: #3d739d; }
 html[data-atlas-theme="light"] .map-axis-gizmo [data-direction] :is(circle, line) { stroke: var(--map-axis-color); }
@@ -148,6 +160,8 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_marker-layer .a
 /* Galaxy placement and preparation reuse the map controls' existing visual language. */
 .add-galaxy-preview { border: 2px solid #7fa9b5; border-radius: 50%; transform: rotate(-28deg) scaleY(.65); box-shadow: inset 0 0 0 4px #7fa9b533; }
 .map-galaxy-status { position: absolute; left: 12px; bottom: 12px; pointer-events: none; font-size: 11px; color: var(--workspace-muted); background: var(--workspace-content); padding: 3px 6px; }
+.map-scene-paused { border: 1px solid var(--map-axis-x-color); color: var(--map-axis-x-color); }
+.map-view[data-scene-paused-notice] > .map-galaxy-status:not(.map-scene-paused) { visibility: hidden; }
 /* Temporary backend controls share the existing workspace theme. */
 .galaxy-tools-test { overflow: auto; padding: 10px; font-size: 12px; }
 .galaxy-tools-test label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }

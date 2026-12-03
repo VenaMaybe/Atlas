@@ -59,7 +59,7 @@ export function createViewports(study,options={}) {
         host.addEventListener('pointerdown',event=>{activeCanvas=canvas;performanceTrace.input('pointer');
             if(event.button===1&&event.target!==canvas){event.preventDefault();event.stopImmediatePropagation();canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:event.pointerId,pointerType:event.pointerType,button:1,buttons:4,clientX:event.clientX,clientY:event.clientY,shiftKey:event.shiftKey}));}
         },{capture:true,signal:events.signal});
-        host.addEventListener('wheel',event=>{if(event.target===canvas)return;event.preventDefault();event.stopImmediatePropagation();canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:event.clientX,clientY:event.clientY,deltaX:event.deltaX,deltaY:event.deltaY,deltaMode:event.deltaMode,ctrlKey:event.ctrlKey}));},{capture:true,passive:false,signal:events.signal});
+        host.addEventListener('wheel',event=>{if(event.target===canvas)return;event.preventDefault();event.stopImmediatePropagation();canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:event.clientX,clientY:event.clientY,deltaX:event.deltaX,deltaY:event.deltaY,deltaMode:event.deltaMode,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey}));},{capture:true,passive:false,signal:events.signal});
         const overlay=createCurveOverlay(host,canvas,study,construction,()=>({camera,settings,rotation:volume.rotation,controls}));
         let camera = cameraForSettings(settings, new THREE.Vector3(), undefined, 120);
         /** @param {import('../../libraries/blender-workspace/types').Json | undefined} value @returns {value is number[]} */

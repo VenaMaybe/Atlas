@@ -114,6 +114,22 @@ test('Free orbit body drags change only height, while footprint drags preserve h
     assert.ok(Math.abs(shifted.z - body.position.z - 1) < 1e-10);
 });
 
+test('Alt body movement uses a camera-facing 3D plane and commits one undoable edit', t => {
+    const {store,commands,body,pointer,view,canvas}=setup(t);
+    view.camera.position.set(20,15,30);view.camera.up.set(0,1,0);view.camera.lookAt(0,0,0);view.camera.updateMatrixWorld();view.camera.userData.mapDirection='free';
+    const cameraBefore=view.camera.position.clone(),targetBefore=view.controls.target.clone();
+    const down=pointer('pointerdown',body.position,{altKey:true}),end={clientX:down.clientX+30,clientY:down.clientY-40,altKey:false};
+    pointer('pointermove',body.position,end);
+    send(canvas,'wheel',{...end,deltaY:-20,deltaMode:0});
+    pointer('pointerup',body.position,end);
+    const moved=store.getEntity(body.id).position,projected=new THREE.Vector3(moved.x,moved.y,moved.z).project(view.camera);
+    assert.ok(Math.abs((projected.x+1)*250-end.clientX)<1e-8);
+    assert.ok(Math.abs((1-projected.y)*250-end.clientY)<1e-8);
+    assert.notEqual(moved.x,body.position.x);assert.notEqual(moved.y,body.position.y);assert.notEqual(moved.z,body.position.z);
+    assert.deepEqual(view.camera.position,cameraBefore);assert.deepEqual(view.controls.target,targetBefore);
+    commands.undo();assert.deepEqual(store.getEntity(body.id).position,body.position);
+});
+
 test('the cursor returns to the release pointer position immediately after moving', t => {
     const { body, pointer, cursor } = setup(t,'xy');
     pointer('pointermove', body.position); pointer('pointerdown', body.position);
@@ -258,4 +274,30 @@ test('Escape during a camera pan restores its position, target and controls', t 
     send(window,'keydown',{key:'Escape'});
     assert.deepEqual(view.camera.position,position);assert.deepEqual(view.controls.target,target);
     assert.equal(view.controls.enabled,true);assert.equal(move.isActive(),false);
+});
+
+
+test('controller displacement preserves a move smaller than the absolute world coordinate precision', t => {
+    const {store,body,view,canvas,layer}=setup(t);
+    const anchor=store.addCelestialGroup('Far anchor',{x:0,y:1e16,z:0});
+    const space=store.addSpace('Local km','km',anchor.id),snapshot=store.getSnapshot();
+    const record=snapshot.celestialObjects.find(e=>e.id===body.id);record.spaceId=space.id;record.parentGroupId=anchor.id;record.position={x:0,y:2,z:0};store.restoreSnapshot(snapshot);
+    const position=new THREE.Vector3(0,1e16,0);
+    layer.getMoveTargets=()=>[{id:body.id,position:{x:0,y:1e16,z:0}}];
+    view.camera.position.copy(position).add(new THREE.Vector3(20,16,30));view.camera.up.set(0,1,0);view.camera.lookAt(position);view.camera.updateMatrixWorld();view.camera.userData.mapDirection='free';
+    const projected=position.clone().sub(view.camera.position).applyQuaternion(view.camera.quaternion.clone().invert()).applyMatrix4(view.camera.projectionMatrix);
+    const clientX=(projected.x+1)*250,clientY=(1-projected.y)*250;
+    send(canvas,'pointerdown',{button:0,pointerId:1,clientX,clientY});
+    send(canvas,'pointermove',{button:0,pointerId:1,clientX,clientY:clientY-10,buttons:1});
+    send(canvas,'pointerup',{button:0,pointerId:1,clientX,clientY:clientY-10});
+    assert.equal(store.getEntity(body.id).position.y,2+convertDistance(.4,'ly','km'));
+});
+
+
+test('Shift can begin a fine point move and changes speed mid-drag without a jump', t => {
+    const {store,body,pointer}=setup(t);
+    pointer('pointerdown',body.position,{shiftKey:true});
+    pointer('pointermove',{...body.position,x:body.position.x+2},{shiftKey:true});
+    pointer('pointerup',{...body.position,x:body.position.x+2},{shiftKey:true});
+    assert.ok(Math.abs(store.getEntity(body.id).position.x-body.position.x-.2)<1e-10);
 });

@@ -4,9 +4,12 @@
 
 /** @typedef {import('./types').Json} Json */
 /** @typedef {{x: number, y: number, width: number, height: number}} Rect */
-/** @typedef {{id: string, editor: string, states: Record<string, Json>, title?: string}} EditorTab */
+/** @typedef {{id: string, editor: string, states: Record<string, Json>, title?: string, content?: Json, key?: string}} EditorTab */
 /** @typedef {Rect & {id: string, editor: string, states: Record<string, Json>, tabs?: EditorTab[], activeTab?: string}} Area */
-/** @typedef {{version: 1, areas: Area[], maximized: string | null}} Layout */
+/** @typedef {Area & {pinned: boolean}} FloatingArea */
+/** @typedef {{version: 1, areas: Area[], floating?: FloatingArea[], maximized: string | null}} Layout */
+/** @param {Layout} layout @returns {Area[]} */
+export const allAreas = layout => [...layout.areas, ...(layout.floating ?? [])];
 /** @typedef {{id: string, x: number, y: number}} Vertex */
 /** @typedef {{id: string, axis: 'x' | 'y', position: number, start: number, end: number, owners: string[], vertices: [string,string]}} Edge */
 /** @typedef {'left' | 'right' | 'top' | 'bottom'} Side */
@@ -32,12 +35,13 @@ export function singleArea(editor = 'viewport') {
 export function readLayout(value) {
     if (!value || typeof value !== 'object') throw new Error('Expected a workspace document.');
     const layout = /** @type {Layout} */ (value);
-    if (layout.version !== 1 || !Array.isArray(layout.areas) || !layout.areas.length || layout.areas.length > 100) {
+    if (layout.version !== 1 || !Array.isArray(layout.areas) || (!layout.areas.length && !Array.isArray(layout.floating)) ||
+        (layout.floating !== undefined && !Array.isArray(layout.floating)) || allAreas(layout).length > 100) {
         throw new Error('Expected a version 1 workspace with 1–100 areas.');
     }
     const ids = new Set();
     let size = 0;
-    for (const area of layout.areas) {
+    for (const area of allAreas(layout)) {
         if (!area || typeof area.id !== 'string' || ids.has(area.id) || typeof area.editor !== 'string' ||
             !area.states || typeof area.states !== 'object' || Array.isArray(area.states)) throw new Error('Invalid area identity or editor state.');
         ids.add(area.id);
@@ -47,7 +51,8 @@ export function readLayout(value) {
             for (const tab of area.tabs) {
                 if (!tab || typeof tab.id !== 'string' || !tab.id || tabIds.has(tab.id) || typeof tab.editor !== 'string' ||
                     !tab.states || typeof tab.states !== 'object' || Array.isArray(tab.states) ||
-                    (tab.title !== undefined && typeof tab.title !== 'string')) throw new Error('Invalid editor tab.');
+                    (tab.title !== undefined && typeof tab.title !== 'string') ||
+                    (tab.key !== undefined && typeof tab.key !== 'string')) throw new Error('Invalid editor tab.');
                 tabIds.add(tab.id);
             }
             if (!tabIds.has(area.activeTab)) throw new Error('Missing active tab.');
@@ -56,21 +61,22 @@ export function readLayout(value) {
             area.x < -EPSILON || area.y < -EPSILON || right(area) > 1 + EPSILON || bottom(area) > 1 + EPSILON) {
             throw new Error('Area bounds must fit inside the workspace.');
         }
-        size += area.width * area.height;
+        if (layout.areas.includes(area)) size += area.width * area.height;
+        else if (typeof /** @type {FloatingArea} */ (area).pinned !== 'boolean') throw new Error('Invalid floating pin state.');
     }
     for (let i = 0; i < layout.areas.length; i++) for (let j = i + 1; j < layout.areas.length; j++) {
         const a = layout.areas[i], b = layout.areas[j];
         if (Math.min(right(a), right(b)) - Math.max(a.x, b.x) > EPSILON &&
             Math.min(bottom(a), bottom(b)) - Math.max(a.y, b.y) > EPSILON) throw new Error('Areas cannot overlap.');
     }
-    if (Math.abs(size - 1) > 1e-7) throw new Error('Areas must cover the whole workspace without gaps.');
+    if (layout.areas.length && Math.abs(size - 1) > 1e-7) throw new Error('Areas must cover the whole workspace without gaps.');
     if (layout.maximized !== null && !ids.has(layout.maximized)) throw new Error('Missing maximized area.');
     return structuredClone(layout);
 }
 
 /** @param {Layout} layout @param {string} id */
 export function findArea(layout, id) {
-    const area = layout.areas.find(area => area.id === id);
+    const area = allAreas(layout).find(area => area.id === id);
     if (!area) throw new Error('This area no longer exists.');
     return area;
 }
@@ -122,6 +128,7 @@ export function topology(layout) {
  * @returns {Layout}
  */
 export function splitArea(layout, id, axis, factor, minimum = 0.04) {
+    if (!layout.areas.some(area => area.id === id)) throw new Error('Splits require a docked area.');
     const next = structuredClone(layout), area = findArea(next, id);
     if (next.areas.length >= 100) throw new Error('The prototype supports up to 100 areas.');
     const size = axis === 'x' ? area.width : area.height;

@@ -22,7 +22,8 @@
                 <button id="undo" type="button" title="Undo workspace change (Ctrl + Z)"><span aria-hidden="true" data-icon="undo"></span>Undo</button>
                 <button id="redo" type="button" title="Redo workspace change (Ctrl + Shift + Z)"><span aria-hidden="true" data-icon="redo"></span>Redo</button>
                 <label>Theme <select id="theme"><option value="visual-studio">Visual Studio</option><option value="blender">Blender</option></select></label>
-                <label>Layout <select id="preset"><option value="tabs">Tabs + overflow</option><option value="default">Default</option><option value="quad">Editors</option><option value="single">Single area</option></select></label>
+                <label>Layout <select id="preset"><option value="floating">Floating windows</option><option value="tabs">Tabs + overflow</option><option value="default">Default</option><option value="quad">Editors</option><option value="single">Single area</option></select></label>
+                <button id="open-floating" type="button">Open floating</button>
                 <button id="save" type="button"><span aria-hidden="true" data-icon="save"></span>Save layout</button>
                 <label class="workspace-file-button file-button"><span aria-hidden="true" data-icon="upload_file"></span>Load layout<input id="load" type="file" accept=".json,application/json"></label>
                 <button id="reset" type="button"><span aria-hidden="true" data-icon="restart_alt"></span>Reset</button>
@@ -35,6 +36,7 @@
             <h2>Try the area gestures</h2>
             <p>This page is separate from your star-map project. Text, camera positions and layout changes stay in this test workspace.</p>
             <dl>
+                <dt>Floating windows</dt><dd>Choose the Floating windows preset or click Open floating. Right-click an area header and choose Make floating. Drag its header to move it; drag its edges or corners to resize. Drop on another header to attach as tabs, or near a tiled content edge to dock. The pin keeps a float above unpinned floats; clicking a float brings it forward within its group. The launcher demonstrates opening tabs, splits, or new floats from inside an editor.</dd>
                 <dt>Tabs</dt><dd>Use New editor tab in Area options to add an editor instance. Click an inactive tab title to switch to it. Click the active title to choose the editor type; dragging the title moves the tab. Each tab retains its own settings; the editor-type dropdown changes only the active tab. Drag tabs to reorder, into another header to group, or to a content edge to split. A sole tab is draggable too; moving it to another area closes its empty source. The &raquo; button lists hidden tabs; drag those rows out to move them. Click &times;, middle-click, or press Delete on a focused tab to close. Press F2 to rename a tab. Right-click the header to duplicate the active tab. Tab layout changes support Undo / Redo.</dd>
                 <dt>Resize</dt><dd>Drag the boundary between editors. Hold Ctrl to snap. Shift extends a drag to other aligned boundaries.</dd>
                 <dt>Split</dt><dd>Grab a small striped corner and drag inward. Release to split. You can also right-click a border and choose a split direction.</dd>

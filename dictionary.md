@@ -15,6 +15,9 @@ Third-party files in `node_modules` are not listed here.
 | [galaxyLayer.js](scripts/galaxyLayer.js) | Shares intrinsic GPU density caches, follows center previews and connects combined pigment to the map renderer. |
 | [mapEditors.js](scripts/mapEditors.js) | One map editor adapter; owns its camera, header controls, gizmo and saved settings. |
 | [addEditor.js](scripts/addEditor.js) | Add window with celestial group and object tiles for shared placement or drag onto a map. |
+| [placeEditor.js](scripts/placeEditor.js) | Place window for existing unplaced YAML records, with parent breadcrumbs and placement/drag actions. |
+| [unplacedItems.js](scripts/unplacedItems.js) | Parent-first manual placement list and blocked-ancestor hints, excluding automatic and attached records. |
+| [scenePauseNotice.js](scripts/scenePauseNotice.js) | Brief streaming-style map notice when interacting with a paused YAML scene. |
 | [mapTheme.js](scripts/mapTheme.js) | Atlas paper/grid/text palette and independent, locally remembered UI and Atlas theme preferences. |
 | [themeEditor.js](scripts/themeEditor.js) | Theme window with synchronized, independent UI and Atlas Light/Dark switches. |
 | [mapCamera.js](scripts/mapCamera.js) | Named/free camera directions and lens changes that preserve apparent scale. |

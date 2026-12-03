@@ -12,6 +12,20 @@ measured values, local font licenses and the theme API.
 - Choose **Tabs + overflow** in the demo's Layout menu (the `/window-lib-demo/` entry
   opens this preset by default). It includes several independent viewport tabs and
   shared timeline instances. The original **Default** preset still exercises single-editor areas.
+- Choose **Floating windows**, or open `/window-lib-demo/?layout=floating`, for overlapping
+  notes, a pinned timeline, and a launcher that opens tabs, splits and floating windows.
+  **Open floating** creates another launcher. Right-click any tiled header and choose
+  **Make floating** to detach its complete tab group.
+- Floating windows stay above tiled editors. Click one to raise it; its pin keeps it above
+  unpinned floating windows. Pinned windows have their own click-to-front order.
+  Drag the header grip or empty header space to move, and an edge/corner to resize.
+  Drop a floating header on another header to combine tabs, or within 28 pixels of a tiled
+  content edge to dock as a split. The menu's **Dock to workspace** also reattaches it.
+- Empty header space, including the unused part of a tab strip, moves a floating group.
+  Hold Shift at release to keep it floating instead of docking. Shift-dropping a tab detaches
+  it as a floating window. Pressing Shift after starting a tiled header/corner drag floats
+  the complete group. Starting a corner drag with Shift still duplicates to a browser window;
+  starting a tiled grip drag with Shift retains its existing swap action.
 - Use **New editor tab** in Area options to add a tab, then click its title to choose its editor type.
   Each tab is an editor instance with its own settings. Tabs can contain different editor
   types or several instances of the same type; shared content still follows its content keys.
@@ -27,7 +41,8 @@ measured values, local font licenses and the theme API.
 - Click a tab's **×**, middle-click it, or press Delete while it is focused to close it.
   Press F2 to rename a tab; arrow keys switch tabs. Enter accepts a name,
   Escape cancels. The last tab closes its area when another area can fill the space;
-  the workspace always retains at least one editor.
+  legacy tiled layouts retain one editor. Floating-enabled layouts and the explicit close API
+  can close the final editor; opening another editor works in an empty workspace.
 - Area options remains the far-right header action. Its menu also
   offers **Duplicate active tab**. Tab operations participate in layout undo/redo and Save/Load.
 - Drag a striped area corner inward to split; drag just across a neighboring edge to join.
@@ -59,6 +74,7 @@ measured values, local font licenses and the theme API.
 | `dropdown.js` | Keyboard-accessible themed select popups, keeping native values/change events. |
 | `workspace.js` | Reusable HTML workspace: pointer gestures, menus, previews, editor lifecycle, history. |
 | `tabs.js`, `tabHeader.js` | Editor instance identities, tab operations, inline header and draggable overflow menu. |
+| `floating.js`, `windows.js` | Floating groups, docking, stack order and placement-independent editor creation. |
 | `workspace.css` | Reusable styling for the area system, independent of the demo page. |
 | `themes/visual-studio.css` | Optional compact Visual Studio theme and locally hosted icon/font declarations. |
 | `THEMES.md`, `assets/` | Theme reference, fonts, icon subset and third-party licenses. |
@@ -137,6 +153,86 @@ validated copies: non-overlapping rectangles must cover the entire workspace.
 
 The demo shares one offscreen WebGL renderer among its viewport canvases to avoid exhausting browser
 GPU-context limits during repeated splits. That rendering choice belongs to the demo, not the library.
+
+## Opening and closing editors
+
+The same request works for any registered editor type. `workspace.openEditor(request)`
+(`openWindow` is an alias) returns `{ areaId, tabId }`:
+
+```js
+const notes = workspace.openEditor({
+    editor: 'text',
+    placement: 'floating', // 'tab' (default), 'split', or 'floating'
+    title: 'Project notes',
+    content: { documentId: 'project-notes' },
+    state: { cursor: 0 },
+    key: 'project-notes-view',
+    reuse: true,
+    bounds: { x: 80, y: 60, width: 440, height: 320 },
+    pinned: false,
+});
+
+workspace.openEditor({ editor: 'timeline', placement: 'tab', targetAreaId: notes.areaId });
+workspace.openEditor({ editor: 'properties', placement: 'split', targetAreaId: tiledAreaId, side: 'right' });
+workspace.closeEditor(notes); // Close just this editor, including after it has been docked.
+workspace.closeWindow(areaId); // Close the whole area and its tabs.
+```
+
+`targetAreaId` defaults to the active area for tabs and the first tiled area for splits;
+splits default to the right. An empty tiled workspace gets one full-size tile. An explicitly
+supplied split target must be tiled. Tabs can target either a tiled or floating area.
+Floating `bounds` use CSS pixels relative to the workspace, clamp to its bounds, and default
+to cascading 440-by-320 windows. State, content, title and key belong to the new tab;
+`state` is the saved state for its requested editor type.
+
+For floating windows, `position` and `size` also provide direct placement without calculating
+coordinates. Positions and offsets are CSS pixels relative to the workspace:
+
+```js
+workspace.openEditor({ editor: 'text', placement: 'floating',
+    position: 'center', size: { width: 520, height: 360 } });
+workspace.openEditor({ editor: 'properties', placement: 'floating',
+    position: { anchor: 'bottom-right', offsetX: 24, offsetY: 32 },
+    size: { width: 320, height: 240 } });
+workspace.openEditor({ editor: 'timeline', placement: 'floating',
+    position: { x: 80, y: 120 }, size: { width: 600, height: 180 } });
+```
+
+Anchors are `center`, `top`, `bottom`, `left`, `right`, and the four combinations such as
+`top-left`. Edge anchors center on their other axis. Positive offsets from a named edge point
+inward; offsets on a centered axis add to its center position. `position` overrides the origin
+in `bounds`, and `size` overrides its dimensions. Oversized windows and positions clamp inside
+the workspace. Existing `bounds` calls continue to work.
+
+Supplying `key` or `content` enables reuse by default: the same editor type and key (or exact
+JSON content when no key is supplied) activates the existing instance in its current placement.
+Use `reuse: false` to open another independent view of the same content. Without either
+identity, calls create new instances. Reuse does not overwrite the existing instance's settings.
+`content` is passed to the editor factory as `context.content`; the application decides how
+that descriptor resolves a document or shared store. It does not automatically synchronize
+view settings. The demo text editor uses `content.documentId` to select its shared document.
+
+Inside any editor factory, use `context.openEditor(request)` to open another editor. Tabs
+default to that editor's own area; splits use its own tiled area (or the first tile when the
+caller is floating). `context.closeEditor()` closes the calling editor, while an explicit
+handle closes another editor. The returned handles identify existing tabs; cloning an editor
+or replacing a layout can invalidate a handle. Calls throw for unknown editors or invalid targets.
+
+Additional workspace methods:
+
+- `floatWindow(areaId, boundsOrPlacement?)` detaches a complete group; accepts the existing
+  `{x,y,width,height}` rectangle or `{position, size}` with the same placement options above.
+- `dockWindow(floatingAreaId, targetAreaId?, side?)` merges into a target's tabs, splits on a
+  supplied side, or fills an empty tiled workspace when no target is supplied.
+- `pinWindow(areaId, pinned?)` sets or toggles a floating window's pin.
+- `focusWindow(areaId)` raises a floating window within its pinned/unpinned group.
+
+Layouts persist floating groups in optional `floating`, with normalized bounds, `pinned`,
+and the same tab/state model as tiles. Array order records recency within each stacking group.
+All floating windows sit above the tiled layer; menus and drag previews remain above them.
+Geometry, tab transfers, pinning, opening and closing support layout undo/redo. Clicking to
+raise a window persists its order without adding an undo step. Old version 1 layouts still load.
+Pure equivalents in `floating.js` and `windows.js` accept normalized bounds instead of pixels.
 
 ## Shared content and local views
 
@@ -249,3 +345,7 @@ set `CHROME_BIN` for another installation. Screenshots are saved to the printed 
 inline and overflow dragging, separate viewport settings, shared content, history, keyboard
 access, persistence and narrow headers in both themes. Open the library demo with `?layout=tabs`
 to start that preset directly; the standalone `map2/window-lib-demo/` entry starts it as well.
+
+`node libraries/blender-workspace/tests/floating.browser.mjs` checks overlapping layers,
+pinning, movement/resizing/cancellation, opening from editor contents, all API placements,
+context-menu detachment, docking, closing, tab transfers, history and reload persistence.

@@ -92,7 +92,7 @@ export function createYAMLEditor(callbacks = {}, root = document) {
             output.session.setMode("ace/mode/yaml");
             output.session.setUseWorker(false);
             output.setFontSize(16);
-            output.setOptions({ showPrintMargin: false, wrap: true });
+            output.setOptions({ showPrintMargin: false, wrap: editor.session.getUseWrapMode() });
             getElement("yaml-output").querySelector("textarea")?.setAttribute("aria-label", "YAML validation output");
         }
         output.resize();
@@ -184,6 +184,12 @@ export function createYAMLEditor(callbacks = {}, root = document) {
                 case "fullscreen": if (callbacks.fullscreen) callbacks.fullscreen(); else toggleFullscreen(); break;
                 case "larger": fontSize = fontSize <= 40 ? fontSize + 4 : 12; editor.setFontSize(fontSize); break;
                 case "smaller": if (fontSize > 10) fontSize -= 4; editor.setFontSize(fontSize); break;
+                case "wrap": {
+                    const wrap = !editor.session.getUseWrapMode();
+                    editor.session.setUseWrapMode(wrap); output?.session.setUseWrapMode(wrap);
+                    panel.querySelector('[data-yaml-action="wrap"]')?.setAttribute('aria-pressed', String(wrap));
+                    editor.resize(); output?.resize(); break;
+                }
             }
         } catch (error) { report(error instanceof Error ? error.message : String(error), true); }
     }

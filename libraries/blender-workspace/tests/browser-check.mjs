@@ -103,7 +103,7 @@ try {
         await mouse('mouseReleased', point, { button: 'left', buttons: 0, clickCount: 1 });
     };
     await click('.area-tab[aria-selected="true"]');
-    await check(`document.querySelectorAll('.workspace-dropdown-menu [role="option"]').length===5 && document.querySelector('.area-editor-tab select').hidden`, 'editor dropdown opens the themed list instead of a native popup');
+    await check(`document.querySelectorAll('.workspace-dropdown-menu [role="option"]').length===6 && document.querySelector('.area-editor-tab select').hidden`, 'editor dropdown opens the themed list instead of a native popup');
     const dropdownShot = await call('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(path.join(profile, 'dropdown.png'), Buffer.from(dropdownShot.data, 'base64'));
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown' });

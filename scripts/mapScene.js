@@ -1,5 +1,6 @@
 // @ts-check
 import * as THREE from 'three';
+import { getUnplacedItems } from './unplacedItems.js';
 import { createWorldStore, GALACTIC_SPACE_ID } from './worldStore.js';
 import { createEditingContext } from './editingContext.js';
 import { createCelestialLayer } from './celestialLayer.js';
@@ -76,6 +77,11 @@ export function createMapScene(report) {
     });
     const selectionTool = createSelectionTool({ scene, views, context, targets: celestialScene, selection,
         onFocus: commands.focusEntity, isBlocked: () => move.isActive() || placement.isActive() });
+    window.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !commands.getPendingPlacementId()) return;
+        if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+        placement.cancel(); commands.cancelPendingPlacement();
+    }, { capture: true, signal: events.signal });
     const repaintSubscriptions = [store.subscribe(repaint), context.subscribe(repaint), selection.subscribe(repaint),
         renderSettings.subscribe(repaint), toolState.subscribe(repaint)];
     const unsubscribeSpace = store.subscribe(change => {
@@ -120,6 +126,18 @@ export function createMapScene(report) {
             commands.setPlacementType(type);
             commands.placeEntity(position);
             report('Object placed.');
+        } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+    }
+    /** @param {import('./views.js').View} view @param {{clientX:number,clientY:number}} event @param {string} id */
+    function placeExistingItemAt(view, event, id) {
+        try {
+            if (!getUnplacedItems(store.getSnapshot()).some(item => item.entity.id === id && !item.blocked)) {
+                throw new Error('This item is already placed or is waiting for its parent.');
+            }
+            commands.beginPlacement(id);
+            const position = cursor.readPosition(view, event);
+            if (!position) throw new Error('Drop on a map where the editing plane is visible.');
+            commands.placeEntity(position); report('Object placed.');
         } catch (error) { report(error instanceof Error ? error.message : String(error)); }
     }
     let frame = 0;
@@ -172,5 +190,5 @@ export function createMapScene(report) {
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
         galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
+    return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
 }

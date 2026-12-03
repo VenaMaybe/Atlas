@@ -6,6 +6,7 @@ import { createMapEditors } from './mapEditors.js';
 import { createEditorShortcuts } from './editorShortcuts.js';
 import { serializeProject, parseProject } from './projectData.js';
 import { createYAMLDocument } from './yamlDocument.js';
+import { createScenePauseNotice } from './scenePauseNotice.js';
 import { createYAMLWorkspaceEditor } from './yamlWorkspaceEditor.js';
 import { createMapTheme } from './mapTheme.js';
 import { createThemeEditor } from './themeEditor.js';
@@ -25,6 +26,7 @@ const applyTheme = () => session.setTheme(theme.get('atlas'));
 applyTheme();
 const unsubscribeTheme = theme.subscribe(scope => { if (scope === 'atlas') applyTheme(); });
 export const yamlDocument = createYAMLDocument(session);
+const scenePauseNotice = createScenePauseNotice(host, yamlDocument);
 const address=mapSessionAddress();
 export const liveSession=createLiveMapSession(session,yamlDocument,theme,address,report);
 let popoutSeed=null;
@@ -130,5 +132,5 @@ window.addEventListener('pagehide', event => {
     openRequest++;fileEvents.abort();projectPicker.remove();
     try { localStorage.setItem(layoutKey, JSON.stringify(workspace.getLayout())); } catch { /* Optional preferences. */ }
     yamlDocument.flush(); liveSession.flush(); liveSession.dispose();
-    unsubscribeTheme(); shortcuts.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
+    unsubscribeTheme(); shortcuts.dispose(); scenePauseNotice.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
 });

@@ -1,5 +1,5 @@
 // @ts-check
-import { readLayout, findArea, closeArea, splitArea } from './layout.js';
+import { readLayout, findArea, closeArea, splitArea, allAreas } from './layout.js';
 /** @typedef {import('./layout.js').Area} Area */
 /** @typedef {import('./layout.js').Layout} Layout */
 /** @typedef {import('./layout.js').EditorTab} EditorTab */
@@ -18,7 +18,7 @@ export function ensureTabs(area) {
 /** @param {Layout} layout */
 export function tabLayout(layout) {
     const next = readLayout(layout);
-    for (const area of next.areas) ensureTabs(area);
+    for (const area of allAreas(next)) ensureTabs(area);
     return next;
 }
 /** @param {Layout} layout @param {string} areaId @param {string} tabId */
@@ -41,6 +41,14 @@ export function closeTab(layout, areaId, tabId) {
     const index = tabs.findIndex(tab => tab.id === tabId);
     if (index < 0) throw new Error('Unknown tab.');
     if (tabs.length === 1) {
+        if (next.floating?.some(other => other.id === areaId)) {
+            next.floating = next.floating.filter(other => other.id !== areaId);
+            if (next.maximized === areaId) next.maximized = null;
+            return readLayout(next);
+        }
+        if (next.areas.length === 1 && next.floating !== undefined) {
+            next.areas = []; if (next.maximized === areaId) next.maximized = null; return readLayout(next);
+        }
         if (next.areas.length === 1) throw new Error('Keep at least one editor tab open.');
         return closeArea(next, areaId);
     }
@@ -86,6 +94,11 @@ export function moveTab(layout, sourceId, tabId, targetId, options = {}) {
     const before = targetTabs.findIndex(other => other.id === options.beforeTab);
     targetTabs.splice(before < 0 ? targetTabs.length : before, 0, tab);
     target.activeTab = tab.id; ensureTabs(target);
-    if (!tabs.length && currentSource !== target) next = closeArea(next, currentSource.id);
+    if (!tabs.length && currentSource !== target) {
+        if (next.floating?.some(area => area.id === currentSource.id)) next.floating = next.floating.filter(area => area.id !== currentSource.id);
+        else if (next.areas.length === 1) next.areas = [];
+        else next = closeArea(next, currentSource.id);
+        if (next.maximized === currentSource.id) next.maximized = null;
+    }
     return readLayout(next);
 }

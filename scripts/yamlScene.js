@@ -16,7 +16,7 @@ import { templateGalaxy } from '../libraries/galaxy/definition.js';
 function classify(tags) {
     const has = (/** @type {string} */ tag) => tags.some(value => value.toLowerCase().replace(/[\s_-]/g, '') === tag);
     if (has('galaxy')) return { kind: 'celestialGroup', type: 'galaxy' };
-    if (has('group') || has('starsystem') || has('stellarsystem')) return { kind: 'celestialGroup',
+    if (has('group') || has('starsystem') || has('stellarsystem') || has('planetarysystem')) return { kind: 'celestialGroup',
         type: has('starsystem') || has('stellarsystem') ? 'stellarSystem' : has('planetarysystem') ? 'planetarySystem' : has('association') ? 'association' : 'custom' };
     for (const type of /** @type {import('./projectData.js').ObjectType[]} */ (['label', 'star', 'moon', 'planet', 'brownDwarf', 'smallBody'])) {
         if (has(type.toLowerCase())) return { kind: 'celestialObject', type };
@@ -81,7 +81,8 @@ export function projectFromYAML(text, base = emptyProject()) {
             const p = behavior === 'manual' ? data.position : { x: 0, y: 0, z: 0 };
             const parent = [...next.celestialGroups, ...next.celestialObjects].find(entity => entity.id === parentId);
             const defaultUnit = parent?.kind === 'celestialObject' ? (parent.type === 'star' ? 'au' : 'km') :
-                parent?.kind === 'celestialGroup' && parent.type === 'stellarSystem' ? 'au' : rootUnit;
+                parent?.kind === 'celestialGroup' && parent.type === 'stellarSystem' ? 'au' :
+                parent?.kind === 'celestialGroup' && parent.type === 'planetarySystem' ? 'km' : rootUnit;
             const unit = p?.unit ?? defaultUnit;
             if (!isDistanceUnit(unit)) throw new Error(`${data.name}: position unit must be ly, pc, au, or km.`);
             const spaceId = parentId ? `yaml:${parentId}:${unit}` : unit === rootUnit ? 'galaxy' : `yaml:root:${unit}`;

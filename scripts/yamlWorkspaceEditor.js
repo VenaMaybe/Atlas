@@ -38,6 +38,7 @@ const panelMarkup = `<section id="yaml-panel" class="yaml-panel" data-editor-ui 
                     <span class="yaml-font-tools">
                         <button type="button" data-yaml-action="smaller" title="Decrease Text Size" aria-label="Decrease Text Size"><i class="yaml-material-icons yaml-small-title" aria-hidden="true">title</i></button>
                         <button type="button" data-yaml-action="larger" title="Increase Text Size" aria-label="Increase Text Size"><i class="yaml-material-icons" aria-hidden="true">title</i></button>
+                        <button type="button" data-yaml-action="wrap" title="Toggle line wrapping" aria-label="Toggle line wrapping" aria-pressed="true"><i class="yaml-material-icons" aria-hidden="true">wrap_text</i></button>
                     </span>
                 </footer>
                 <p id="yaml-feedback" class="yaml-feedback" role="status" aria-live="polite" hidden></p>
@@ -53,7 +54,7 @@ const panelMarkup = `<section id="yaml-panel" class="yaml-panel" data-editor-ui 
  */
 export function createYAMLWorkspaceEditor(documentModel, selection, actions, maximize) {
     return { label: 'YAML editor', icon: '?', symbol: 'article',
-        create(host) {
+        create(host, saved, context) {
             host.classList.add('yaml-workspace-editor');
             host.innerHTML = panelMarkup;
             const prefix = `yaml-window-${++nextPanelId}-`;
@@ -62,7 +63,10 @@ export function createYAMLWorkspaceEditor(documentModel, selection, actions, max
                 element.dataset.yamlElement = element.id;
                 element.id = prefix + element.id;
             }
-            const view = createYAMLDocumentView(host, documentModel, selection, actions, () => maximize(host));
+            const view = createYAMLDocumentView(host, documentModel, selection, actions, () => maximize(host), () => {
+                context.openEditor({ editor: 'place', placement: 'floating', key: 'unplaced-yaml-items',
+                    position: 'center', size: { width: 460, height: 350 } });
+            });
             return { resize: view.resize, visibility(shown) { if (shown) view.resize(); }, dispose: view.dispose };
         }
     };
