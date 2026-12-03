@@ -2,7 +2,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 #map-workspace { width: 100%; height: 100dvh; }
 .map-view { width: 100%; height: 100%; overflow: hidden; }
 .map-view canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
-.map-tool-toolbar { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--workspace-border); border-radius: 4px; background: var(--workspace-header); color: var(--workspace-text); box-shadow: 0 2px 8px #0004; }
+.map-tool-toolbar { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; color: var(--workspace-text); pointer-events: none; }
+.map-tool-group { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--workspace-border); border-radius: 4px; background: var(--workspace-header); box-shadow: 0 2px 8px #0004; pointer-events: auto; }
 .workspace-area:not(.active) .map-tool-toolbar { display: none; }
 .map-view[data-projection="orthographic"] .map-tool-toolbar { top: 8px; transform: none; }
 .map-tool-button { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 5px; border: 0; border-radius: 0; background: transparent; color: inherit; cursor: pointer; }
@@ -15,7 +16,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .map-view[data-map-tool="move"] canvas { cursor: move; }
 .screen-reader-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .map-camera-header { gap: 3px; flex: 0 1 auto; }
-#map-workspace .area-editor-tab { flex-basis: 105px; }
+#map-workspace .area-editor-tab, #map-workspace .area-header.single-tab .area-tabs { flex-basis: 105px; }
 #map-workspace .map-camera-header .workspace-dropdown-trigger {
     flex: 0 1 auto; width: auto; min-width: 0; max-width: 112px; height: 20px;
     margin: 0; padding: 0 6px; gap: 5px; justify-content: space-between;
@@ -34,7 +35,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .map-axis-gizmo line { pointer-events: none; }
 .map-camera-header [hidden] { display: none !important; }
 /* The local Material Symbols subset does not include Add. */
-#map-workspace .area-editor-icon[data-icon="add"]::before { content: '+'; font-family: var(--workspace-font); font-size: 16px; }
+#map-workspace .area-editor-icon[data-icon="add"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="add"]::before { content: '+'; font-family: var(--workspace-font); font-size: 16px; }
 .map-drop-target::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--workspace-active-tab); background: #007acc18; pointer-events: none; }
 .add-editor { height: 100%; overflow: auto; padding: 10px; box-sizing: border-box; color: var(--workspace-text); background: var(--workspace-content); }
 .add-shelf { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 8px; }
@@ -76,7 +78,11 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .yaml-workspace-editor .yaml-panel :is(#yaml-output, [data-yaml-element="yaml-output"]) { height: 180px; }
 .yaml-workspace-editor [data-yaml-element="yaml-match"] { max-height: 140px; overflow: auto; flex-shrink: 0; }
 
-#map-workspace .area-editor-icon[data-icon="palette"]::before { content: '◐'; font-family: var(--workspace-font); font-size: 14px; }
+#map-workspace .area-editor-icon[data-icon="palette"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="palette"]::before { content: '◐'; font-family: var(--workspace-font); font-size: 14px; }
+/* These symbols are absent from the bundled Material Symbols subset. */
+#map-workspace .area-editor-icon[data-icon="science"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="science"]::before { content: '\2699'; font-family: 'Segoe UI Symbol', sans-serif; font-size: 14px; }
 .theme-editor { padding: 12px; box-sizing: border-box; color: var(--workspace-text); background: var(--workspace-content); }
 .theme-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
 .theme-row > span { min-width: 32px; font-weight: 500; }
@@ -142,3 +148,28 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_marker-layer .a
 /* Galaxy placement and preparation reuse the map controls' existing visual language. */
 .add-galaxy-preview { border: 2px solid #7fa9b5; border-radius: 50%; transform: rotate(-28deg) scaleY(.65); box-shadow: inset 0 0 0 4px #7fa9b533; }
 .map-galaxy-status { position: absolute; left: 12px; bottom: 12px; pointer-events: none; font-size: 11px; color: var(--workspace-muted); background: var(--workspace-content); padding: 3px 6px; }
+/* Temporary backend controls share the existing workspace theme. */
+.galaxy-tools-test { overflow: auto; padding: 10px; font-size: 12px; }
+.galaxy-tools-test label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.galaxy-tools-test input[type="number"] { width: 110px; }
+.galaxy-tools-test textarea { display: block; width: 100%; box-sizing: border-box; font: 11px monospace; }
+.galaxy-tools-test pre { font: 10px monospace; white-space: pre-wrap; }
+.galaxy-tools-test button { margin: 4px; }
+
+.render-settings-editor { overflow: auto; padding: 12px; color: var(--workspace-text); font-size: 12px; }
+.render-settings-editor :is(h3,h4) { margin: 4px 0 12px; }
+.render-settings-editor label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; }
+.render-settings-editor :is(input,select) { min-width: 0; max-width: 190px; color: inherit; background: var(--workspace-content); border: 1px solid var(--workspace-border); }
+.render-settings-editor input { width: 100px; }
+.render-settings-editor p { color: var(--workspace-muted); font-size: 11px; line-height: 1.5; }
+.render-settings-editor dl { display: grid; grid-template-columns: minmax(95px,1fr) minmax(0,2fr); gap: 8px 12px; }
+.render-settings-editor dd { margin: 0; overflow-wrap: anywhere; }
+.render-settings-editor details { margin-top: 20px; border-top: 1px solid var(--workspace-border); padding-top: 10px; }
+.render-settings-editor summary { cursor: pointer; font-weight: 600; }
+.render-budget-input { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+#map-workspace .area-editor-icon[data-icon="tune"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="tune"]::before { content: '\2699'; font-family: 'Segoe UI Symbol', sans-serif; font-size: 14px; }
+
+.map-fps-status { left: auto; right: 12px; font-variant-numeric: tabular-nums; }
+
+.render-settings-editor input[type="checkbox"] { width: auto; }

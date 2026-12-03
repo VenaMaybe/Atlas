@@ -122,7 +122,7 @@ function animate(time) {
     for (const view of views) view.controls.update();
     cursor.update();
     placement.update();
-    galaxyScene.prepare();
+    galaxyScene.prepare(views.length);
     for (const view of views) {
         rendering.resize(getViewCanvas(view), view.element.clientWidth, view.element.clientHeight);
         celestialScene.prepareForView(view);

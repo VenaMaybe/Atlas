@@ -1,0 +1,764 @@
+{
+  "device": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "gpuTimers": true
+  },
+  "initialResources": {
+    "backend": "sparse",
+    "lodFrozen": false,
+    "lodCameras": [],
+    "inFlightFrames": 0,
+    "revision": 6,
+    "sources": 2,
+    "worldGroups": 0,
+    "frozenRenders": [],
+    "prepared": true,
+    "failure": "",
+    "cache": {
+      "slots": 32,
+      "resident": 1,
+      "pageReferences": 1,
+      "nodes": 1,
+      "queued": 0,
+      "inFlight": 0,
+      "started": 1,
+      "published": 1,
+      "cancelled": 0,
+      "evicted": 0,
+      "producerMilliseconds": 55.19999998807907,
+      "error": "",
+      "requestsPerView": 6
+    },
+    "atlas": {
+      "bytes": 7020544,
+      "uploads": 1,
+      "queuedUploads": 0,
+      "ready": 1
+    },
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 8,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 19064448,
+      "views": [
+        {
+          "resolved": 2,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        },
+        {
+          "resolved": 2,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        },
+        {
+          "resolved": 2,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        },
+        {
+          "resolved": 2,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        }
+      ]
+    },
+    "settings": {
+      "pixelBudget": 1200000,
+      "densityBlocks": 32,
+      "steps": 64,
+      "errorPixels": 1.5,
+      "exposure": 1,
+      "fade": false,
+      "symbols": false,
+      "pigment": 0.65,
+      "contours": 0.28,
+      "grain": 0.25,
+      "debugMode": 0,
+      "debugLayers": 0,
+      "debugRayCount": 25,
+      "debugSlice": 0.5,
+      "debugDensity": 0.05,
+      "debugVoxelLimit": 30000,
+      "maxInFlight": 1
+    },
+    "galaxies": 2,
+    "instances": [
+      {
+        "id": "05e0bd89-bff8-40cb-9bfa-a2af0f2015f1",
+        "position": {
+          "x": 54996.639396681305,
+          "y": 0,
+          "z": 12224.458496431986
+        }
+      },
+      {
+        "id": "f3a4d4b9-b8de-4763-a0e8-3f2b944383aa",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -9.32587340685146e-15
+        }
+      }
+    ],
+    "definitions": 1,
+    "densityBytes": 7020544
+  },
+  "probeError": 0.0006404297269533288,
+  "transformedError": 0.0006404297269533288,
+  "previewError": 0.00016964038368297296,
+  "drag": {
+    "inputs": [
+      {
+        "time": 11016.800000011921
+      },
+      {
+        "time": 11051.300000011921
+      },
+      {
+        "time": 11101.300000011921
+      },
+      {
+        "time": 11124
+      },
+      {
+        "time": 11175.09999999404
+      },
+      {
+        "time": 11216.800000011921
+      },
+      {
+        "time": 11261.59999999404
+      },
+      {
+        "time": 11304.700000017881
+      },
+      {
+        "time": 11352.90000000596
+      },
+      {
+        "time": 11399
+      },
+      {
+        "time": 11441
+      },
+      {
+        "time": 11482.09999999404
+      },
+      {
+        "time": 11527.200000017881
+      },
+      {
+        "time": 11568.700000017881
+      },
+      {
+        "time": 11610.700000017881
+      },
+      {
+        "time": 11663.5
+      },
+      {
+        "time": 11703.700000017881
+      },
+      {
+        "time": 11751
+      },
+      {
+        "time": 11789.90000000596
+      },
+      {
+        "time": 11832.59999999404
+      },
+      {
+        "time": 11855.90000000596
+      },
+      {
+        "time": 11903.700000017881
+      },
+      {
+        "time": 11948.300000011921
+      },
+      {
+        "time": 12002.200000017881
+      },
+      {
+        "time": 12323.300000011921
+      },
+      {
+        "time": 12323.800000011921
+      }
+    ],
+    "frames": [
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 12,
+        "pixels": 297882,
+        "submittedAt": 11018,
+        "submissionMs": 3.5,
+        "gpuMs": 15.220439,
+        "completionMs": 60,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 13,
+        "pixels": 297882,
+        "submittedAt": 11079.300000011921,
+        "submissionMs": 2.5999999940395355,
+        "gpuMs": 15.124439,
+        "completionMs": 22.19999998807907,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0,0,-1,0,0,1,0,0,1,0,0,0,6.43975841,0,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "right",
+        "revision": 14,
+        "pixels": 297882,
+        "submittedAt": 11108.200000017881,
+        "submissionMs": 1.899999976158142,
+        "gpuMs": 6.62514,
+        "completionMs": 16,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 15,
+        "pixels": 297882,
+        "submittedAt": 11125.40000000596,
+        "submissionMs": 2.0999999940395355,
+        "gpuMs": 15.244355,
+        "completionMs": 50.19999998807907,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0.83205029,0,-0.5547002,0,-0.21306625,0.92328707,-0.31959937,0,0.51214752,0.38411064,0.76822128,0,2.53198577,1.48651453,3.09527365,1],[0.707012955306565,1.3032253728412058,0,0,0,0]]",
+        "area": "map",
+        "revision": 16,
+        "pixels": 297882,
+        "submittedAt": 11185.200000017881,
+        "submissionMs": 1.7999999821186066,
+        "gpuMs": 9.851877,
+        "completionMs": 31.799999982118607,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 17,
+        "pixels": 297882,
+        "submittedAt": 11218.200000017881,
+        "submissionMs": 1.699999988079071,
+        "gpuMs": 14.991023,
+        "completionMs": 21.099999994039536,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,1,0,0,0,0,1,0,0.54996639,0,6.0120366,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "front",
+        "revision": 17,
+        "pixels": 297882,
+        "submittedAt": 11255.700000017881,
+        "submissionMs": 1.5999999940395355,
+        "gpuMs": 6.380557,
+        "completionMs": 29,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 18,
+        "pixels": 297882,
+        "submittedAt": 11286.300000011921,
+        "submissionMs": 3,
+        "gpuMs": 16.4551,
+        "completionMs": 42.79999998211861,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0,0,-1,0,0,1,0,0,1,0,0,0,6.43975841,0,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "right",
+        "revision": 19,
+        "pixels": 297882,
+        "submittedAt": 11334.40000000596,
+        "submissionMs": 1.9000000059604645,
+        "gpuMs": 6.709139,
+        "completionMs": 18.599999994039536,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 20,
+        "pixels": 297882,
+        "submittedAt": 11354.40000000596,
+        "submissionMs": 2.4000000059604645,
+        "gpuMs": 16.44085,
+        "completionMs": 44.80000001192093,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0.83205029,0,-0.5547002,0,-0.21306625,0.92328707,-0.31959937,0,0.51214752,0.38411064,0.76822128,0,2.53198577,1.48651453,3.09527365,1],[0.707012955306565,1.3032253728412058,0,0,0,0]]",
+        "area": "map",
+        "revision": 21,
+        "pixels": 297882,
+        "submittedAt": 11411.09999999404,
+        "submissionMs": 1.4000000059604645,
+        "gpuMs": 11.200121,
+        "completionMs": 30.100000023841858,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 22,
+        "pixels": 297882,
+        "submittedAt": 11442.40000000596,
+        "submissionMs": 2.0999999940395355,
+        "gpuMs": 16.422017,
+        "completionMs": 40,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,1,0,0,0,0,1,0,0.54996639,0,6.0120366,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "front",
+        "revision": 23,
+        "pixels": 297882,
+        "submittedAt": 11500.200000017881,
+        "submissionMs": 2.199999988079071,
+        "gpuMs": 6.469724,
+        "completionMs": 27.19999998807907,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 24,
+        "pixels": 297882,
+        "submittedAt": 11528.59999999404,
+        "submissionMs": 2.300000011920929,
+        "gpuMs": 16.902682,
+        "completionMs": 40.30000001192093,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0,0,-1,0,0,1,0,0,1,0,0,0,6.43975841,0,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "right",
+        "revision": 25,
+        "pixels": 297882,
+        "submittedAt": 11574.5,
+        "submissionMs": 2.0999999940395355,
+        "gpuMs": 6.872805,
+        "completionMs": 15.800000011920929,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 25,
+        "pixels": 297882,
+        "submittedAt": 11591.300000011921,
+        "submissionMs": 1.5,
+        "gpuMs": 17.081181,
+        "completionMs": 46.5,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0.83205029,0,-0.5547002,0,-0.21306625,0.92328707,-0.31959937,0,0.51214752,0.38411064,0.76822128,0,2.53198577,1.48651453,3.09527365,1],[0.707012955306565,1.3032253728412058,0,0,0,0]]",
+        "area": "map",
+        "revision": 26,
+        "pixels": 297882,
+        "submittedAt": 11650.200000017881,
+        "submissionMs": 2.2999999821186066,
+        "gpuMs": 12.777948,
+        "completionMs": 31.299999982118607,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 27,
+        "pixels": 297882,
+        "submittedAt": 11682.59999999404,
+        "submissionMs": 3.300000011920929,
+        "gpuMs": 16.931598,
+        "completionMs": 43.20000001788139,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,1,0,0,0,0,1,0,0.54996639,0,6.0120366,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "front",
+        "revision": 28,
+        "pixels": 297882,
+        "submittedAt": 11744.09999999404,
+        "submissionMs": 2.2000000178813934,
+        "gpuMs": 5.485228,
+        "completionMs": 28,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 29,
+        "pixels": 297882,
+        "submittedAt": 11773.300000011921,
+        "submissionMs": 1.699999988079071,
+        "gpuMs": 14.103693,
+        "completionMs": 37.099999994039536,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0,0,-1,0,0,1,0,0,1,0,0,0,6.43975841,0,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "right",
+        "revision": 30,
+        "pixels": 297882,
+        "submittedAt": 11814.90000000596,
+        "submissionMs": 2.0999999940395355,
+        "gpuMs": 5.80631,
+        "completionMs": 17.900000005960464,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 31,
+        "pixels": 297882,
+        "submittedAt": 11834,
+        "submissionMs": 2.2000000178813934,
+        "gpuMs": 14.026027,
+        "completionMs": 46.80000001192093,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0.83205029,0,-0.5547002,0,-0.21306625,0.92328707,-0.31959937,0,0.51214752,0.38411064,0.76822128,0,2.53198577,1.48651453,3.09527365,1],[0.707012955306565,1.3032253728412058,0,0,0,0]]",
+        "area": "map",
+        "revision": 32,
+        "pixels": 297882,
+        "submittedAt": 11891.700000017881,
+        "submissionMs": 1.5999999940395355,
+        "gpuMs": 12.590116,
+        "completionMs": 34.19999998807907,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 33,
+        "pixels": 297882,
+        "submittedAt": 11927,
+        "submissionMs": 2.300000011920929,
+        "gpuMs": 13.943194,
+        "completionMs": 51.400000005960464,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,1,0,0,0,0,1,0,0.54996639,0,6.0120366,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "front",
+        "revision": 34,
+        "pixels": 297882,
+        "submittedAt": 11995.59999999404,
+        "submissionMs": 2.300000011920929,
+        "gpuMs": 5.532811,
+        "completionMs": 27.900000005960464,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 35,
+        "pixels": 297882,
+        "submittedAt": 12024.5,
+        "submissionMs": 2.2000000178813934,
+        "gpuMs": 13.693611,
+        "completionMs": 20.5,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0,0,-1,0,0,1,0,0,1,0,0,0,6.43975841,0,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "right",
+        "revision": 35,
+        "pixels": 297882,
+        "submittedAt": 12050.09999999404,
+        "submissionMs": 1.100000023841858,
+        "gpuMs": 5.80956,
+        "completionMs": 14,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0.83205029,0,-0.5547002,0,-0.21306625,0.92328707,-0.31959937,0,0.51214752,0.38411064,0.76822128,0,2.53198577,1.48651453,3.09527365,1],[0.707012955306565,1.3032253728412058,0,0,0,0]]",
+        "area": "map",
+        "revision": 35,
+        "pixels": 297882,
+        "submittedAt": 12074.59999999404,
+        "submissionMs": 2.100000023841858,
+        "gpuMs": 14.040277,
+        "completionMs": 28.100000023841858,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,1,0,0,0,0,1,0,0.54996639,0,6.0120366,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "front",
+        "revision": 35,
+        "pixels": 297882,
+        "submittedAt": 12117.59999999404,
+        "submissionMs": 1.5,
+        "gpuMs": 5.401645,
+        "completionMs": 39.900000005960464,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,0,-1,0,0,1,0,0,0.54996639,5.88979202,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "top",
+        "revision": 38,
+        "pixels": 297882,
+        "submittedAt": 12353.90000000596,
+        "submissionMs": 2.800000011920929,
+        "gpuMs": 13.699778,
+        "completionMs": 23.30000001192093,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0,0,-1,0,0,1,0,0,1,0,0,0,6.43975841,0,0.12224458,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "right",
+        "revision": 38,
+        "pixels": 297882,
+        "submittedAt": 12383.300000011921,
+        "submissionMs": 1.4000000059604645,
+        "gpuMs": 5.773726,
+        "completionMs": 14.900000005960464,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[0.83205029,0,-0.5547002,0,-0.21306625,0.92328707,-0.31959937,0,0.51214752,0.38411064,0.76822128,0,2.53198577,1.48651453,3.09527365,1],[0.707012955306565,1.3032253728412058,0,0,0,0]]",
+        "area": "map",
+        "revision": 38,
+        "pixels": 297882,
+        "submittedAt": 12407.800000011921,
+        "submissionMs": 2.0999999940395355,
+        "gpuMs": 14.01436,
+        "completionMs": 28.5,
+        "resolved": 2,
+        "far": 0
+      },
+      {
+        "cameraKey": "[[1,0,0,0,0,1,0,0,0,0,1,0,0.54996639,0,6.0120366,1],[0.0000046055117028020145,0.000008489264108896252,0,0,0,0]]",
+        "area": "front",
+        "revision": 38,
+        "pixels": 297882,
+        "submittedAt": 12450.40000000596,
+        "submissionMs": 1.0999999940395355,
+        "gpuMs": 5.398311,
+        "completionMs": 22.900000005960464,
+        "resolved": 2,
+        "far": 0
+      }
+    ]
+  },
+  "finalResources": {
+    "backend": "sparse",
+    "lodFrozen": false,
+    "lodCameras": [],
+    "inFlightFrames": 0,
+    "revision": 86,
+    "sources": 2,
+    "worldGroups": 0,
+    "frozenRenders": [],
+    "prepared": true,
+    "failure": "",
+    "cache": {
+      "slots": 32,
+      "resident": 18,
+      "pageReferences": 18,
+      "nodes": 18,
+      "queued": 0,
+      "inFlight": 0,
+      "started": 19,
+      "published": 19,
+      "cancelled": 0,
+      "evicted": 0,
+      "producerMilliseconds": 1019.7999999523163,
+      "error": "",
+      "requestsPerView": 6
+    },
+    "atlas": {
+      "bytes": 7020544,
+      "uploads": 37,
+      "queuedUploads": 0,
+      "ready": 18
+    },
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 129,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 19064448,
+      "views": [
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "voxelDebug": null,
+          "fullVoxels": null,
+          "nearestVoxels": null,
+          "rays": null,
+          "overlay": false,
+          "current": true
+        }
+      ]
+    },
+    "settings": {
+      "pixelBudget": 1200000,
+      "densityBlocks": 32,
+      "steps": 64,
+      "errorPixels": 1.5,
+      "exposure": 1,
+      "fade": false,
+      "symbols": false,
+      "pigment": 0.65,
+      "contours": 0.28,
+      "grain": 0.25,
+      "debugMode": 0,
+      "debugLayers": 0,
+      "debugRayCount": 25,
+      "debugSlice": 0.5,
+      "debugDensity": 0.05,
+      "debugVoxelLimit": 30000,
+      "maxInFlight": 1
+    },
+    "galaxies": 2,
+    "instances": [
+      {
+        "id": "05e0bd89-bff8-40cb-9bfa-a2af0f2015f1",
+        "position": {
+          "x": 1000000000,
+          "y": 0,
+          "z": -1000000000
+        }
+      },
+      {
+        "id": "f3a4d4b9-b8de-4763-a0e8-3f2b944383aa",
+        "position": {
+          "x": 87907.34357461821,
+          "y": 0,
+          "z": 17603.36344557734
+        }
+      }
+    ],
+    "definitions": 2,
+    "densityBytes": 7020544
+  },
+  "notes": "Root-contribution integration fixture uses 32 density blocks and full image resolution. GPU timers cover pigment integration only; submissions are CPU calls, not display latency. Inputs are real CDP pointer events paced at 20 ms. Probe readbacks occur outside drag timing. initialResources captures the first shared template bake before diagnostic probes; finalResources captures regenerated caches after context recovery. Bake wall latency includes scheduling and possible compilation, not just GPU arithmetic."
+}

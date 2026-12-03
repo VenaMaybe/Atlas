@@ -15,6 +15,7 @@ export function createYAMLDocument({ store, history, selection, commands }) {
     let timer = 0;
     let dirty = false;
     let applying = false;
+    let receivingShared = false;
     let editBatch = 0;
     let lastEdit = 0;
     let tracker = createOutlineTracker('', []);
@@ -71,6 +72,7 @@ export function createYAMLDocument({ store, history, selection, commands }) {
         store.restoreSnapshot(synchronizeOutline(store.getSnapshot()));
     });
     const unsubscribeHistory = history.subscribe(() => {
+        if(receivingShared)return;
         // Opening an older JSON project also needs a readable outline.
         const snapshot = store.getSnapshot();
         if (snapshot.sceneBindings === undefined) store.restoreSnapshot(synchronizeOutline(snapshot));
@@ -78,8 +80,21 @@ export function createYAMLDocument({ store, history, selection, commands }) {
     });
     store.restoreSnapshot(synchronizeOutline(store.getSnapshot()));
     restoreText();
+    /** Restore text once, so remote drafts do not briefly replace it with the committed outline.
+     * @param {{text:string,status:string,dirty:boolean,hints:[number,string][],choices:[string,string|null][]}} draft */
+    function restoreDraft(draft) {
+        clearTimeout(timer);text=draft.text;status=draft.status;dirty=draft.dirty;match=null;
+        matchChoices.clear();for(const [key,id] of draft.choices)matchChoices.set(key,id);
+        tracker.restore(text,draft.hints);
+        if(dirty){try{projectFromOutline(text,store.getSnapshot(),tracker.hints(),matchChoices);}catch(error){if(error instanceof OutlineMatchError)match=error;}}
+        notify();
+    }
     return {
         getState: () => ({ text, status, dirty, match }),
+        exportDraft:()=>({text,status,dirty,hints:[...tracker.hints()],choices:[...matchChoices]}),
+        restoreDraft,
+        /** @param {()=>void} restore @param {Parameters<typeof restoreDraft>[0]} draft */
+        restoreSharedState(restore,draft){receivingShared=true;try{restore();restoreDraft(draft);}finally{receivingShared=false;}},
         change, flush: applyDraft, hasDraft: () => dirty,
         undo() {
             if (dirty && !applyDraft()) { restoreText(); return; }

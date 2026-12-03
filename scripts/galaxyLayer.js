@@ -1,114 +1,82 @@
 // @ts-check
-import * as THREE from 'three';
-import { createGpuCache } from '../libraries/galaxy/gpuCache.js';
-import { createWorldVolume } from '../libraries/galaxy/worldVolume.js';
-import { volumeSize } from '../libraries/galaxy/density.js';
+import { createGalaxyBackend, defaultBackendSettings, patchBackendSettings } from '../libraries/galaxy/backend.js';
+import { resolveGalaxies } from './galaxyField.js';
 import { worldFieldUnitLy } from '../libraries/galaxy/definition.js';
-import { resolveGalaxies, galaxyWorldBounds } from './galaxyField.js';
 import { convertDistance } from './units.js';
 import { cameraSpan } from './mapCamera.js';
 
 /** Shared astronomical field resources; the workspace owns only cameras and canvases.
  * @param {ReturnType<import('./mapRendering.js').createMapRendering>} rendering
  * @param {import('./worldStore.js').WorldStore} store */
-export function createGalaxyLayer(rendering,store) {
-    /** @typedef {{key:string,cache:ReturnType<typeof createGpuCache>,bounds:{min:number[],max:number[]}}} Resource */
-    /** @type {Map<string,Resource>} */const resources=new Map();
+export function createGalaxyLayer(rendering,store){
+    /** @type {ReturnType<typeof createGalaxyBackend>|null} */let backend=null;
     /** @type {import('./galaxyField.js').WorldGalaxy[]} */let galaxies=[];
-    /** @type {Map<string,string>} */let keys=new Map();
     /** @type {Map<string,import('./projectData.js').Position>|null} */let previews=null;
-    /** @type {Map<import('./views.js').View,HTMLElement>} */const labels=new Map();
-    let dirty=true,signature='',revision=0,rootUnit=/** @type {import('./units.js').DistanceUnit} */('ly');
-    let volume=/** @type {ReturnType<typeof createWorldVolume>|null} */(null);
-    let recording=false;
+    /** @type {Map<import('./views.js').View,{element:HTMLElement,showTimer:number|null,hideTimer:number|null}>} */const labels=new Map();
+    /** Immutable resolved definitions retain their identity throughout a Move preview. */
+    /** @type {WeakMap<import('../libraries/galaxy/definition.js').GalaxyDefinition,string>} */const recipeKeys=new WeakMap();
+    let dirty=true,rootUnit=/** @type {import('./units.js').DistanceUnit} */('ly'),options={...defaultBackendSettings};
+    let recording=false,definitions=0,showStreaming=true;
+    /** @type {Set<()=>void>} */const settingsListeners=new Set();
+    function notifySettings(){for(const listener of settingsListeners)listener();}
     /** @type {{time:number}[]} */const inputs=[];
-    const changed=()=>{revision++;rendering.invalidate();};
     const unsubscribe=store.subscribe(()=>{dirty=true;rendering.invalidate();});
-
-    function refresh(){
-        if(!dirty)return;dirty=false;
-        const project=store.getSnapshot();rootUnit=project.spaces.find(s=>s.id==='galaxy')?.unit??'ly';
-        galaxies=resolveGalaxies(project,previews);
-        const nextKeys=new Map(galaxies.map(g=>[g.id,JSON.stringify(g.definition.field)]));
-        const next=JSON.stringify(galaxies.map(g=>[g.id,g.position,g.fieldUnitRoot,g.definition.rotation,nextKeys.get(g.id)]));
-        if(next!==signature){signature=next;changed();}
-        const retained=new Set(nextKeys.values());
-        for(const [key,resource] of resources)if(!retained.has(key)){resource.cache.dispose();resources.delete(key);}
-        for(const g of galaxies){
-            const key=/** @type {string} */(nextKeys.get(g.id));
-            if(!resources.has(key))resources.set(key,{key,cache:createGpuCache(g.definition.field,changed),bounds:g.bounds});
-        }
-        keys=nextKeys;
-        if(!galaxies.length&&volume){volume.dispose();volume=null;}
+    function sync(){
+        if(!galaxies.length){backend?.dispose();backend=null;return;}
+        if(!backend){backend=createGalaxyBackend(rendering.renderer,()=>rendering.invalidate());backend.configure(options);}
+        for(const g of galaxies)if(!recipeKeys.has(g.definition))recipeKeys.set(g.definition,JSON.stringify([g.definition.field,g.definition.groups,g.definition.operators,g.definition.emissivity]));
+        backend.setSources(galaxies.map(g=>({id:g.id,position:/** @type {[number,number,number]} */([...(previews?.get(g.id)?Object.values(previews.get(g.id)??g.position):Object.values(g.position))]),
+            rotation:g.definition.rotation,scale:g.fieldUnitRoot,bounds:g.bounds,recipe:g.definition,key:/** @type {string} */(recipeKeys.get(g.definition))})),convertDistance(worldFieldUnitLy,'ly',rootUnit));
     }
-    function requestGeneration(){
-        if(rendering.renderer.getContext().isContextLost())return;
-        // Request at most one recipe generation across the session. Existing cache
-        // publication remains layered, asynchronous and fenced; no CPU voxel bake.
-        const pending=[...resources.values()].find(r=>r.cache.stats().slots[0].state!=='failed'&&(!r.cache.front()||r.cache.front()?.revision!==r.cache.revision));
-        if(pending)pending.cache.request(rendering.renderer,'overview',{
-            bounds:pending.bounds,size:[volumeSize.x,volumeSize.y,volumeSize.z]});
-    }
-    /** @param {import('./galaxyField.js').WorldGalaxy[]} entries */
-    function sources(entries){return entries.map(g=>{
-        const entry=resources.get(/** @type {string} */(keys.get(g.id)))?.cache.front();
-        if(!entry)throw Error('Galaxy density is still preparing.');
-        return {galaxy:g,texture:entry.target.texture};
-    });}
+    function refresh(){if(!dirty)return;dirty=false;const project=store.getSnapshot();rootUnit=project.spaces.find(s=>s.id==='galaxy')?.unit??'ly';galaxies=resolveGalaxies(project);definitions=new Set(galaxies.map(g=>JSON.stringify(g.definition))).size;sync();}
     /** @param {import('./views.js').View} view @param {string} message */
     function status(view,message){
         let label=labels.get(view);
-        if(!label){label=document.createElement('div');label.className='map-galaxy-status';label.setAttribute('role','status');label.dataset.editorUi='';view.element.append(label);labels.set(view,label);}
-        label.hidden=!message;if(label.textContent!==message)label.textContent=message;
+        if(!label){const element=document.createElement('div');element.className='map-galaxy-status';element.setAttribute('role','status');element.dataset.editorUi='';element.hidden=true;view.element.append(element);label={element,showTimer:null,hideTimer:null};labels.set(view,label);}
+        const state=label;
         view.element.dataset.galaxyState=message?'preparing':'ready';
-    }
-    const projection=new THREE.Matrix4(),frustum=new THREE.Frustum();
-    /** Side-plane culling only: orthographic columns are intentionally unbounded
-     * in depth and perspective rays may start inside a galaxy.
-     * @param {import('./views.js').View} view */
-    function visibleGalaxies(view){
-        view.camera.updateMatrixWorld();
-        frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.camera.projectionMatrix,view.camera.matrixWorldInverse));
-        return galaxies.filter(g=>{
-            const b=galaxyWorldBounds(g);
-            return frustum.planes.slice(0,4).every(p=>p.distanceToPoint(new THREE.Vector3(
-                p.normal.x>0?b.max[0]:b.min[0],p.normal.y>0?b.max[1]:b.min[1],p.normal.z>0?b.max[2]:b.min[2]))>=0);
-        });
-    }
-    const pass={
-        enabled(){refresh();return galaxies.length>0;},
-        /** @param {import('./views.js').View} view */
-        draw(view){
-            refresh();requestGeneration();
-            const visible=visibleGalaxies(view);
-            const missing=visible.filter(g=>!resources.get(/** @type {string} */(keys.get(g.id)))?.cache.front());
-            const failures=[...resources.values()].flatMap(r=>r.cache.stats().slots.filter(s=>s.state==='failed').map(s=>s.error));
-            if(missing.length){status(view,failures.length?'Galaxy density unavailable: '+failures[0]:'Preparing galaxy density…');return;}
-            volume??=createWorldVolume(changed);
-            const contributors=sources(visible);
-            const ready=volume.draw(rendering.renderer,view,contributors,convertDistance(worldFieldUnitLy,'ly',rootUnit),revision,
-                convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly'));
-            status(view,ready?'':volume.stats().failure||'Preparing galaxy material…');
+        if(message==='Streaming galaxy density...'&&!showStreaming){if(state.showTimer!==null){window.clearTimeout(state.showTimer);state.showTimer=null;}if(state.hideTimer!==null){window.clearTimeout(state.hideTimer);state.hideTimer=null;}state.element.hidden=true;state.element.textContent=message;return;}
+        // Brief streaming bursts stay silent; short ready gaps keep an existing notice steady.
+        if(!message){
+            if(state.showTimer!==null){window.clearTimeout(state.showTimer);state.showTimer=null;}
+            if(!state.element.hidden&&state.hideTimer===null)state.hideTimer=window.setTimeout(()=>{state.hideTimer=null;state.element.hidden=true;state.element.textContent='';},150);
+            return;
         }
-    };
-    rendering.setBackgroundPass(pass);
+        if(state.hideTimer!==null){window.clearTimeout(state.hideTimer);state.hideTimer=null;}
+        state.element.textContent=message;
+        if(message!=='Streaming galaxy density...'){
+            if(state.showTimer!==null){window.clearTimeout(state.showTimer);state.showTimer=null;}
+            state.element.hidden=false;
+        }else if(state.element.hidden&&state.showTimer===null)state.showTimer=window.setTimeout(()=>{state.showTimer=null;state.element.hidden=false;},150);
+    }
+    /** @param {import('./views.js').View} view */
+    function removeStatus(view){const label=labels.get(view);if(label){if(label.showTimer!==null)window.clearTimeout(label.showTimer);if(label.hideTimer!==null)window.clearTimeout(label.hideTimer);label.element.remove();labels.delete(view);}}
+    rendering.setBackgroundPass({enabled(){refresh();return galaxies.length>0;},draw(view){refresh();const ready=backend?.draw(view,convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly'));status(view,ready?'':backend?.stats().failure||'Streaming galaxy density...');}});
     return {
-        /** Needed even while no further input arrives: queue the next recipe after
-         * the previous one publishes, without forcing expensive viewport rebakes. */
-        prepare(){refresh();if(galaxies.length)requestGeneration();else for(const [view] of labels)status(view,'');},
+        /** Needed even while no further input arrives: producers and GPU fences are
+         * bounded and asynchronous; no CPU density baking runs on the UI thread. */
+        prepare(count=1){refresh();backend?.beginFrame(count);if(!galaxies.length)for(const [view] of labels)status(view,'');},
         /** @param {Map<string,import('./projectData.js').Position>|null} positions */
-        setMovePreview(positions){previews=positions;dirty=true;rendering.invalidate();if(recording){inputs.push({time:performance.now()});if(inputs.length>128)inputs.shift();}},
+        setMovePreview(positions){previews=positions;refresh();sync();rendering.invalidate();if(recording){inputs.push({time:performance.now()});if(inputs.length>128)inputs.shift();}},
         /** @param {import('./views.js').View} view */
-        removeView(view){volume?.removeView(view);labels.get(view)?.remove();labels.delete(view);delete view.element.dataset.galaxyState;},
-        stats(){refresh();return {revision,galaxies:galaxies.length,instances:galaxies.map(g=>({id:g.id,position:{...g.position}})),definitions:resources.size,
-            densityBytes:[...resources.values()].reduce((n,r)=>n+r.cache.stats().allocatedBytes,0),
-            caches:[...resources.values()].map(r=>r.cache.stats()),pigment:volume?.stats()??null};},
-        /** Explicit synchronous verification only, never called by UI/render loops.
-         * @param {import('./projectData.js').Position[]} points */
-        probeDensity(points){refresh();volume??=createWorldVolume(changed);return volume.probe(rendering.renderer,sources(galaxies),convertDistance(worldFieldUnitLy,'ly',rootUnit),points);},
-        startTrace(){recording=true;inputs.length=0;volume?.startTrace();},
-        stopTrace(){recording=false;return {inputs:[...inputs],frames:volume?.stopTrace()??[]};},
-        trace:()=>({inputs:[...inputs],frames:volume?.trace()??[]}),
-        dispose(){unsubscribe();rendering.setBackgroundPass(null);for(const r of resources.values())r.cache.dispose();resources.clear();for(const label of labels.values())label.remove();labels.clear();volume?.dispose();}
+        removeView(view){backend?.removeView(view);removeStatus(view);delete view.element.dataset.galaxyState;},
+        /** @param {Partial<import('../libraries/galaxy/backend.js').Settings>} patch */
+        configure(patch){options=patchBackendSettings(options,patch);backend?.configure(options);rendering.invalidate();notifySettings();},
+        /** @param {boolean} frozen */
+        freezeLodCameras(frozen){refresh();backend?.freezeLodCameras(frozen);rendering.invalidate();},
+        /** Host overlays do not invalidate density or material caches.
+         * @param {{showStreaming?:boolean,showFps?:boolean}} patch */
+        configureDebugDisplay(patch){if(Object.keys(patch).some(k=>!['showStreaming','showFps'].includes(k))||Object.values(patch).some(v=>typeof v!=='boolean'))throw Error('Invalid debug display settings.');if(patch.showStreaming!==undefined){showStreaming=patch.showStreaming;if(!showStreaming)for(const label of labels.values())if(label.element.textContent==='Streaming galaxy density...'){if(label.showTimer!==null){window.clearTimeout(label.showTimer);label.showTimer=null;}if(label.hideTimer!==null){window.clearTimeout(label.hideTimer);label.hideTimer=null;}label.element.hidden=true;}}if(patch.showFps!==undefined)rendering.setFpsVisible(patch.showFps);rendering.invalidate();notifySettings();},
+        /** @param {()=>void} listener */subscribeSettings(listener){settingsListeners.add(listener);return ()=>{settingsListeners.delete(listener);};},
+        debugDisplay:()=>({showStreaming,showFps:rendering.isFpsVisible()}),
+        settings:()=>({...options}),
+        stats(){refresh();const stats=backend?.stats();return {...stats,galaxies:galaxies.length,instances:galaxies.map(g=>({id:g.id,position:previews?.get(g.id)??g.position})),definitions,densityBytes:stats?.atlas.bytes??0};},
+        startTrace(){recording=true;inputs.length=0;backend?.startTrace();},stopTrace(){recording=false;return {inputs:[...inputs],frames:backend?.stopTrace()??[]};},
+        /** @param {import('./projectData.js').Position[]} points */
+        probeDensity(points){refresh();return backend?.probeDensity(points)??points.map(()=>0);},
+        /** @param {import('./projectData.js').Position[]} points */
+        referenceDensity(points){refresh();return backend?.referenceDensity(points)??points.map(()=>0);},
+        /** @param {string} area */fieldImageSummary(area){return backend?.fieldImageSummary(area);},
+        dispose(){settingsListeners.clear();unsubscribe();rendering.setBackgroundPass(null);for(const view of labels.keys())removeStatus(view);backend?.dispose();}
     };
 }

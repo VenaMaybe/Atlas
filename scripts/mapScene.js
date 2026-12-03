@@ -129,7 +129,7 @@ export function createMapScene(report) {
         cube.rotation.x = time / 2000; cube.rotation.y = time / 1000;
         for (const view of views) view.controls.update();
         cursor.update(); placement.update();
-        if(views.length)galaxyScene.prepare();
+        if(views.length)galaxyScene.prepare(views.length);
         for (const view of views) {
             if (!view.element.clientWidth || !view.element.clientHeight) continue;
             // Sync display density before preparing pixel-sized text and markers.
@@ -172,5 +172,5 @@ export function createMapScene(report) {
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
         galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return { store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
+    return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
 }

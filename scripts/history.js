@@ -1,18 +1,11 @@
 // @ts-check
+import {packHistory} from './historyWire.js';
 /** Snapshot transactions keep IDs and provenance intact; bounded for this local prototype.
  * @param {import('./worldStore.js').WorldStore} store
  * @param {import('./selectionState.js').SelectionState} selection
  */
 export function createHistory(store, selection) {
-    /**
-     * @typedef {object} Entry
-     * @property {string} label
-     * @property {import('./projectData.js').Project} before
-     * @property {import('./projectData.js').Project} after
-     * @property {string[]} beforeIds
-     * @property {string[]} afterIds
-     * @property {string | undefined} mergeKey
-     */
+    /** @typedef {import('./historyWire.js').HistoryEntry} Entry */
     /** @type {Entry[]} */
     const past = [];
     /** @type {Entry[]} */
@@ -22,6 +15,9 @@ export function createHistory(store, selection) {
 
     /** @type {Set<() => void>} */
     const commitHooks = new Set();
+    /** @type {Set<()=>void>} */const actionHooks=new Set();
+    /** @param {()=>void} hook */function beforeAction(hook){actionHooks.add(hook);return ()=>{actionHooks.delete(hook);};}
+    function checkAction(){for(const hook of actionHooks)hook();}
     /** Keep derived document data inside the same undo transaction. @param {() => void} hook */
     function beforeCommit(hook) { commitHooks.add(hook); return () => { commitHooks.delete(hook); }; }
     function notify() {
@@ -29,6 +25,7 @@ export function createHistory(store, selection) {
     }
     /** @param {string} label @param {() => void} edit @param {string} [mergeKey] */
     function execute(label, edit, mergeKey) {
+        checkAction();
         const before = store.getSnapshot();
         const beforeIds = selection.getIds();
         try {
@@ -52,6 +49,7 @@ export function createHistory(store, selection) {
         notify();
     }
     function undo() {
+        checkAction();
         const entry = past.at(-1);
         if (!entry) return;
         store.restoreSnapshot(entry.before);
@@ -61,6 +59,7 @@ export function createHistory(store, selection) {
         notify();
     }
     function redo() {
+        checkAction();
         const entry = future.at(-1);
         if (!entry) return;
         store.restoreSnapshot(entry.after);
@@ -70,6 +69,7 @@ export function createHistory(store, selection) {
         notify();
     }
     function clear() {
+        checkAction();
         past.length = 0;
         future.length = 0;
         notify();
@@ -79,7 +79,9 @@ export function createHistory(store, selection) {
         listeners.add(listener);
         return () => { listeners.delete(listener); };
     }
-    return { execute, undo, redo, clear, subscribe, beforeCommit,
+    return { execute, undo, redo, clear, subscribe, beforeCommit,beforeAction,
+        exportState:()=>packHistory(past,future),
+        /** @param {{past:Entry[],future:Entry[]}} state */restoreState(state){past.splice(0,past.length,...state.past);future.splice(0,future.length,...state.future);notify();},
         getState: () => ({ undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }) };
 }
 /** @typedef {ReturnType<typeof createHistory>} History */

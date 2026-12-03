@@ -4,6 +4,7 @@ import { createDemoEditors } from './editors.js';
 import { singleArea, splitArea, readLayout } from './layout.js';
 import { createDropdown } from './dropdown.js';
 import { createBrowserSharedState } from './browserSharedState.js';
+import { addTab, activateTab, tabLayout } from './tabs.js';
 
 /** @param {string} id */
 function element(id) {
@@ -14,6 +15,16 @@ function element(id) {
 
 /** @param {string} [preset] */
 function initialLayout(preset = 'default') {
+    if (preset === 'tabs') {
+        let demo = tabLayout(initialLayout('default'));
+        const main = demo.areas[0], first = main.activeTab ?? '';
+        for (const [editor, title] of [['viewport', '3D Viewport 2'], ['text', 'Scene notes'], ['properties', 'Cube settings'], ['timeline', 'Timeline'], ['outliner', 'Scene outline'], ['text', 'Notes copy'], ['viewport', '3D Viewport 3']]) {
+            demo = addTab(demo, main.id, editor, editor === 'viewport' ? { viewport: { direction: 'front', position: [0, 1, 14], target: [0, 1, 0] } } : {}, title);
+        }
+        const side = demo.areas[1];
+        demo = addTab(demo, side.id, 'timeline', {}, 'Timeline');
+        return activateTab(demo, main.id, first);
+    }
     let layout = singleArea();
     const mainId = layout.areas[0].id;
     if (preset === 'single') return layout;
@@ -29,12 +40,13 @@ function initialLayout(preset = 'default') {
     }
     return layout;
 }
-const storageKey = 'starmap.blender-workspace-lab.v1';
+const demoPreset = location.pathname.includes('/window-lib-demo') || new URLSearchParams(location.search).get('layout') === 'tabs' ? 'tabs' : 'default';
+const storageKey = demoPreset === 'tabs' ? 'starmap.blender-workspace-lab.tabs.v1' : 'starmap.blender-workspace-lab.v1';
 const themeStorageKey = 'starmap.blender-workspace-lab.theme.v1';
 const registry = createDemoEditors();
 const sharedState = createBrowserSharedState('starmap.blender-workspace-lab.shared.v1');
 let saveTimer = 0;
-let starting = initialLayout();
+let starting = initialLayout(demoPreset);
 let initialMessage = '';
 let startingTheme = 'visual-studio';
 try {
@@ -82,8 +94,9 @@ theme.addEventListener('change', () => {
 element('undo').addEventListener('click', workspace.undo);
 element('redo').addEventListener('click', workspace.redo);
 const preset = /** @type {HTMLSelectElement} */ (element('preset'));
+preset.value = demoPreset;
 element('reset').addEventListener('click', () => {
-    workspace.load(initialLayout()); preset.value = 'default';
+    workspace.load(initialLayout(demoPreset)); preset.value = demoPreset;
     for (const dropdown of toolbarDropdowns) dropdown.refresh();
 });
 preset.addEventListener('change', () => workspace.load(initialLayout(preset.value)));

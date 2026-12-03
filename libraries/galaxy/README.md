@@ -1,9 +1,18 @@
 # Shared galaxy density library
 
+Map View now uses the scalable backend described in [BACKEND.md](BACKEND.md), with
+the design/research in [ARCHITECTURE.md](ARCHITECTURE.md). Start there for current
+host APIs, recipe v2, sparse/world caching, LOD, multichannel operators, distant
+signal, temporary test controls and measured limits.
+
 Map View and the galaxy lab share these JS/JSDoc modules, without a build step.
 The original lab module paths remain compatibility re-exports, including their type exports.
 
-- `definition.js`: validated persistent group payload, template and explicit eight-group cap.
+The following describes the earlier lab/reference GPU path. Its eight-sampler
+capacity and fixed overview volumes no longer describe Map View's backend.
+
+- `definition.js`: validated persistent group payload and template; current capacity is
+  independent of the old eight-slot reference integrator.
 - `field.js`, `density.js`, `curve.js`: renderer-free canonical components, curves and ordered brushes.
 - `fieldShader.js`, `fieldResources.js`, `curveResources.js`: GPU evaluator, uniforms and acceleration.
 - `gpuCache.js`, `cachePolicy.js`: bounded, asynchronous layered GPU density generation.
@@ -21,8 +30,8 @@ anchors (`scripts/galaxyField.js`), world/history notifications and reference li
 The canonical world density is the clamped sum of canonical per-recipe densities. Each
 recipe retains its own component composition, seed, modulation and ordered brush clamp.
 Sculpting across recipes is not a global ordered brush operation; no sculpt UI is added here.
-Current map viewing uses overview caches, not direct procedural ray marching or local
-refinement. The full recipe remains available for CPU queries and future detail tools.
+Historical map viewing used overview caches. Current map viewing uses the sparse
+backend; the lab's historical Direct/Auto/CPU Reference modes remain available there.
 
 `probeDensity` is an explicit synchronous numerical diagnostic; it is never used by map
 input or rendering. Opt-in traces distinguish CPU submission from asynchronous GPU timing.

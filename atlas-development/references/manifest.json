@@ -1,0 +1,59 @@
+{
+  "images": [
+    {
+      "reference": "R01",
+      "file": "01-star-chart-key.png",
+      "source": "User-provided chat image",
+      "width": 1200,
+      "height": 958,
+      "bytes": 1016797,
+      "sha256": "bffe44f2752e5963f2665d566f8f25818d6d2209029aff8600edb12886db31c0"
+    },
+    {
+      "reference": "R02",
+      "file": "02-overview-and-finder-charts.png",
+      "source": "User-provided chat image",
+      "width": 1205,
+      "height": 852,
+      "bytes": 432981,
+      "sha256": "4f5d4bdd9e70df1c7893eeb733c8a7e5a7f9f5633a44dd01761bd886961c4b5e"
+    },
+    {
+      "reference": "R03",
+      "file": "03-field-of-view-rings.png",
+      "source": "User-provided chat image",
+      "width": 428,
+      "height": 470,
+      "bytes": 213160,
+      "sha256": "503e4c4df5193bfa0b8b8a5dca21ecf36b6bcd38220f2d87b6b22df3c7d98d93"
+    },
+    {
+      "reference": "R04",
+      "file": "04-millennium-atlas-scan.png",
+      "source": "User-provided chat image",
+      "width": 685,
+      "height": 1051,
+      "bytes": 423024,
+      "sha256": "c61fabc154d1eaa5b6a8bf0483f2d2c4d459e53f9a5d1dcf5a1ebaf422e707a7"
+    },
+    {
+      "reference": "R05",
+      "file": "05-leuven-page-272.png",
+      "source": "User-provided chat image",
+      "width": 466,
+      "height": 658,
+      "bytes": 445806,
+      "sha256": "6f48b6fa85c84e3066833be99361531b284f40758b23f04575b103dfc5498dd1"
+    },
+    {
+      "reference": "R06",
+      "file": "06-northern-hemisphere-dark.png",
+      "source": "User-provided chat image",
+      "width": 1312,
+      "height": 1908,
+      "bytes": 1542501,
+      "sha256": "6927dff555a5eca125d3570c06fcd67199279e20a43951101067929e6b5bc27d"
+    }
+  ],
+  "note": "Exact received PNG bytes; reference 6 was resized by the chat system before receipt."
+}

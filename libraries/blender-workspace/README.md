@@ -9,6 +9,27 @@ measured values, local font licenses and the theme API.
 
 ## Try it
 
+- Choose **Tabs + overflow** in the demo's Layout menu (the `/window-lib-demo/` entry
+  opens this preset by default). It includes several independent viewport tabs and
+  shared timeline instances. The original **Default** preset still exercises single-editor areas.
+- Use **New editor tab** in Area options to add a tab, then click its title to choose its editor type.
+  Each tab is an editor instance with its own settings. Tabs can contain different editor
+  types or several instances of the same type; shared content still follows its content keys.
+- Drag a tab onto another tab to reorder, onto another area's header to group, or onto
+  a content edge to detach into a split. The header grip moves the complete area/tab group
+  and dims its source contents until the move finishes or is canceled.
+- Tab drags initially snap horizontally to their source header. Neighboring tabs slide into
+  place while editor contents remain clear. Moving more than 32 pixels outside the header
+  releases the tab for docking and dims its source contents. Returning within 6 pixels of
+  the source header snaps it back. Layout changes are committed on drop and remain undoable.
+- The **»** button beside Area options lists overflow tabs. Click to activate one or drag its row
+  directly into a header or content edge. The active tab always stays visible.
+- Click a tab's **×**, middle-click it, or press Delete while it is focused to close it.
+  Press F2 to rename a tab; arrow keys switch tabs. Enter accepts a name,
+  Escape cancels. The last tab closes its area when another area can fill the space;
+  the workspace always retains at least one editor.
+- Area options remains the far-right header action. Its menu also
+  offers **Duplicate active tab**. Tab operations participate in layout undo/redo and Save/Load.
 - Drag a striped area corner inward to split; drag just across a neighboring edge to join.
   Moving deeper into the neighbor offers docking instead.
   The starting editor is retained once. Neighbors fill unmatched parts of its old area;
@@ -37,6 +58,7 @@ measured values, local font licenses and the theme API.
 | `gestures.js` | Pointer-based docking targets and split snapping, without DOM dependencies. |
 | `dropdown.js` | Keyboard-accessible themed select popups, keeping native values/change events. |
 | `workspace.js` | Reusable HTML workspace: pointer gestures, menus, previews, editor lifecycle, history. |
+| `tabs.js`, `tabHeader.js` | Editor instance identities, tab operations, inline header and draggable overflow menu. |
 | `workspace.css` | Reusable styling for the area system, independent of the demo page. |
 | `themes/visual-studio.css` | Optional compact Visual Studio theme and locally hosted icon/font declarations. |
 | `THEMES.md`, `assets/` | Theme reference, fonts, icon subset and third-party licenses. |
@@ -75,6 +97,38 @@ needs an explicit height or a sized grid/flex container. Register application ed
 `createWorkspace`; do not import `demo.js` or `editors.js` into the star-map application.
 The workspace runtime has no Three.js dependency; Three.js is used only by the demo editors.
 The fonts and their licenses travel with the library in `assets/`.
+
+## Tab integration
+
+Each area may contain `tabs: [{ id, editor, states, title? }]` and an `activeTab` ID.
+IDs are unique within an area. Each tab retains its own remembered states for every editor type.
+Legacy version 1 layouts without tabs are upgraded to one tab per area when loaded by
+`createWorkspace`. `area.editor` and `area.states` remain aliases of the active tab for existing
+readers. To change a tabbed layout, update the tab model or use the workspace methods below.
+
+The workspace exposes `addTab(areaId, editor, states?, title?)` (returns the new tab ID),
+`activateTab(areaId, tabId)`, `closeTab(areaId, tabId)`, `renameTab(areaId, tabId, title)`, and
+`moveTab(sourceAreaId, tabId, targetAreaId, { beforeTab?, side? })`. An omitted `side` groups
+or reorders tabs; a side creates a new split for the moved tab. The DOM-independent operations
+are exported separately from `tabs.js` for applications managing their own UI.
+
+The header keeps draggable tab titles on the left and the active editor's settings to their right.
+Click an inactive tab title to activate it. Click the already-active title to open its editor-type
+dropdown; dragging the same title moves the tab without opening the menu. The overflow button
+sits beside the far-right Area options action.
+Header actions occupy a non-shrinking group pinned to the right edge, including in narrow areas.
+There is no separate type selector or add-tab button on the right. A sole tab stays visible and
+draggable: dropping it into another area groups it there and removes the empty source area.
+Single-tab areas use the compact title/dropdown styling without a tab close button; adding a
+second tab reveals the full tab-strip styling, which collapses again when one tab remains.
+Settings such as view direction stay inside the active editor's header slot. They never become
+tabs automatically. Press F2 on a focused tab to rename it.
+
+Inactive mounted editors receive `visibility(false)` and retain their instances when switching
+tabs. Editors are disposed when their tab closes. Transfers between areas, layout undo and load
+restore editors from saved state. Splitting an area copies the active tab into the new area;
+the original retains its complete group. Area docking and swapping transfer complete groups.
+Native tab dragging is scoped to one workspace; cross-browser-window tab dragging is not supported.
 
 Areas are normalized rectangles, not nodes in a split tree. Shared vertices and atomic edge segments
 are rebuilt from their boundaries, including T-junctions. This keeps the model easy to serialize and
@@ -190,3 +244,8 @@ differences listed above, rather than a claim of complete Blender parity or abse
 `node libraries/blender-workspace/tests/browser-check.mjs` runs the browser checks with a temporary
 local server and Chrome profile. On Windows it defaults to the normal Chrome installation;
 set `CHROME_BIN` for another installation. Screenshots are saved to the printed temporary path.
+
+`node libraries/blender-workspace/tests/tabs.browser.mjs` checks the tabbed demo preset,
+inline and overflow dragging, separate viewport settings, shared content, history, keyboard
+access, persistence and narrow headers in both themes. Open the library demo with `?layout=tabs`
+to start that preset directly; the standalone `map2/window-lib-demo/` entry starts it as well.

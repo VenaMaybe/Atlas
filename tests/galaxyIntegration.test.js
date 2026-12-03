@@ -9,6 +9,7 @@ import {convertDistance} from '../scripts/units.js';
 import {projectFromOutline,synchronizeOutline} from '../scripts/sceneOutline.js';
 import {createHistory} from '../scripts/history.js';
 import {createSelectionState} from '../scripts/selectionState.js';
+import {galaxyFixtures} from '../libraries/galaxy/fixtures.js';
 
 function fixture(){const store=createWorldStore();const a=store.addCelestialGroup('A',{x:10000,y:100,z:-20000},'galaxy',null,'galaxy');const b=store.addCelestialGroup('B',a.position,'galaxy',null,'galaxy');return {store,a,b};}
 const close=(a,b,tolerance=1e-10)=>assert.ok(Math.abs(a-b)<tolerance,`${a} != ${b}`);
@@ -53,10 +54,11 @@ test('version 4 validates recipes atomically, preserves old migrations and exclu
  const definition=templateGalaxy();definition.field.components[0].density=-1;definition.gpuTexture='discard';
  store.updateEntity(a.id,{galaxy:definition});assert.equal(store.getEntity(a.id).galaxy.gpuTexture,undefined);
 });
-test('capacity is explicit and per recipe; rejecting a ninth group never mutates the project',()=>{
- const store=createWorldStore();for(let i=0;i<maxGalaxies;i++)store.addCelestialGroup('G'+i,{x:i*1e6,y:0,z:0},'galaxy',null,'galaxy');
- const snapshot=store.getSnapshot();assert.equal(snapshot.celestialGroups.reduce((n,g)=>n+g.galaxy.field.components.length,0),24);
- assert.throws(()=>store.addCelestialGroup('Too many',{x:0,y:0,z:0},'galaxy',null,'galaxy'),/up to 8/);assert.deepEqual(store.getSnapshot(),snapshot);
+test('project capacity is independent of the old eight-sampler renderer',()=>{
+ const store=createWorldStore(),project=emptyProject();project.celestialGroups=galaxyFixtures(1024);store.replaceProject(project);
+ const snapshot=store.getSnapshot();assert.equal(snapshot.celestialGroups.length,1024);assert.ok(maxGalaxies>=10000);
+ const malformed=structuredClone(snapshot);malformed.celestialGroups[1000].galaxy.fieldUnitLy=0;
+ assert.throws(()=>store.replaceProject(malformed),/galaxy definition/);assert.deepEqual(store.getSnapshot(),snapshot);
 });
 test('clean YAML renames, reorders and reparents galaxies without losing recipes; reclassification removes and undo restores density',()=>{
  const {store,a,b}=fixture();store.updateEntity(a.id,{galaxy:{...templateGalaxy(),fieldUnitLy:24000}});

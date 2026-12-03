@@ -7,7 +7,7 @@ import { curveSegments,curveBounds,sampleCurve,maxCurvePoints,maxCurveSegments }
  * `parameters`: Gaussian sigmas XYZ; disk radial scale/height; spiral arms/winding/width/height;
  * ring radius/width/height. Transforms are translation × rotation × scale.
  * @typedef {{id:string, name:string, kind:'gaussian'|'disk'|'spiral'|'ring'|'curve', enabled:boolean, density:number,
- * center:Vector, rotation:Vector, scale:Vector, parameters:[number,number,number,number], textured:boolean,envelope?:'legacy'|'support',curve?:import('./curve.js').DensityCurve}} Component */
+ * center:Vector, rotation:Vector, scale:Vector, parameters:[number,number,number,number], textured:boolean,envelope?:'legacy'|'support',curve?:import('./curve.js').DensityCurve,groupId?:string}} Component */
 /** @typedef {{strength:number, octaves:number}} Detail */
 /** @typedef {{version:1, seed:number, irregularity:number, components:Component[], detail:Detail, edits:import('./density.js').Brush[]}} Field */
 export const maxComponents = 16;
@@ -144,6 +144,7 @@ export function readField(value) {
     for (const c of f.components) {
         if (!c || typeof c.id !== 'string' || !c.id || ids.has(c.id) || typeof c.name !== 'string' || typeof c.enabled !== 'boolean' || typeof c.textured !== 'boolean') throw Error('Invalid or duplicate component.');
         ids.add(c.id);
+        if(c.groupId!==undefined&&(typeof c.groupId!=='string'||!c.groupId))throw Error('Invalid component field group reference.');
         if (!['gaussian', 'disk', 'spiral', 'ring','curve'].includes(c.kind) || !vector(c.center) || !vector(c.rotation) || !vector(c.scale) || c.scale.some(n => n < 0.01) || !valid(c.density, -4, 4)) throw Error('Invalid component transform or density.');
         if(c.envelope!==undefined&&!['legacy','support'].includes(c.envelope))throw Error('Invalid component envelope.');
         if(c.kind==='curve'){

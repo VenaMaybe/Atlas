@@ -7,12 +7,46 @@
 .workspace-area.active::before { border-color: #747474; }
 .area-header { flex-shrink: 0; height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 7px; background: #3a3a3e; border: 1px solid #48484e; border-bottom: 1px solid #252529; border-radius: 5px 5px 0 0; }
 .active > .area-header { background: #414146; }
+.area-header-actions { display: flex; flex: 0 0 auto; align-items: center; align-self: stretch; margin-left: auto; white-space: nowrap; }
 .area-header select { font-size: 11px; width: min(170px, 70%); max-width: 70%; border: 0; background: #303034; padding: 3px 4px; }
 .area-editor-tab { display: contents; }
 .area-editor-controls { display: flex; align-items: center; min-width: 0; }
+.area-tabs { position: relative; display: flex; align-self: stretch; flex: 1 1 160px; min-width: 40px; margin-right: auto; overflow: hidden; gap: 0; }
+.area-editor-tab[hidden] { display: none !important; }
+.area-tabs[hidden], .area-header button[hidden], .area-tab[hidden] { display: none !important; }
+.area-header .area-tab { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; min-width: 0; max-width: 130px; height: 100%; padding: 0 8px; margin: 0; border-radius: 0; font: inherit; cursor: grab; white-space: nowrap; border-bottom: 2px solid transparent; }
+.area-header .area-tab[aria-selected="true"] { background: var(--workspace-content, #303034); border-bottom-color: var(--workspace-active-tab, #81adf6); max-width: 100%; }
+.area-tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.area-tab-close { flex-shrink: 0; opacity: .6; cursor: pointer; }
+.area-tab-close:hover { opacity: 1; }
+.area-tab-arrow { flex-shrink: 0; opacity: .7; }
+.area-tab-name { box-sizing: border-box; width: 100%; min-width: 30px; border: 1px solid var(--workspace-active-tab, #81adf6); background: var(--workspace-content, #303034); color: inherit; font: inherit; }
+.area-header.has-tabs .area-title-drag { flex: 0 0 32px; }
+.area-header.has-tabs .area-editor-controls { flex: 0 1 auto; max-width: 48%; overflow: hidden; }
+.area-header.has-tabs .area-editor-controls:not(:empty) { border-left: 1px solid var(--workspace-border, #53535b); padding-left: 5px; }
+.area-header.single-tab .area-tabs { flex: 0 1 160px; min-width: 45px; max-width: 60%; margin-right: 0; }
+.area-header.single-tab .area-tab { width: 100%; max-width: 100%; border-bottom: 0; background: transparent; }
+.area-header.single-tab .area-tab-close { display: none; }
+.area-header.single-tab .area-tab-arrow { margin-left: auto; }
+.area-header.single-tab .area-title-drag { flex: 1; }
+.area-header.single-tab .area-editor-controls:not(:empty) { border-left: 0; padding-left: 0; }
+.area-header .area-tab-overflow { flex: 0 0 22px; width: 22px; min-width: 22px; padding: 0; font: 16px/1 sans-serif; cursor: pointer; }
+.area-overflow-icon { display: none; }
+.area-tab-menu { max-height: min(420px, 70vh); overflow: auto; min-width: 180px; }
+.area-tab-menu .area-tab-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; cursor: grab; }
+.area-tab-menu-item[aria-current="true"] { background: var(--workspace-dropdown-selection, #3b557b); }
+.area-tab.tab-drop-before { box-shadow: inset 2px 0 var(--workspace-active-tab, #81adf6); }
+.area-header.has-tabs[data-tabs-compact] .area-title-drag { display: none !important; }
+.dragging-tab .operation-preview { pointer-events: none; }
+.tab-drag-ghost.area-header { position: fixed; z-index: 500; margin: 0; padding: 0; border: 0; border-radius: 0; pointer-events: none; box-shadow: 0 2px 7px #0005; }
+.area-tab.tab-drag-source { opacity: .25; }
+.area-tabs .area-tab { transition: transform 100ms ease; }
+.tab-drag-snapped .operation-preview { display: none; }
+.tab-drag-detached .tab-drag-origin .area-body::after, .area-relocating .area-body::after { content: ''; position: absolute; inset: 0; z-index: 50; background: #0005; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .area-tabs .area-tab { transition: none; } }
 .area-editor-icon, .area-editor-arrow { display: none; }
 .area-header button { border: 0; padding: 1px 6px; font-size: 16px; background: none; height: 25px; line-height: 1; }
-.area-title-drag { flex: 1; padding: 0 6px; min-width: 8px; color: #8c8c95; text-align: right; font-size: 18px; cursor: grab; user-select: none; }
+.area-title-drag { flex: 1; padding: 0 6px; min-width: 32px; color: #8c8c95; text-align: right; font-size: 18px; cursor: grab; user-select: none; }
 .area-body { flex: 1; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid #44444a; border-top: 0; border-radius: 0 0 5px 5px; background: #303034; position: relative; }
 .editor-host { position: absolute; inset: 0; min-width: 0; min-height: 0; }
 .area-corner { position: absolute; width: 14px; height: 14px; z-index: 40; cursor: crosshair; opacity: .25; touch-action: none; }
@@ -71,5 +105,8 @@
 .workspace-dropdown-trigger > [data-icon] { display: inline-flex; flex-shrink: 0; }
 .workspace-dropdown-menu { position: fixed; z-index: 400; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: min(320px, calc(100vh - 16px)); overflow: auto; overscroll-behavior: contain; }
 .workspace-dropdown-menu *, .workspace-dropdown-menu *::before, .workspace-dropdown-menu *::after { box-sizing: border-box; }
+.workspace-dropdown-menu:not([data-workspace-theme="visual-studio"]) { padding: 5px; border: 1px solid #606069; border-radius: 5px; background: #252529; color: #c8c8cd; box-shadow: 0 6px 24px #0008; font: 12px/1.5 "Segoe UI", sans-serif; }
+.workspace-dropdown-menu:not([data-workspace-theme="visual-studio"]) .workspace-dropdown-option { padding: 6px 10px; }
+.workspace-dropdown-menu:not([data-workspace-theme="visual-studio"]) .workspace-dropdown-option.highlighted { background: #47628b; }
 .workspace-dropdown-option { position: relative; display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; user-select: none; }
 .workspace-dropdown-option[aria-disabled="true"] { opacity: 0.4; cursor: default; }

@@ -102,21 +102,21 @@ try {
         await mouse('mousePressed', point, { button: 'left', buttons: 1, clickCount: 1 });
         await mouse('mouseReleased', point, { button: 'left', buttons: 0, clickCount: 1 });
     };
-    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await click('.area-tab[aria-selected="true"]');
     await check(`document.querySelectorAll('.workspace-dropdown-menu [role="option"]').length===5 && document.querySelector('.area-editor-tab select').hidden`, 'editor dropdown opens the themed list instead of a native popup');
     const dropdownShot = await call('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(path.join(profile, 'dropdown.png'), Buffer.from(dropdownShot.data, 'base64'));
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown' });
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
-    await check(`!document.querySelector('.workspace-dropdown-menu') && document.querySelector('.area-editor-tab select').value==='viewport' && document.activeElement?.getAttribute('role')==='combobox'`, 'Escape cancels dropdown navigation and returns focus without changing editor');
-    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await check(`!document.querySelector('.workspace-dropdown-menu') && document.querySelector('.area-editor-tab select').value==='viewport' && document.activeElement?.getAttribute('role')==='tab'`, 'Escape cancels dropdown navigation and returns focus without changing editor');
+    await click('.area-tab[aria-selected="true"]');
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 't', code: 'KeyT' });
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter' });
     await check(`document.querySelector('.area-editor-tab select').value==='text' && !!document.querySelector('.text-editor textarea') && !document.querySelector('.workspace-dropdown-menu')`, 'typing and Enter select an editor through the existing change event');
-    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await click('.area-tab[aria-selected="true"]');
     await click('.workspace-dropdown-option[data-index="0"]');
     await check(`document.querySelector('.area-editor-tab select').value==='viewport' && document.querySelector('.viewport-editor canvas')===originalCanvas`, 'mouse selection switches back without recreating the cached editor');
-    await click('.area-editor-tab .workspace-dropdown-trigger');
+    await click('.area-tab[aria-selected="true"]');
     await click('#save');
     await check(`!document.querySelector('.workspace-dropdown-menu')`, 'clicking outside dismisses a dropdown');
     await evaluate(`document.getElementById('theme').nextElementSibling.click()`);
@@ -204,6 +204,13 @@ try {
     await undo();
 
     const handle = await bounds(`[data-area="${sideId}"] .area-title-drag`); main = await bounds(`[data-area="${mainId}"]`);
+    const relocationPoint = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+    await mouse('mouseMoved', relocationPoint);
+    await mouse('mousePressed', relocationPoint, { button: 'left', buttons: 1, clickCount: 1 });
+    await check(`document.querySelector(selector(sideId)).classList.contains('area-relocating') && getComputedStyle(document.querySelector(selector(sideId)+' .area-body'),'::after').content!=='none'`, 'relocation handle immediately dims its source area');
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+    await mouse('mouseReleased', relocationPoint, { button: 'left', buttons: 0, clickCount: 1 });
+    await check(`!document.querySelector('.area-relocating')`, 'canceling relocation removes source dimming');
     await evaluate(`window.beforeDock=workspaceLab.getLayout();`);
     await drag({ x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }, { x: main.x + main.width - 200, y: main.y + main.height / 2 }, 0, false, async () => {
         await check(`document.querySelector('.operation-preview').textContent==='Dock right'`, 'screenshot drag previews the right side of the original large viewport');
@@ -211,6 +218,7 @@ try {
     });
     await check(`(()=>{const l=workspaceLab.getLayout(),m=l.areas.find(a=>a.id===mainId),s=l.areas.find(a=>a.id===sideId),p=l.areas.find(a=>a.editor==='properties'),old=beforeDock.areas.find(a=>a.id===mainId);return l.areas.length===4&&s.x===m.x+m.width&&Math.abs(s.x+s.width-old.x-old.width)<1e-8&&s.height===old.height&&p.y===0&&p.height===1})()`, 'screenshot regression: docking stays in the target, Properties fills the source, and no extra strip appears');
     const dockedBounds = await bounds(`[data-area="${sideId}"]`);
+    await check(`!document.querySelector('.area-relocating')`, 'completing relocation removes source dimming');
     await check(`Object.entries(${JSON.stringify(dockedBounds)}).every(([k,v])=>Math.abs(v-previewRect[k])<1)`, 'docking preview agrees with the final area bounds');
     await check(`document.querySelector(selector(mainId)+' textarea').value.startsWith('Persistent editor text')`, 'docking retains the target editor contents');
     await undo();
@@ -275,12 +283,13 @@ try {
     for (let i = 0; i < 70; i++) { if (await evaluate(`typeof workspaceLab!=='undefined' && !!document.querySelector('.workspace-area')`)) break; await wait(100); }
     await wait(200);
     await check(`workspaceLab.getLayout().areas.some(a=>a.states.text?.text?.startsWith('Persistent editor text'))`, 'browser reload restores layout and editor contents');
-    const beforePopouts = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).length;
+    const pageCount = async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).filter(target => target.type === 'page').length;
+    const beforePopouts = await pageCount();
     const duplicateArea = await bounds('.workspace-area');
     await drag({ x: duplicateArea.x + duplicateArea.width - 8, y: duplicateArea.y + 8 },
         { x: duplicateArea.x + duplicateArea.width - 60, y: duplicateArea.y + 70 }, 8);
-    await wait(200);
-    assert.equal((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).length, beforePopouts + 1);
+    for (let i = 0; i < 100 && await pageCount() < beforePopouts + 1; i++) await wait(50);
+    assert.equal(await pageCount(), beforePopouts + 1);
     console.log('PASS Shift-corner drag duplicates an editor into a browser window, matching Blender');
     await evaluate(`document.querySelector('.workspace-area [aria-label="Area options"]').click();[...document.querySelectorAll('.area-menu button')].find(b=>b.textContent==='Duplicate into new window').click()`);
     await wait(300);

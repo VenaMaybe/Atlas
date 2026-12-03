@@ -4,7 +4,8 @@
 
 /** @typedef {import('./types').Json} Json */
 /** @typedef {{x: number, y: number, width: number, height: number}} Rect */
-/** @typedef {Rect & {id: string, editor: string, states: Record<string, Json>}} Area */
+/** @typedef {{id: string, editor: string, states: Record<string, Json>, title?: string}} EditorTab */
+/** @typedef {Rect & {id: string, editor: string, states: Record<string, Json>, tabs?: EditorTab[], activeTab?: string}} Area */
 /** @typedef {{version: 1, areas: Area[], maximized: string | null}} Layout */
 /** @typedef {{id: string, x: number, y: number}} Vertex */
 /** @typedef {{id: string, axis: 'x' | 'y', position: number, start: number, end: number, owners: string[], vertices: [string,string]}} Edge */
@@ -40,6 +41,17 @@ export function readLayout(value) {
         if (!area || typeof area.id !== 'string' || ids.has(area.id) || typeof area.editor !== 'string' ||
             !area.states || typeof area.states !== 'object' || Array.isArray(area.states)) throw new Error('Invalid area identity or editor state.');
         ids.add(area.id);
+        if (area.tabs !== undefined) {
+            if (!Array.isArray(area.tabs) || !area.tabs.length || area.tabs.length > 100) throw new Error('Expected 1–100 editor tabs.');
+            const tabIds = new Set();
+            for (const tab of area.tabs) {
+                if (!tab || typeof tab.id !== 'string' || !tab.id || tabIds.has(tab.id) || typeof tab.editor !== 'string' ||
+                    !tab.states || typeof tab.states !== 'object' || Array.isArray(tab.states) ||
+                    (tab.title !== undefined && typeof tab.title !== 'string')) throw new Error('Invalid editor tab.');
+                tabIds.add(tab.id);
+            }
+            if (!tabIds.has(area.activeTab)) throw new Error('Missing active tab.');
+        } else if (area.activeTab !== undefined) throw new Error('Active tab requires editor tabs.');
         if (![area.x, area.y, area.width, area.height].every(Number.isFinite) || area.width <= EPSILON || area.height <= EPSILON ||
             area.x < -EPSILON || area.y < -EPSILON || right(area) > 1 + EPSILON || bottom(area) > 1 + EPSILON) {
             throw new Error('Area bounds must fit inside the workspace.');
@@ -117,6 +129,12 @@ export function splitArea(layout, id, axis, factor, minimum = 0.04) {
     const fraction = Math.max(minimum / size, Math.min(1 - minimum / size, factor));
     const other = structuredClone(area);
     other.id = newId();
+    if (area.tabs) {
+        const active = structuredClone(area.tabs.find(tab => tab.id === area.activeTab));
+        if (!active) throw new Error('Missing active tab.');
+        other.tabs = [active]; other.activeTab = active.id;
+        other.editor = active.editor; other.states = active.states;
+    }
     if (axis === 'x') {
         const split = clean(area.x + area.width * fraction);
         other.x = split; other.width = clean(right(area) - split); area.width = clean(split - area.x);
@@ -246,6 +264,8 @@ export function swapEditors(layout, aId, bId) {
     const next = structuredClone(layout), a = findArea(next, aId), b = findArea(next, bId);
     [a.editor, b.editor] = [b.editor, a.editor];
     [a.states, b.states] = [b.states, a.states];
+    [a.tabs, b.tabs] = [b.tabs, a.tabs];
+    [a.activeTab, b.activeTab] = [b.activeTab, a.activeTab];
     return next;
 }
 
@@ -266,8 +286,12 @@ export function dockArea(layout, sourceId, targetId, side, minimum = 0.04, facto
     // Transfer contents while keeping area IDs unique until the original source is gone.
     const destinationId = leading ? targetId : added.id;
     const remainingId = leading ? added.id : targetId;
+    const targetContent = findArea(layout, targetId);
+    Object.assign(findArea(split, remainingId), structuredClone({ editor: targetContent.editor,
+        states: targetContent.states, tabs: targetContent.tabs, activeTab: targetContent.activeTab }));
     const destination = findArea(split, destinationId);
     destination.editor = source.editor; destination.states = source.states;
+    destination.tabs = source.tabs; destination.activeTab = source.activeTab;
     const closed = closeArea(split, sourceId, [targetId, added.id]);
     const moved = findArea(closed, destinationId);
     const remaining = findArea(closed, remainingId);

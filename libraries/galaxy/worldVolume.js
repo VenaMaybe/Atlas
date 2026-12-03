@@ -1,6 +1,6 @@
 // @ts-check
 import * as THREE from 'three';
-import { maxGalaxies, worldFieldUnitLy } from './definition.js';
+import { legacySamplerCapacity as maxGalaxies, worldFieldUnitLy } from './definition.js';
 import { cartographicAlphaBody, pigmentCompositeShader } from './material.js';
 import { withRenderState } from './renderState.js';
 

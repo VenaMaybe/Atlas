@@ -1,0 +1,66 @@
+// @ts-check
+import {pixelBudgetControl,depthControl} from './renderQualityControls.js';
+import { galaxyFixtures } from '../libraries/galaxy/fixtures.js';
+import { readGalaxyDefinition } from '../libraries/galaxy/definition.js';
+import { convertDistance } from './units.js';
+/** Temporary backend controls; no second world, renderer or authoring history.
+ * @param {ReturnType<import('./mapScene.js').createMapScene>} session
+ * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
+export function createGalaxyToolsTest(session){return {label:'Render Debug',icon:'',symbol:'science',create(host){
+    host.classList.add('galaxy-tools-test');host.dataset.editorUi='';const events=new AbortController(),title=document.createElement('h3');title.textContent='Galaxy backend controls';host.append(title);
+    const message=document.createElement('p'),statistics=document.createElement('pre');statistics.setAttribute('aria-live','off');
+    /** @param {string} label @param {()=>void} action */
+    function button(label,action){const b=document.createElement('button');b.textContent=label;b.addEventListener('click',()=>{try{session.commands.requireIdle();action();message.textContent='';}catch(error){message.textContent=String(error);}},{signal:events.signal});host.append(b);return b;}
+    /** @type {(()=>void)[]} */const syncNumbers=[];
+    const settingKeys={'Density block budget (1 to 2048)':'densityBlocks','Shared pixel budget':'pixelBudget','Ray samples':'steps','LOD pixel error':'errorPixels','GPU frames in flight (1 or 2)':'maxInFlight','Exposure':'exposure','Voxel opacity (0 to 1)':'debugOpacity','Displayed debug rays (1 to 1024)':'debugRayCount','Voxel density threshold (0 to 1)':'debugDensity','Nearest voxel budget (1 to 250000)':'debugVoxelLimit'};
+    /** @param {string} label @param {number} value @param {(value:number)=>void} change */
+    function number(label,value,change){const row=document.createElement('label'),input=document.createElement('input');input.type='number';input.value=String(value);let accepted=input.value;input.setAttribute('aria-label',label);if(label==='Voxel opacity (0 to 1)'){input.min='0';input.max='1';input.step='.05';}if(label==='Ray samples'){input.min='1';input.max='2147483647';input.step='1';}if(label==='Displayed debug rays (1 to 1024)'){input.min='1';input.max='1024';input.step='1';}if(label==='Shared pixel budget'){input.min='1';input.max='16000000';input.step='1';input.title='1 to 16,000,000 rendered image pixels across visible Map Views';}if(label==='Nearest voxel budget (1 to 250000)'){input.min='1';input.max='250000';input.step='1';}if(label==='Density block budget (1 to 2048)'){input.min='1';input.max='2048';input.step='1';}input.addEventListener('change',()=>{try{change(Number(input.value));accepted=input.value;input.removeAttribute('aria-invalid');message.textContent='';}catch(error){input.value=accepted;message.textContent=`${label}: ${String(error)} Keeping ${accepted}.`;input.setAttribute('aria-invalid','true');}},{signal:events.signal});const key=settingKeys[/** @type {keyof typeof settingKeys} */(label)];if(key)syncNumbers.push(()=>{const value=String(session.galaxyScene.settings()[/** @type {keyof typeof options} */(key)]);accepted=value;if(document.activeElement!==input)input.value=value;});row.append(label,input);host.append(row);}
+    const displayToggles=/** @type {[string,'showStreaming'|'showFps',string][]} */([['Show streaming galaxy density','showStreaming','Show a notice while galaxy density or the current view image is still being prepared.'],['Show FPS','showFps','Show actual Map View frame updates per second in the bottom-right. Idle views can show zero.']]).map(([label,key,help])=>{const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.setAttribute('aria-label',label);input.checked=session.galaxyScene.debugDisplay()[key];input.title=help;input.addEventListener('change',()=>session.galaxyScene.configureDebugDisplay({[key]:input.checked}),{signal:events.signal});row.append(input,label);host.append(row);return {input,key};});
+    const freeze=button('Freeze LOD cameras',()=>{session.galaxyScene.freezeLodCameras(!session.galaxyScene.stats().lodFrozen);update();});
+    freeze.setAttribute('aria-pressed','false');freeze.title='Hold LOD camera positions and projections while you move to inspect the selected density. Each Map View keeps its own frozen camera and live density-render preview.';
+    const options=session.galaxyScene.settings();
+    // Retired slice/patch IDs remain internal for diagnostic compatibility.
+    if(options.debugMode===3||options.debugMode===4){options.debugMode=0;session.galaxyScene.configure({debugMode:0});}
+    number('Density block budget (1 to 2048)',options.densityBlocks,n=>session.galaxyScene.configure({densityBlocks:n}));
+    const densityHelp=document.createElement('p');densityHelp.textContent='Shared across all galaxies and cameras. Each block holds 4,096 interior voxels. More blocks permit more refinement and use more memory and generation time. Changing this budget rebuilds the cache. LOD pixel error controls requested detail within the cache and coordinate precision limits.';host.append(densityHelp);
+    syncNumbers.push(pixelBudgetControl(host,session,events.signal),depthControl(host,session,events.signal));
+    number('Ray samples',options.steps,n=>session.galaxyScene.configure({steps:n}));
+    number('LOD pixel error',options.errorPixels,n=>session.galaxyScene.configure({errorPixels:n}));
+    number('GPU frames in flight (1 or 2)',options.maxInFlight,n=>session.galaxyScene.configure({maxInFlight:n}));
+    number('Exposure',options.exposure,n=>session.galaxyScene.configure({exposure:n}));
+    const debugGroup=document.createElement('fieldset'),debugTitle=document.createElement('legend');debugTitle.textContent='Density debug layers';debugGroup.append(debugTitle);host.append(debugGroup);
+    const debugToggles=/** @type {[number,string][]} */([[1,'Sampled LOD colours'],[2,'Resident block boxes'],[4,'Occupied density voxels (Minecraft)'],[8,'Nearest voxels (true size, budgeted)'],[16,'Render rays']]).map(([bit,label])=>{const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.setAttribute('aria-label','Debug: '+label);input.checked=!!(options.debugLayers&bit);input.addEventListener('change',()=>{const flags=session.galaxyScene.settings().debugLayers;session.galaxyScene.configure({debugMode:0,debugLayers:input.checked?flags|bit:flags&~bit});},{signal:events.signal});row.append(input,label);debugGroup.append(row);return {input,bit};});
+    const visibilityToggles=/** @type {[string,'debugCull'|'debugBackfaces'|'debugFirstHit'][]} */([['Cull off-screen voxels (frozen camera)','debugCull'],['Render both face sides (frozen camera)','debugBackfaces'],['First-hit whole voxels (frozen camera)','debugFirstHit']]).map(([label,key])=>{const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=options[key];input.setAttribute('aria-label',label);input.addEventListener('change',()=>session.galaxyScene.configure({[key]:input.checked}),{signal:events.signal});row.append(input,label);host.append(row);return {input,key};});
+    number('Voxel opacity (0 to 1)',options.debugOpacity,n=>session.galaxyScene.configure({debugOpacity:n}));
+    const visibilityHelp=document.createElement('p');visibilityHelp.textContent='Visibility filters activate only while LOD cameras are frozen. Each view uses its captured camera, never the moving observer. First-hit selects the whole voxel hit first at each captured pixel, then draws all faces of those cubes. It does not choose a smaller voxel behind a nearer one. Opacity affects voxel layers only. Off-screen culling saves cube submissions; first-hit adds cached GPU ID and selection passes, not a density bake.';host.append(visibilityHelp);
+    number('Displayed debug rays (1 to 1024)',options.debugRayCount,n=>session.galaxyScene.configure({debugRayCount:n}));
+    number('Voxel density threshold (0 to 1)',options.debugDensity,n=>session.galaxyScene.configure({debugDensity:n}));
+    number('Nearest voxel budget (1 to 250000)',options.debugVoxelLimit,n=>session.galaxyScene.configure({debugVoxelLimit:n}));
+    const debugHelp=document.createElement('p');debugHelp.textContent='One cache block holds 16 x 16 x 16 = 4,096 density voxels. Debug layers can be combined over the atlas. Sampled LOD colours replaces the wash colours. Boxes show uploaded cache blocks. Minecraft mode shows all qualifying voxels in its selected LOD partition, with solid faces and no voxel display cap or debug-only coarsening. Nearest voxels keeps those same selected sizes and draws only the closest qualifying cells within its separate cube budget; farther cells may be absent. Render rays shows representative actual rays and their sample positions. Freeze holds camera pose/projection/resolution and keeps a live density-render preview; nearest-first priority follows the frozen eye while frozen, and the observer otherwise. Colours identify LOD levels. Debugging does not request extra density.';host.append(debugHelp);
+    for(const [label,key] of /** @type {[string,'fade'|'symbols'][]} */([['Semantic wash fade','fade'],['Galaxy ellipse symbols','symbols']])){const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=options[key];input.setAttribute('aria-label',label);input.addEventListener('change',()=>session.galaxyScene.configure({[key]:input.checked}),{signal:events.signal});row.append(input,label);host.append(row);}
+    let count=128,variants=1;number('Fixture galaxies',count,n=>count=n);number('Distinct fixture seeds',variants,n=>variants=n);
+    button('Append galaxy fixture',()=>{const project=session.store.getSnapshot(),root=project.spaces.find(s=>s.id==='galaxy');if(!root)return;
+        const groups=galaxyFixtures(count,{variants,prefix:'fixture-'+Date.now()});for(const group of groups){group.position={x:convertDistance(group.position.x,'ly',root.unit),y:convertDistance(group.position.y,'ly',root.unit),z:convertDistance(group.position.z,'ly',root.unit)};}project.celestialGroups.push(...groups);
+        session.history.execute('append galaxy fixture',()=>session.store.restoreSnapshot(project));session.selection.setIds(groups.map(g=>g.id));});
+    button('Frame selected',()=>session.commands.frameSelected());
+    const recipe=document.createElement('textarea');recipe.rows=12;recipe.setAttribute('aria-label','Selected galaxy recipe JSON');host.append(recipe);
+    button('Read selected recipe',()=>{const entity=session.store.getEntity(session.selection.getIds()[0]);if(entity?.kind!=='celestialGroup'||!entity.galaxy)throw Error('Select one Galaxy center.');recipe.value=JSON.stringify(entity.galaxy,null,2);});
+    button('Apply recipe JSON',()=>{const id=session.selection.getIds()[0],definition=readGalaxyDefinition(JSON.parse(recipe.value));session.commands.editEntity(id,{galaxy:definition});});
+    button('Undo',session.commands.undo);button('Redo',session.commands.redo);
+    const live=document.createElement('dl');live.dataset.galaxyCacheStats='';live.style.cssText='display:grid;grid-template-columns:1fr auto;gap:4px 12px';
+    const rows=['Resident density blocks','Interior voxel samples','GPU density storage','Generation queue / active','Evicted blocks','Page requests per view'];
+    const values=rows.map(label=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.style.cssText='margin:0;text-align:right';dd.textContent='--';live.append(dt,dd);return dd;});
+    const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Raw backend statistics';details.append(summary,statistics);host.insertBefore(live,densityHelp);host.append(message,details);
+    const update=()=>{for(const sync of syncNumbers)sync();const stats=session.galaxyScene.stats();for(const {input,key} of displayToggles)input.checked=session.galaxyScene.debugDisplay()[key];for(const {input,key} of visibilityToggles){input.checked=session.galaxyScene.settings()[key];}for(const {input,bit} of debugToggles)input.checked=!!(session.galaxyScene.settings().debugLayers&bit);freeze.textContent=stats.lodFrozen?'Unfreeze LOD cameras':'Freeze LOD cameras';freeze.setAttribute('aria-pressed',String(!!stats.lodFrozen));statistics.textContent=JSON.stringify(stats,(key,value)=>key==='instances'?undefined:value,2);
+        if(!stats.cache||!stats.atlas)return;
+        const {cache,atlas}=stats,format=/** @param {number} n */(n)=>n.toLocaleString();
+        values[0].textContent=`${format(cache.resident)} / ${format(cache.slots)}`;
+        values[1].textContent=`${format(cache.resident*4096)} / ${format(cache.slots*4096)}`;
+        values[2].textContent=`${(atlas.bytes/1048576).toFixed(1)} MiB`;
+        values[3].textContent=`${format(cache.queued)} / ${format(cache.inFlight)}`;
+        values[4].textContent=format(cache.evicted);
+        values[5].textContent=format(cache.requestsPerView);
+    };
+    update();const timer=setInterval(update,500);
+    return {dispose(){clearInterval(timer);events.abort();}};
+}};}

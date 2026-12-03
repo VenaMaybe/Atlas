@@ -1,0 +1,1145 @@
+{
+  "device": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gpuTimers": true
+  },
+  "cases": [
+    {
+      "count": 1,
+      "stats": {
+        "backend": "sparse",
+        "revision": 421,
+        "sources": 1,
+        "worldGroups": 0,
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 512,
+          "resident": 220,
+          "nodes": 561,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 231,
+          "published": 220,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 5189.79999999702,
+          "error": ""
+        },
+        "atlas": {
+          "bytes": 48824320,
+          "uploads": 220,
+          "queuedUploads": 0,
+          "ready": 220
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 139,
+          "images": 4,
+          "pixels": [
+            297882,
+            297882,
+            297882,
+            297882
+          ],
+          "bytes": 19064448,
+          "views": [
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": true
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 1200000,
+          "steps": 64,
+          "errorPixels": 1.5,
+          "maxLevel": 12,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25
+        },
+        "galaxies": 1,
+        "definitions": 1,
+        "densityBytes": 48824320
+      },
+      "trace": {
+        "inputs": [],
+        "frames": [
+          {
+            "area": "top",
+            "revision": 394,
+            "pixels": 297882,
+            "submittedAt": 12667.20000000298,
+            "submissionMs": 3.2000000029802322,
+            "gpuMs": 21.079832,
+            "completionMs": 29.400000005960464,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 396,
+            "pixels": 297882,
+            "submittedAt": 12714.20000000298,
+            "submissionMs": 3.6000000089406967,
+            "gpuMs": 21.315998,
+            "completionMs": 38.1000000089407,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 399,
+            "pixels": 297882,
+            "submittedAt": 12759.10000000894,
+            "submissionMs": 4.700000002980232,
+            "gpuMs": 8.379799,
+            "completionMs": 19.799999997019768,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 402,
+            "pixels": 297882,
+            "submittedAt": 12792.90000000596,
+            "submissionMs": 4.0999999940395355,
+            "gpuMs": 8.106634,
+            "completionMs": 32.099999994039536,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 404,
+            "pixels": 297882,
+            "submittedAt": 12835.300000011921,
+            "submissionMs": 4.0999999940395355,
+            "gpuMs": 12.977198,
+            "completionMs": 27.799999997019768,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 406,
+            "pixels": 297882,
+            "submittedAt": 12864.10000000894,
+            "submissionMs": 4.299999997019768,
+            "gpuMs": 21.670913,
+            "completionMs": 38.3999999910593,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 408,
+            "pixels": 297882,
+            "submittedAt": 12907.70000000298,
+            "submissionMs": 4.200000002980232,
+            "gpuMs": 9.196713,
+            "completionMs": 39.79999999701977,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 411,
+            "pixels": 297882,
+            "submittedAt": 12954.20000000298,
+            "submissionMs": 3.9000000059604645,
+            "gpuMs": 8.901131,
+            "completionMs": 27.299999997019768,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 413,
+            "pixels": 297882,
+            "submittedAt": 12989.800000011921,
+            "submissionMs": 3.699999988079071,
+            "gpuMs": 14.312109,
+            "completionMs": 41.29999999701977,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 415,
+            "pixels": 297882,
+            "submittedAt": 13031.60000000894,
+            "submissionMs": 4.5999999940395355,
+            "gpuMs": 23.592405,
+            "completionMs": 35.79999999701977,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 415,
+            "pixels": 297882,
+            "submittedAt": 13072.40000000596,
+            "submissionMs": 3,
+            "gpuMs": 9.15063,
+            "completionMs": 29.799999997019768,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 415,
+            "pixels": 297882,
+            "submittedAt": 13111.70000000298,
+            "submissionMs": 2.7000000029802322,
+            "gpuMs": 8.880964,
+            "completionMs": 45.6000000089407,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 417,
+            "pixels": 297882,
+            "submittedAt": 13167.70000000298,
+            "submissionMs": 3.7000000029802322,
+            "gpuMs": 14.326026,
+            "completionMs": 24.299999997019768,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 418,
+            "pixels": 297882,
+            "submittedAt": 13192.800000011921,
+            "submissionMs": 3.2999999970197678,
+            "gpuMs": 23.563739,
+            "completionMs": 48.099999994039536,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 421,
+            "pixels": 297882,
+            "submittedAt": 13245,
+            "submissionMs": 3.800000011920929,
+            "gpuMs": 9.284879,
+            "completionMs": 31.30000001192093,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 421,
+            "pixels": 297882,
+            "submittedAt": 13283.300000011921,
+            "submissionMs": 2.699999988079071,
+            "gpuMs": null,
+            "completionMs": null,
+            "resolved": 1,
+            "far": 0
+          }
+        ]
+      }
+    },
+    {
+      "count": 8,
+      "stats": {
+        "backend": "sparse",
+        "revision": 712,
+        "sources": 8,
+        "worldGroups": 1,
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 512,
+          "resident": 381,
+          "nodes": 922,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 395,
+          "published": 381,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 7567.800000071526,
+          "error": ""
+        },
+        "atlas": {
+          "bytes": 48824320,
+          "uploads": 381,
+          "queuedUploads": 0,
+          "ready": 381
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 226,
+          "images": 4,
+          "pixels": [
+            297882,
+            297882,
+            297882,
+            297882
+          ],
+          "bytes": 19064448,
+          "views": [
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": true
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 1200000,
+          "steps": 64,
+          "errorPixels": 1.5,
+          "maxLevel": 12,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25
+        },
+        "galaxies": 8,
+        "definitions": 1,
+        "densityBytes": 48824320
+      },
+      "trace": {
+        "inputs": [],
+        "frames": [
+          {
+            "area": "top",
+            "revision": 667,
+            "pixels": 297882,
+            "submittedAt": 17409.20000000298,
+            "submissionMs": 3.9000000059604645,
+            "gpuMs": 16.148018,
+            "completionMs": 51.70000000298023,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 672,
+            "pixels": 297882,
+            "submittedAt": 17468.20000000298,
+            "submissionMs": 3.7000000029802322,
+            "gpuMs": 13.011531,
+            "completionMs": 48,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 677,
+            "pixels": 297882,
+            "submittedAt": 17526.80000001192,
+            "submissionMs": 3.7999999970197678,
+            "gpuMs": 13.456112,
+            "completionMs": 38.599999994039536,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 680,
+            "pixels": 297882,
+            "submittedAt": 17578.40000000596,
+            "submissionMs": 3.2000000029802322,
+            "gpuMs": 16.696683,
+            "completionMs": 33.5,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 689,
+            "pixels": 297882,
+            "submittedAt": 17613,
+            "submissionMs": 4.600000008940697,
+            "gpuMs": 17.786345,
+            "completionMs": 31.900000005960464,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 692,
+            "pixels": 297882,
+            "submittedAt": 17650,
+            "submissionMs": 2.300000011920929,
+            "gpuMs": 13.760778,
+            "completionMs": 24.200000002980232,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 697,
+            "pixels": 297882,
+            "submittedAt": 17679.70000000298,
+            "submissionMs": 2.4000000059604645,
+            "gpuMs": 13.504279,
+            "completionMs": 25.700000002980232,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 702,
+            "pixels": 297882,
+            "submittedAt": 17713.20000000298,
+            "submissionMs": 2.1000000089406967,
+            "gpuMs": 16.720849,
+            "completionMs": 25.299999997019768,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 707,
+            "pixels": 297882,
+            "submittedAt": 17739.60000000894,
+            "submissionMs": 3,
+            "gpuMs": 17.899845,
+            "completionMs": 32.5,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 708,
+            "pixels": 297882,
+            "submittedAt": 17776.20000000298,
+            "submissionMs": 2.6000000089406967,
+            "gpuMs": 12.055618,
+            "completionMs": 29,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 709,
+            "pixels": 297882,
+            "submittedAt": 17812,
+            "submissionMs": 2,
+            "gpuMs": 10.77129,
+            "completionMs": 26.5,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 710,
+            "pixels": 297882,
+            "submittedAt": 17847.40000000596,
+            "submissionMs": 2.2000000029802322,
+            "gpuMs": 13.309613,
+            "completionMs": 24.700000002980232,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 711,
+            "pixels": 297882,
+            "submittedAt": 17873,
+            "submissionMs": 2.800000011920929,
+            "gpuMs": 14.262526,
+            "completionMs": 32.20000000298023,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 712,
+            "pixels": 297882,
+            "submittedAt": 17908.5,
+            "submissionMs": 2,
+            "gpuMs": 10.970622,
+            "completionMs": 30,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 712,
+            "pixels": 297882,
+            "submittedAt": 17943.80000001192,
+            "submissionMs": 1.5,
+            "gpuMs": 10.77904,
+            "completionMs": 24.899999991059303,
+            "resolved": 1,
+            "far": 0
+          }
+        ]
+      }
+    },
+    {
+      "count": 128,
+      "stats": {
+        "backend": "sparse",
+        "revision": 1122,
+        "sources": 128,
+        "worldGroups": 1,
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 512,
+          "resident": 449,
+          "nodes": 1010,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 632,
+          "published": 610,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 9688.89999999106,
+          "error": ""
+        },
+        "atlas": {
+          "bytes": 48824320,
+          "uploads": 610,
+          "queuedUploads": 0,
+          "ready": 449
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 351,
+          "images": 4,
+          "pixels": [
+            297882,
+            297882,
+            297882,
+            297882
+          ],
+          "bytes": 19064448,
+          "views": [
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": true
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": true
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": true
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 1200000,
+          "steps": 64,
+          "errorPixels": 1.5,
+          "maxLevel": 12,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25
+        },
+        "galaxies": 128,
+        "definitions": 1,
+        "densityBytes": 48824320
+      },
+      "trace": {
+        "inputs": [],
+        "frames": [
+          {
+            "area": "top",
+            "revision": 1122,
+            "pixels": 297882,
+            "submittedAt": 27579.90000000596,
+            "submissionMs": 3.2000000029802322,
+            "gpuMs": 17.106848,
+            "completionMs": 37.099999994039536,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 1122,
+            "pixels": 297882,
+            "submittedAt": 27623,
+            "submissionMs": 2.1000000089406967,
+            "gpuMs": 17.26518,
+            "completionMs": 34.6000000089407,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 1122,
+            "pixels": 297882,
+            "submittedAt": 27661.30000001192,
+            "submissionMs": 2.5,
+            "gpuMs": 17.041015,
+            "completionMs": 44.79999999701977,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 1122,
+            "pixels": 297882,
+            "submittedAt": 27711.70000000298,
+            "submissionMs": 4.799999997019768,
+            "gpuMs": 17.331014,
+            "completionMs": 39.29999999701977,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 1122,
+            "pixels": 297882,
+            "submittedAt": 27755.80000001192,
+            "submissionMs": 2.199999988079071,
+            "gpuMs": 16.889849,
+            "completionMs": 73,
+            "resolved": 1,
+            "far": 0
+          }
+        ]
+      }
+    },
+    {
+      "count": 1024,
+      "stats": {
+        "backend": "sparse",
+        "revision": 1416,
+        "sources": 1024,
+        "worldGroups": 1,
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 512,
+          "resident": 389,
+          "nodes": 1010,
+          "queued": 26,
+          "inFlight": 2,
+          "started": 803,
+          "published": 779,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 10812.699999973178,
+          "error": ""
+        },
+        "atlas": {
+          "bytes": 48824320,
+          "uploads": 777,
+          "queuedUploads": 2,
+          "ready": 449
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 440,
+          "images": 4,
+          "pixels": [
+            297882,
+            297882,
+            297882,
+            297882
+          ],
+          "bytes": 19064448,
+          "views": [
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            },
+            {
+              "resolved": 1,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "current": false
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 1200000,
+          "steps": 64,
+          "errorPixels": 1.5,
+          "maxLevel": 12,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25
+        },
+        "galaxies": 1024,
+        "definitions": 1,
+        "densityBytes": 48824320
+      },
+      "trace": {
+        "inputs": [],
+        "frames": [
+          {
+            "area": "top",
+            "revision": 1393,
+            "pixels": 297882,
+            "submittedAt": 56313.40000000596,
+            "submissionMs": 12.200000002980232,
+            "gpuMs": 23.203407,
+            "completionMs": 203,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 1396,
+            "pixels": 297882,
+            "submittedAt": 56594.70000000298,
+            "submissionMs": 8.100000008940697,
+            "gpuMs": 25.738647,
+            "completionMs": 141.20000000298023,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "right",
+            "revision": 1399,
+            "pixels": 297882,
+            "submittedAt": 56858.10000000894,
+            "submissionMs": 8.599999994039536,
+            "gpuMs": 28.694385,
+            "completionMs": 92.20000000298023,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "map",
+            "revision": 1402,
+            "pixels": 297882,
+            "submittedAt": 57118.90000000596,
+            "submissionMs": 7.799999997019768,
+            "gpuMs": 20.814916,
+            "completionMs": 37.900000005960464,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "top",
+            "revision": 1411,
+            "pixels": 297882,
+            "submittedAt": 57179.30000001192,
+            "submissionMs": 9.199999988079071,
+            "gpuMs": 23.219157,
+            "completionMs": 446.19999998807907,
+            "resolved": 1,
+            "far": 0
+          },
+          {
+            "area": "front",
+            "revision": 1414,
+            "pixels": 297882,
+            "submittedAt": 57708.70000000298,
+            "submissionMs": 7.9000000059604645,
+            "gpuMs": null,
+            "completionMs": null,
+            "resolved": 1,
+            "far": 0
+          }
+        ]
+      }
+    }
+  ],
+  "distinct": {
+    "backend": "sparse",
+    "revision": 1876,
+    "sources": 1024,
+    "worldGroups": 1,
+    "prepared": true,
+    "failure": "",
+    "cache": {
+      "slots": 512,
+      "resident": 189,
+      "nodes": 1010,
+      "queued": 0,
+      "inFlight": 0,
+      "started": 1068,
+      "published": 1043,
+      "cancelled": 2,
+      "evicted": 0,
+      "producerMilliseconds": 13197.600000038743,
+      "error": ""
+    },
+    "atlas": {
+      "bytes": 48824320,
+      "uploads": 1041,
+      "queuedUploads": 0,
+      "ready": 449
+    },
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 598,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 19064448,
+      "views": [
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        }
+      ]
+    },
+    "settings": {
+      "pixelBudget": 1200000,
+      "steps": 64,
+      "errorPixels": 1.5,
+      "maxLevel": 12,
+      "exposure": 1,
+      "fade": false,
+      "symbols": false,
+      "pigment": 0.65,
+      "contours": 0.28,
+      "grain": 0.25
+    },
+    "galaxies": 1024,
+    "definitions": 1024,
+    "densityBytes": 48824320
+  },
+  "energy": {
+    "farFull": {
+      "sum": [
+        0.015638476592400252,
+        0,
+        0
+      ],
+      "width": 741,
+      "height": 402
+    },
+    "farHalf": {
+      "sum": [
+        0.007818818447447029,
+        0,
+        0
+      ],
+      "width": 741,
+      "height": 402
+    },
+    "farShift": {
+      "sum": [
+        0.007818814161609566,
+        0,
+        0
+      ],
+      "width": 741,
+      "height": 402
+    },
+    "farEmission": {
+      "sum": [
+        0.007818814161609566,
+        0.007818814161609566,
+        0
+      ],
+      "width": 741,
+      "height": 402
+    },
+    "mixedEmission": {
+      "sum": [
+        13.1773005481916,
+        0.007818814168189192,
+        0
+      ],
+      "width": 741,
+      "height": 402
+    }
+  },
+  "far": {
+    "backend": "sparse",
+    "revision": 1423,
+    "sources": 1024,
+    "worldGroups": 1024,
+    "prepared": true,
+    "failure": "",
+    "cache": {
+      "slots": 512,
+      "resident": 220,
+      "nodes": 1010,
+      "queued": 0,
+      "inFlight": 0,
+      "started": 805,
+      "published": 781,
+      "cancelled": 2,
+      "evicted": 0,
+      "producerMilliseconds": 10818.299999967217,
+      "error": ""
+    },
+    "atlas": {
+      "bytes": 48824320,
+      "uploads": 779,
+      "queuedUploads": 0,
+      "ready": 449
+    },
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 445,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 19064448,
+      "views": [
+        {
+          "resolved": 0,
+          "far": 1024,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 0,
+          "far": 1024,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 0,
+          "far": 1024,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 0,
+          "far": 1024,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        }
+      ]
+    },
+    "settings": {
+      "pixelBudget": 1200000,
+      "steps": 64,
+      "errorPixels": 1.5,
+      "maxLevel": 12,
+      "exposure": 1,
+      "fade": false,
+      "symbols": true,
+      "pigment": 0.65,
+      "contours": 0.28,
+      "grain": 0.25
+    },
+    "galaxies": 1024,
+    "definitions": 1,
+    "densityBytes": 48824320
+  },
+  "finalResources": {
+    "backend": "sparse",
+    "revision": 2891,
+    "sources": 1,
+    "worldGroups": 0,
+    "prepared": true,
+    "failure": "",
+    "cache": {
+      "slots": 512,
+      "resident": 237,
+      "nodes": 1010,
+      "queued": 0,
+      "inFlight": 0,
+      "started": 1640,
+      "published": 1612,
+      "cancelled": 4,
+      "evicted": 0,
+      "producerMilliseconds": 42932.60000003874,
+      "error": ""
+    },
+    "atlas": {
+      "bytes": 48824320,
+      "uploads": 1609,
+      "queuedUploads": 0,
+      "ready": 449
+    },
+    "pigment": {
+      "prepared": true,
+      "failure": "",
+      "draws": 1061,
+      "images": 4,
+      "pixels": [
+        297882,
+        297882,
+        297882,
+        297882
+      ],
+      "bytes": 19064448,
+      "views": [
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 1,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 0,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        },
+        {
+          "resolved": 0,
+          "far": 0,
+          "degraded": 0,
+          "ready": true,
+          "current": true
+        }
+      ]
+    },
+    "settings": {
+      "pixelBudget": 1200000,
+      "steps": 64,
+      "errorPixels": 1.5,
+      "maxLevel": 12,
+      "exposure": 1,
+      "fade": false,
+      "symbols": false,
+      "pigment": 0.65,
+      "contours": 0.28,
+      "grain": 0.25
+    },
+    "galaxies": 1,
+    "definitions": 1,
+    "densityBytes": 48824320
+  },
+  "notes": "Real main-map windows; CPU submissions, GPU queries and fence observations are separate. Four cameras; bounded caches; identical recipes deliberately deduplicate. This is not a benchmark of 1024 distinct edited recipes. Timing traces follow a five-step real middle-button pan, then 200 ms wait. No display scanout claim."
+}

@@ -1,4 +1,26 @@
-# Main-map galaxy integration - Phase 2 contracts
+# Main-map galaxy integration
+
+Map View now uses the sparse multiscale backend, including intrinsic pages,
+crowded shared-world fields, explicit operator attachments, three field channels,
+projected-size LOD and unresolved signal accumulation. Its current contract is
+[BACKEND.md](../../libraries/galaxy/BACKEND.md); the researched architecture is
+[ARCHITECTURE.md](../../libraries/galaxy/ARCHITECTURE.md). Try it through the main
+map's **Galaxy Tools Test** editor. The old eight-group limit and fixed R8 overview
+volumes no longer apply to Map View. The lab retains its reference rendering modes.
+
+Current checks: `node --test tests/*.test.js libraries/blender-workspace/tests/*.test.js`,
+`node tests/galaxyBackend.browser.mjs`, `node tests/mapGalaxy.browser.mjs`, and
+`node tests/mapWorkspace.browser.mjs`, plus the strict JS/JSDoc configurations.
+Run GPU scripts sequentially. Current raw acceptance data is in
+[sparse-backend.json](benchmarks/sparse-backend.json) and
+[main-map-sparse-integration.json](benchmarks/main-map-sparse-integration.json).
+Read [the measurement notes](benchmarks/SPARSE_BACKEND.md) before interpreting timings.
+
+## Historical Phase 2 contracts and measurements
+
+The section below records the previous integration and its measurements. It is
+retained as history; the current contract linked above supersedes renderer/capacity
+claims below. Project ownership, ordinary map interactions and framing semantics persist.
 
 Template integration is implemented. These contracts supersede the earlier single-galaxy
 adapter proposal. The galaxy editing window remains future work.

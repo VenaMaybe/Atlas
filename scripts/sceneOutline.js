@@ -193,6 +193,9 @@ export function createOutlineTracker(text, bindings) {
             }
             source = updated;
         },
+        /** Restore tracked identities with a shared draft, even if its YAML is incomplete.
+         * @param {string} updated @param {[number,string][]} hints */
+        restore(updated,hints){source=updated;positions=hints.map(([offset,id])=>({offset,id}));},
         hints: () => new Map(positions.map(item=>[item.offset,item.id]))
     };
 }

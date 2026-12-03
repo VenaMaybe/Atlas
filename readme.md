@@ -16,6 +16,22 @@ study and an [integration plan](test/galaxy-atlas/INTEGRATION.md) for the main m
 
 ## Map workspace
 
+Use **Area options ? Duplicate into new window**, or Shift-drag an area's corner,
+to open its complete tab group in a linked browser window. Map objects, YAML (including
+unfinished text), selection, placement choices, undo/redo, themes and render preferences
+stay shared. Cameras, projection, editing frame, tabs and layouts stay independent after
+the initial copy. Hidden map tabs stop participating in rendering until shown again. Each browser window
+owns its renderer and density caches; GPU resources are not shared across browser windows.
+Reloading retains the live project; closing the original window does not disconnect popouts.
+Opening another project updates all windows in that session. Save project JSON for a portable file.
+
+The connection uses same-origin browser storage and reports blocked popups or unavailable
+storage. It keeps a validated project, compact undo changes and YAML draft together;
+known stale edits are rejected with a retry message. Truly simultaneous writes use the last
+stored value; this is not collaborative text merging. Native dragging/docking between browser
+windows is not supported. The bridge is [liveMapSession.js](scripts/liveMapSession.js).
+Run `node tests/mapPopout.browser.mjs` for the real two-window acceptance check.
+
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).
 Windows offer **Map view**, **Add**, **YAML editor**, and **Theme** in the editor-type dropdown at the left of each header.
 The **Theme** window has independent **UI** and **Atlas** Dark/Light switches, remembered

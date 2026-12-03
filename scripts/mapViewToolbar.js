@@ -51,7 +51,13 @@ export function createMapViewToolbar(host, focusMap, session) {
     const enterGroup = () => { session.navigateGroup(true); focusMap(); };
     const exitGroup = () => { session.navigateGroup(false); focusMap(); };
     enter.addEventListener('click', enterGroup); exit.addEventListener('click', exitGroup);
-    toolbar.append(interact, move, frame, separator, enter, exit); host.append(toolbar);
+    const editingTools = document.createElement('div');
+    editingTools.className = 'map-tool-group'; editingTools.setAttribute('role', 'group'); editingTools.setAttribute('aria-label', 'Editing tools');
+    editingTools.append(interact, move, frame);
+    const navigationTools = document.createElement('div');
+    navigationTools.className = 'map-tool-group'; navigationTools.setAttribute('role', 'group'); navigationTools.setAttribute('aria-label', 'Group navigation');
+    navigationTools.append(enter, exit);
+    toolbar.append(editingTools, separator, navigationTools); host.append(toolbar);
     function render() {
         host.dataset.mapTool = toolState.get();
         interact.setAttribute('aria-pressed', String(toolState.get() === 'interact'));

@@ -10,13 +10,19 @@ import { withRenderState } from '../libraries/galaxy/renderState.js';
 export function createMapRendering(onRestore = () => {}) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    /** @type {Map<HTMLCanvasElement, {image: CanvasRenderingContext2D, frames: number, revision: number, events: AbortController}>} */
+    /** @type {Map<HTMLCanvasElement, {image: CanvasRenderingContext2D, frames: number, revision: number, events: AbortController, fpsLabel:HTMLDivElement|null, frameTimes:number[], fpsUpdated:number}>} */
     const surfaces = new Map();
     const size = new THREE.Vector2();
-    let disposed = false, lost = false, frames = 0, restorations = 0, revision = 0, redrawUntil = 0;
+    let disposed = false, lost = false, frames = 0, restorations = 0, revision = 0, redrawUntil = 0, showFps = false;
     /** @type {BackgroundPass|null} */
     let backgroundPass = null;
 
+    /** @param {HTMLCanvasElement} canvas @param {number} now */
+    function updateFps(canvas,now){const surface=surfaces.get(canvas);if(!surface||!showFps||!canvas.clientWidth||!canvas.clientHeight)return;
+        if(!surface.fpsLabel){const label=document.createElement('div');label.className='map-galaxy-status map-fps-status';label.dataset.mapFps='';label.dataset.editorUi='';label.title='Map View frames copied in the last second. Idle views may show 0; this is not a GPU timer or galaxy-only update rate.';label.setAttribute('aria-live','off');surface.fpsLabel=label;canvas.parentElement?.append(label);}
+        if(now-surface.fpsUpdated<250)return;
+        const cutoff=now-1000;while(surface.frameTimes.length&&surface.frameTimes[0]<cutoff)surface.frameTimes.shift();surface.fpsLabel.textContent=`${surface.frameTimes.length} FPS`;surface.fpsUpdated=now;
+    }
     /** Grid unit transitions can request a short sequence; other edits coalesce to
      * the newest scene state before the next map animation tick. @param {number} [milliseconds] */
     function invalidate(milliseconds = 0) {
@@ -60,7 +66,7 @@ export function createMapRendering(onRestore = () => {}) {
                 canvas.addEventListener(type, () => invalidate(), { capture: true, passive: true, signal: inputEvents.signal });
             }
             host.append(canvas);
-            surfaces.set(canvas, { image, frames: 0, revision: -1, events: inputEvents });
+            surfaces.set(canvas, { image, frames: 0, revision: -1, events: inputEvents, fpsLabel:null,frameTimes:[],fpsUpdated:-Infinity });
             resize(canvas, host.clientWidth, host.clientHeight);
             return canvas;
         },
@@ -69,6 +75,7 @@ export function createMapRendering(onRestore = () => {}) {
             if (disposed || lost) return false;
             const canvas = /** @type {HTMLCanvasElement} */ (view.canvas), surface = surfaces.get(canvas);
             if (!surface) throw Error('Map surface does not belong to this renderer.');
+            if(showFps)updateFps(canvas,performance.now());
             const width = view.element.clientWidth, height = view.element.clientHeight;
             if (!width || !height) return false;
             resize(canvas, width, height);
@@ -98,16 +105,20 @@ export function createMapRendering(onRestore = () => {}) {
             // identical to the previous per-window WebGL output.
             surface.image.drawImage(renderer.domElement, 0, 0);
             surface.revision = revision; surface.frames++; frames++;
+            if(showFps)surface.frameTimes.push(performance.now());
             return true;
         },
         /** Closing a window releases its surface, never the shared GPU context.
          * @param {HTMLCanvasElement} canvas */
         removeSurface(canvas) {
-            surfaces.get(canvas)?.events.abort(); surfaces.delete(canvas);
+            surfaces.get(canvas)?.events.abort();surfaces.get(canvas)?.fpsLabel?.remove(); surfaces.delete(canvas);
             canvas.remove(); canvas.width = canvas.height = 1;
         },
+        /** @param {boolean} visible */
+        setFpsVisible(visible){if(typeof visible!=='boolean')throw Error('FPS visibility must be a boolean.');if(showFps===visible)return;showFps=visible;for(const [canvas,surface] of surfaces){surface.frameTimes.length=0;surface.fpsUpdated=-Infinity;if(!visible){surface.fpsLabel?.remove();surface.fpsLabel=null;}else updateFps(canvas,performance.now());}},
+        isFpsVisible:()=>showFps,
         stats: () => ({
-            contexts: disposed ? 0 : 1, surfaces: surfaces.size, frames, lost, restorations,
+            showFps,contexts: disposed ? 0 : 1, surfaces: surfaces.size, frames, lost, restorations,
             pixelRatio: renderer.getPixelRatio(),
             windows: [...surfaces].map(([canvas, surface]) => ({
                 area: canvas.closest('[data-area]')?.getAttribute('data-area') ?? '',
@@ -118,7 +129,7 @@ export function createMapRendering(onRestore = () => {}) {
             if (disposed) return;
             disposed = true; events.abort();
             for (const [canvas, surface] of surfaces) {
-                surface.events.abort(); canvas.remove(); canvas.width = canvas.height = 1;
+                surface.events.abort();surface.fpsLabel?.remove(); canvas.remove(); canvas.width = canvas.height = 1;
             }
             surfaces.clear();
             renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss();

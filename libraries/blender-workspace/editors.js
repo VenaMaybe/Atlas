@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createDropdown } from './dropdown.js';
 
 /** @typedef {import('./layout.js').Json} Json */
 /** @typedef {import('./workspace.js').EditorDefinition} EditorDefinition */
@@ -63,18 +64,34 @@ export function createDemoEditors() {
                 camera.position.fromArray(vector(state.position, [8, 6, 10]));
                 const controls = new OrbitControls(camera, canvas);
                 controls.target.fromArray(vector(state.target, [0, 1, 0]));
+                let direction = typeof state.direction === 'string' ? state.direction : 'free';
+                const directionSelect = document.createElement('select'); directionSelect.setAttribute('aria-label', 'Viewport direction');
+                for (const [id, label] of [['free', 'Free orbit'], ['front', 'Front'], ['top', 'Top'], ['right', 'Right']]) directionSelect.add(new Option(label, id));
+                directionSelect.value = direction;
+                context.header.append(directionSelect);
+                const directionDropdown = createDropdown(directionSelect);
+                const themeObserver = new MutationObserver(() => directionDropdown.refresh());
+                const themeRoot = context.header.closest('[data-workspace-theme]');
+                if (themeRoot) themeObserver.observe(themeRoot, { attributes: true, attributeFilter: ['data-workspace-theme'] });
+                const controlEvents = new AbortController();
+                directionSelect.addEventListener('change', () => {
+                    direction = directionSelect.value;
+                    const offset = direction === 'front' ? [0, 0, 14] : direction === 'top' ? [0, 14, 0.001] : direction === 'right' ? [14, 0, 0] : [8, 5, 10];
+                    camera.position.copy(controls.target).add(new THREE.Vector3().fromArray(offset));
+                    controls.update(); context.changed();
+                }, { signal: controlEvents.signal });
                 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
                 controls.update(); controls.addEventListener('end', context.changed);
                 const view = { camera, controls, canvas, context: drawing, visible: true }; views.add(view);
                 return {
-                    save: () => ({ position: camera.position.toArray(), target: controls.target.toArray() }),
+                    save: () => ({ position: camera.position.toArray(), target: controls.target.toArray(), direction }),
                     resize(width, height) {
                         const ratio = Math.min(devicePixelRatio, 1.5);
                         canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(height * ratio));
                         camera.aspect = width / Math.max(height, 1); camera.updateProjectionMatrix();
                     },
                     visibility(visible) { view.visible = visible; },
-                    dispose() { views.delete(view); controls.dispose(); }
+                    dispose() { views.delete(view); controls.dispose(); directionDropdown.dispose(); themeObserver.disconnect(); controlEvents.abort(); }
                 };
             }
         },

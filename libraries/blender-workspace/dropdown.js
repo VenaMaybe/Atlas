@@ -19,6 +19,7 @@ export function createDropdown(select, options = {}) {
     const value = document.createElement('span'); value.className = 'workspace-dropdown-value';
     const arrow = document.createElement('span'); arrow.dataset.icon = 'expand_more'; arrow.setAttribute('aria-hidden', 'true');
     trigger.append(value, arrow); select.after(trigger);
+    let activeTrigger = /** @type {HTMLElement} */ (trigger);
     /** @type {HTMLDivElement | null} */
     let menu = null;
     /** @type {AbortController | null} */
@@ -47,13 +48,19 @@ export function createDropdown(select, options = {}) {
     }
     /** @param {boolean} [restoreFocus] */
     function close(restoreFocus = false) {
+        const focusTarget = activeTrigger;
         popupEvents?.abort(); popupEvents = null;
         menu?.remove(); menu = null;
         trigger.setAttribute('aria-expanded', 'false');
         trigger.removeAttribute('aria-activedescendant');
         trigger.removeAttribute('aria-controls');
+        if (activeTrigger !== trigger) {
+            activeTrigger.setAttribute('aria-expanded', 'false');
+            activeTrigger.removeAttribute('aria-controls'); activeTrigger.removeAttribute('aria-activedescendant');
+        }
+        activeTrigger = trigger;
         if (closeActiveDropdown === closeThisDropdown) closeActiveDropdown = null;
-        if (restoreFocus && trigger.isConnected && !trigger.hidden) trigger.focus({ preventScroll: true });
+        if (restoreFocus && focusTarget.isConnected && !focusTarget.hidden) focusTarget.focus({ preventScroll: true });
     }
     const closeThisDropdown = () => close(false);
     /** @param {number} index */
@@ -63,7 +70,7 @@ export function createDropdown(select, options = {}) {
         for (const option of menu.children) option.classList.toggle('highlighted', option.getAttribute('data-index') === String(index));
         const option = menu.children[index];
         if (option instanceof HTMLElement) {
-            trigger.setAttribute('aria-activedescendant', option.id);
+            activeTrigger.setAttribute('aria-activedescendant', option.id);
             option.scrollIntoView({ block: 'nearest' });
         }
     }
@@ -78,9 +85,11 @@ export function createDropdown(select, options = {}) {
         }
         refresh();
     }
-    function open() {
-        if (trigger.disabled || trigger.hidden || !select.options.length) return;
+    /** @param {HTMLElement} [externalTrigger] */
+    function open(externalTrigger) {
+        if (trigger.disabled || (!externalTrigger && trigger.hidden) || !select.options.length) return;
         closeActiveDropdown?.(); options.onOpen?.();
+        activeTrigger = externalTrigger ?? trigger;
         typed = ''; typedAt = 0;
         closeActiveDropdown = closeThisDropdown;
         menu = document.createElement('div'); menu.className = 'workspace-dropdown-menu';
@@ -105,15 +114,16 @@ export function createDropdown(select, options = {}) {
             menu.append(row);
         }
         document.body.append(menu);
-        const bounds = trigger.getBoundingClientRect();
+        const bounds = activeTrigger.getBoundingClientRect();
         menu.style.minWidth = `${Math.min(Math.max(bounds.width, 160), window.innerWidth - 16)}px`;
         menu.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, bounds.bottom + menu.offsetHeight + 2 > window.innerHeight ? bounds.top - menu.offsetHeight - 1 : bounds.bottom + 1)}px`;
-        trigger.setAttribute('aria-controls', id); trigger.setAttribute('aria-expanded', 'true');
-        trigger.focus({ preventScroll: true });
+        activeTrigger.setAttribute('aria-controls', id); activeTrigger.setAttribute('aria-expanded', 'true');
+        activeTrigger.focus({ preventScroll: true });
+        if (externalTrigger) externalTrigger.addEventListener('keydown', handleKey, { signal });
         highlight(select.selectedIndex >= 0 ? select.selectedIndex : [...select.options].findIndex(option => !option.disabled));
         window.addEventListener('pointerdown', event => {
-            if (event.target instanceof Node && !trigger.contains(event.target) && !menu?.contains(event.target)) close(false);
+            if (event.target instanceof Node && !activeTrigger.contains(event.target) && !menu?.contains(event.target)) close(false);
         }, { capture: true, signal });
         window.addEventListener('resize', closeThisDropdown, { signal });
         window.addEventListener('blur', closeThisDropdown, { signal });
@@ -122,7 +132,8 @@ export function createDropdown(select, options = {}) {
         }, { capture: true, signal });
     }
     trigger.addEventListener('click', event => { event.preventDefault(); if (menu) close(true); else open(); }, { signal: events.signal });
-    trigger.addEventListener('keydown', event => {
+    /** @param {KeyboardEvent} event */
+    function handleKey(event) {
         if (event.ctrlKey || event.metaKey) return;
         if (event.key === 'Tab') { close(false); return; }
         const handled = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' ', 'Escape'].includes(event.key) || event.key.length === 1;
@@ -144,12 +155,13 @@ export function createDropdown(select, options = {}) {
             const match = available.find(index => select.options[index].label.toLowerCase().startsWith(typed));
             if (match !== undefined) highlight(match);
         }
-    }, { signal: events.signal });
+    }
+    trigger.addEventListener('keydown', handleKey, { signal: events.signal });
     select.addEventListener('change', refresh, { signal: events.signal });
     const observer = new MutationObserver(refresh);
     observer.observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
     refresh();
-    return { refresh, close: closeThisDropdown, dispose() {
+    return { refresh, open, close: closeThisDropdown, dispose() {
         close(false); disposed = true; observer.disconnect(); events.abort();
         trigger.remove(); select.hidden = originallyHidden;
     } };

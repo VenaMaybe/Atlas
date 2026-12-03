@@ -9,6 +9,9 @@ import { createYAMLDocument } from './yamlDocument.js';
 import { createYAMLWorkspaceEditor } from './yamlWorkspaceEditor.js';
 import { createMapTheme } from './mapTheme.js';
 import { createThemeEditor } from './themeEditor.js';
+import { createRenderSettingsEditor } from './renderSettingsEditor.js';
+import { createGalaxyToolsTest } from './galaxyToolsTest.js';
+import {mapSessionAddress,createLiveMapSession} from './liveMapSession.js';
 
 // Composition root: one world and independent map cameras inside a movable workspace.
 const host = document.getElementById('map-workspace');
@@ -22,11 +25,22 @@ const applyTheme = () => session.setTheme(theme.get('atlas'));
 applyTheme();
 const unsubscribeTheme = theme.subscribe(scope => { if (scope === 'atlas') applyTheme(); });
 export const yamlDocument = createYAMLDocument(session);
+const address=mapSessionAddress();
+export const liveSession=createLiveMapSession(session,yamlDocument,theme,address,report);
+let popoutSeed=null;
+try {
+    popoutSeed=address.seed?JSON.parse(address.seed):null;
+    const frame=popoutSeed?.frame,space=frame&&session.store.getSpace(frame.spaceId);
+    if(space&&Number.isFinite(frame.gridSpacing)&&frame.gridSpacing>0){session.context.setSpace(space);session.context.setGridSpacing(frame.gridSpacing);session.context.setOrigin(frame.origin);}
+}catch{report('Popout view seed unavailable. Using default views.');}
+
 /** @type {import('./editorUI.js').PanelActions} */
 const actions = { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
     run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: yamlDocument.hasDraft };
 const editors = createMapEditors(session);
 editors.theme = createThemeEditor(theme);
+editors.galaxyTools = createGalaxyToolsTest(session);
+editors.renderSettings = createRenderSettingsEditor(session);
 editors.yaml = createYAMLWorkspaceEditor(yamlDocument, session.selection, actions, host => {
     const area = host.closest('.workspace-area');
     if (area instanceof HTMLElement && area.dataset.area) workspace.maximize(area.dataset.area);
@@ -38,19 +52,34 @@ const defaultLayout = readLayout({ version: 1, maximized: null, areas: [
     { id: 'map', editor: 'map', states: { map: { direction: 'free', projection: 'perspective' } }, x: 0.5, y: 0.5, width: 0.5, height: 0.5 }
 ] });
 // Camera/layout preferences are separate from saved world/project data.
-const layoutKey = 'starmap.map-workspace.v2';
+const layoutKey = address.windowId ? `starmap.popout-layout/${address.id}/${address.windowId}` : 'starmap.map-workspace.v2';
 let layout = defaultLayout;
+/** @param {import('../libraries/blender-workspace/layout.js').Layout} candidate */
+function supportedLayout(candidate){return candidate.areas.every(area=>(area.tabs??[area]).every(tab=>editors[tab.editor]));}
+if(popoutSeed?.area){try{const candidate=readLayout({version:1,maximized:null,areas:[{...popoutSeed.area,x:0,y:0,width:1,height:1}]});if(supportedLayout(candidate))layout=candidate;}catch{report('Popout layout unavailable. Using default views.');}}
 try {
     const saved = localStorage.getItem(layoutKey);
     if (saved) {
         const candidate = readLayout(JSON.parse(saved));
-        if (candidate.areas.every(area => editors[area.editor])) layout = candidate;
+        if (supportedLayout(candidate)) layout = candidate;
     }
 } catch { report('Saved workspace unavailable. Using the default views.'); }
 let saveTimer = 0;
 const workspace = createWorkspace(host, {
     layout, editors, theme: 'visual-studio', historyShortcuts: false,
     onStatus: report,
+    onPopout(area) {
+        try {
+            session.commands.requireIdle();liveSession.flush();
+            if(!liveSession.available)throw Error('Popouts need browser storage to share the live project.');
+            const url=new URL(location.href);
+            url.searchParams.set('mapSession',address.id);url.searchParams.set('mapWindow',crypto.randomUUID());
+            const origin=session.context.getOrigin();
+            url.hash=new URLSearchParams({mapArea:JSON.stringify({area,frame:{spaceId:session.context.spaceId,gridSpacing:session.context.gridSpacing,origin:{x:origin.x,y:origin.y,z:origin.z}}})}).toString();
+            const child=window.open(url,'_blank','popup,width=1100,height=780');
+            report(child?'Opened a linked project window.':'The browser blocked the popup. Allow popups for this site and try again.');
+        }catch(error){actions.reportError(error);}
+    },
     onChange(next) {
         clearTimeout(saveTimer);
         saveTimer = window.setTimeout(() => {
@@ -100,5 +129,6 @@ window.addEventListener('pagehide', event => {
     clearTimeout(saveTimer);
     openRequest++;fileEvents.abort();projectPicker.remove();
     try { localStorage.setItem(layoutKey, JSON.stringify(workspace.getLayout())); } catch { /* Optional preferences. */ }
+    yamlDocument.flush(); liveSession.flush(); liveSession.dispose();
     unsubscribeTheme(); shortcuts.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
 });

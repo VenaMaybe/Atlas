@@ -1,6 +1,7 @@
 // @ts-check
 import { fieldBounds, sampleField, clampDensity } from '../libraries/galaxy/field.js';
 import { maxGalaxies } from '../libraries/galaxy/definition.js';
+import { sampleChannels, operatorBounds } from '../libraries/galaxy/operators.js';
 import { createCoordinateResolver, isEntityPlaced } from './celestialScene.js';
 import { convertDistance } from './units.js';
 
@@ -41,7 +42,7 @@ export function resolveGalaxies(project, previews = null) {
     const resolver = createCoordinateResolver(project);
     return groups.filter(g => isEntityPlaced(project,g.id)).sort((a,b) => a.id.localeCompare(b.id)).map(group => {
         if (!group.galaxy) throw Error('Galaxy group is missing its density definition.');
-        const bounds = fieldBounds(group.galaxy.field);
+        const bounds = operatorBounds(group.galaxy,fieldBounds(group.galaxy.field));
         return { id: group.id, definition: group.galaxy, position: previews?.get(group.id) ?? resolver.positionOf(group.id),
             fieldUnitRoot: convertDistance(group.galaxy.fieldUnitLy,'ly',resolver.rootUnit), bounds };
     });
@@ -52,8 +53,8 @@ export function resolveGalaxies(project, previews = null) {
  * @param {WorldGalaxy[]} galaxies @param {Position} p @param {number} [footprintRoot] */
 export function sampleWorldDensity(galaxies, p, footprintRoot = 0) {
     let sum = 0;
-    for (const galaxy of galaxies) sum += sampleField(galaxy.definition.field,
-        /** @type {[number,number,number]} */ (worldToGalaxy(galaxy,p)), footprintRoot / galaxy.fieldUnitRoot);
+    for (const galaxy of galaxies) sum += sampleChannels(galaxy.definition,
+        /** @type {[number,number,number]} */ (worldToGalaxy(galaxy,p)), footprintRoot / galaxy.fieldUnitRoot).stellar;
     return clampDensity(sum);
 }
 

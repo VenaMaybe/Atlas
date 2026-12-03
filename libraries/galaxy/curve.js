@@ -6,6 +6,14 @@
 /** @typedef {{a:Vector,b:Vector,across:Vector,up:Vector,width:number[],thickness:number[],strength:number[],min:Vector,max:Vector,along:number}} Segment */
 export const maxCurvePoints=24, maxCurveSegments=1024, curveSubdivisions=6;
 /** @type {WeakMap<DensityCurve,Segment[]>} */ const geometry=new WeakMap();
+/** Immutable CPU curve support index. Worker brick production must not scan every
+ * chord of every component at every voxel. This changes search only, not kernels. */
+/** @typedef {{min:number[],max:number[],segments:Segment[],children:CurveNode[]}} CurveNode */
+/** @type {WeakMap<DensityCurve,CurveNode>} */const supportIndices=new WeakMap();
+/** @param {Segment[]} segments @returns {CurveNode} */
+function curveIndex(segments){const min=[0,1,2].map(i=>Math.min(...segments.map(s=>s.min[i]))),max=[0,1,2].map(i=>Math.max(...segments.map(s=>s.max[i])));
+    if(segments.length<=4)return {min,max,segments,children:[]};const axis=max.map((n,i)=>n-min[i]).reduce((best,n,i,a)=>n>a[best]?i:best,0),sorted=segments.slice().sort((a,b)=>(a.min[axis]+a.max[axis])-(b.min[axis]+b.max[axis])),half=sorted.length>>1;
+    return {min,max,segments:[],children:[curveIndex(sorted.slice(0,half)),curveIndex(sorted.slice(half))]};}
 /** @param {number[]} a @param {number[]} b */const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0);
 /** @param {number[]} v @returns {Vector} */const normalize=v=>{const n=Math.hypot(...v);return n>1e-10?/** @type {Vector} */(v.map(x=>x/n)):[1,0,0];};
 /** @param {number[]} a @param {number[]} b @returns {Vector} */const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -49,7 +57,10 @@ export function sampleSegment(p,s){
     return q<25?Math.exp(-0.5*q)*(s.strength[0]+(s.strength[1]-s.strength[0])*t):0;
 }
 /** @param {DensityCurve} curve @param {Vector} p */
-export function sampleCurve(curve,p){let value=0;for(const s of curveSegments(curve))value=Math.max(value,sampleSegment(p,s));return value;}
+export function sampleCurve(curve,p){let root=supportIndices.get(curve);if(!root){root=curveIndex(curveSegments(curve));supportIndices.set(curve,root);}let value=0;
+    /** @param {CurveNode} node */
+    function visit(node){if(p.some((n,i)=>n<node.min[i]||n>node.max[i]))return;for(const segment of node.segments)value=Math.max(value,sampleSegment(p,segment));for(const child of node.children)visit(child);}
+    visit(root);return value;}
 /** @param {DensityCurve} curve */
 export function curveBounds(curve){
     const segments=curveSegments(curve),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];

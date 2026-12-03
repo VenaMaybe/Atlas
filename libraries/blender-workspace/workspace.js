@@ -3,6 +3,8 @@ import { readLayout, findArea, splitArea, joinAreas, joinBounds, neighborSide, c
 import { dockingTarget, splitFactor } from './gestures.js';
 import { createDropdown } from './dropdown.js';
 import { createSharedState } from './sharedState.js';
+import { ensureTabs, tabLayout, activateTab, addTab, closeTab, moveTab } from './tabs.js';
+import { createTabHeader } from './tabHeader.js';
 
 /** @typedef {import('./layout.js').Layout} Layout */
 /** @typedef {import('./layout.js').Area} Area */
@@ -17,8 +19,8 @@ import { createSharedState } from './sharedState.js';
  * @property {() => void} [dispose]
  */
 /** @typedef {{label: string, icon: string, symbol?: string, create: (host: HTMLElement, state: Json | undefined, context: {changed: () => void, header: HTMLElement, sharedState: import('./sharedState.js').SharedState}) => EditorInstance}} EditorDefinition */
-/** @typedef {{element: HTMLElement, header: HTMLElement, instance: EditorInstance}} MountedEditor */
-/** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController}} MountedArea */
+/** @typedef {{element: HTMLElement, header: HTMLElement, instance: EditorInstance, tabId: string, type: string}} MountedEditor */
+/** @typedef {{element: HTMLElement, select: HTMLSelectElement, dropdown: ReturnType<typeof createDropdown>, icon: HTMLElement, maximize: HTMLButtonElement, body: HTMLElement, editors: Map<string, MountedEditor>, events: AbortController, tabs: ReturnType<typeof createTabHeader>}} MountedArea */
 /** @typedef {{kind: 'resize' | 'corner' | 'move' | 'split' | 'join' | 'duplicate', before: Layout, sourceId: string, edgeId: string,
  * axis: 'x' | 'y', start: Point, current: Point, targetId: string | null, side: Side | 'center', factor: number,
  * pointerId: number | null, corner: string, moved: boolean, shift: boolean, preview: Layout | null}} Interaction */
@@ -31,7 +33,7 @@ import { createSharedState } from './sharedState.js';
  */
 export function createWorkspace(root, options) {
     const sharedState = options.sharedState ?? createSharedState();
-    let layout = readLayout(options.layout);
+    let layout = tabLayout(options.layout);
     const events = new AbortController();
     /** @type {Map<string, MountedArea>} */
     const mounted = new Map();
@@ -45,6 +47,14 @@ export function createWorkspace(root, options) {
     let hoveredId = activeId;
     let disposed = false;
     let suppressContextMenu = false;
+    const dragMime = 'application/x-workspace-tab';
+    const workspaceId = crypto.randomUUID();
+    /** @type {{areaId: string, tabId: string, snapped: boolean, offsetX: number, offsetY: number} | null} */
+    let draggingTab = null;
+    /** @type {HTMLElement | null} */
+    let tabGhost = null;
+    /** @type {{targetId: string, beforeTab?: string, side?: import('./layout.js').Side} | null} */
+    let tabDrop = null;
     /** @type {HTMLDivElement | null} */
     let menu = null;
     /** @type {AbortController | null} */
@@ -88,16 +98,18 @@ export function createWorkspace(root, options) {
     function snapshot() {
         for (const area of layout.areas) {
             const view = mounted.get(area.id);
-            if (view) for (const [type, editor] of view.editors) {
-                if (editor.instance.save) area.states[type] = structuredClone(editor.instance.save());
+            if (view) for (const editor of view.editors.values()) {
+                const tab = ensureTabs(area).find(tab => tab.id === editor.tabId);
+                if (tab && editor.instance.save) tab.states[editor.type] = structuredClone(editor.instance.save());
             }
+            ensureTabs(area);
         }
         return structuredClone(layout);
     }
     function changed() { if (!disposed) options.onChange?.(snapshot()); }
     /** @param {MountedArea} area */
     function disposeArea(area) {
-        area.dropdown.dispose();
+        area.dropdown.dispose(); area.tabs.dispose();
         area.events.abort();
         for (const editor of area.editors.values()) editor.instance.dispose?.();
         area.element.remove();
@@ -106,7 +118,7 @@ export function createWorkspace(root, options) {
     function clearEditors() { for (const area of mounted.values()) disposeArea(area); mounted.clear(); }
     /** @param {Layout} next @param {Layout} before @param {boolean} [recreate] */
     function commit(next, before, recreate = false) {
-        next = readLayout(next);
+        next = tabLayout(next);
         if (JSON.stringify(next) === JSON.stringify(before)) { render(); hint(); return; }
         past.push(before); if (past.length > 60) past.shift(); future.length = 0;
         if (recreate) clearEditors();
@@ -118,8 +130,12 @@ export function createWorkspace(root, options) {
     function setEditor(id, type) {
         if (!options.editors[type]) throw new Error('Unknown editor type.');
         const before = snapshot();
-        findArea(layout, id).editor = type;
+        const area = findArea(layout, id);
+        const tab = ensureTabs(area).find(tab => tab.id === area.activeTab);
+        if (tab) tab.editor = type;
+        ensureTabs(area);
         commit(layout, before);
+        mounted.get(id)?.tabs.element(area.activeTab ?? '')?.focus({ preventScroll: true });
     }
     /** @param {Area} area @returns {MountedArea} */
     function mountArea(area) {
@@ -147,7 +163,9 @@ export function createWorkspace(root, options) {
         more.dataset.icon = 'more_horiz';
         more.title = 'Area options'; more.setAttribute('aria-label', 'Area options');
         more.addEventListener('click', () => { const r = more.getBoundingClientRect(); openMenu(area.id, r.left, r.bottom); }, { signal: areaEvents.signal });
-        header.append(tab, title, maximize, more);
+        const actions = document.createElement('div'); actions.className = 'area-header-actions';
+        actions.append(title, maximize, more);
+        header.append(tab, actions);
         const body = document.createElement('div'); body.className = 'area-body';
         element.append(header, body);
         for (const corner of ['tl', 'tr', 'bl', 'br']) {
@@ -159,17 +177,60 @@ export function createWorkspace(root, options) {
         const dropdown = createDropdown(select, {
             theme: () => root.dataset.workspaceTheme ?? 'blender',
             icon: value => options.editors[value]?.symbol,
-            onOpen: () => { if (interaction) cancel(); closeMenu(); }
+            onOpen: () => { if (interaction) cancel(); closeMenu(); for (const area of mounted.values()) area.tabs.closeMenu(); }
         });
-        return { element, select, dropdown, icon, maximize, body, editors: new Map(), events: areaEvents };
+        const tabs = createTabHeader(header, tab, {
+            areaId: area.id, theme: () => root.dataset.workspaceTheme ?? 'blender',
+            label: entry => entry.title || options.editors[entry.editor]?.label || entry.editor,
+            select: id => run(() => { const before = snapshot(); commit(activateTab(before, area.id, id), before); }),
+            close: id => run(() => { const before = snapshot(); commit(closeTab(before, area.id, id), before); }),
+            typeMenu: id => {
+                const view = mounted.get(area.id), anchor = view?.tabs.element(id);
+                if (anchor) view?.dropdown.open(anchor);
+            },
+            rename: (id, title) => run(() => {
+                const before = snapshot(), next = structuredClone(before);
+                const tab = ensureTabs(findArea(next, area.id)).find(tab => tab.id === id);
+                if (tab) { tab.title = title; commit(next, before); }
+            }),
+            drag(event, tabId) {
+                closeMenu();
+                for (const view of mounted.values()) view.dropdown.close();
+                const source = event.target instanceof HTMLElement ? event.target.closest('button') : null;
+                const bounds = source?.getBoundingClientRect();
+                draggingTab = { areaId: area.id, tabId, snapped: !!source?.closest('.area-tabs'),
+                    offsetX: bounds ? event.clientX - bounds.left : 0, offsetY: bounds ? event.clientY - bounds.top : 0 };
+                if (source && bounds) {
+                    tabGhost = document.createElement('div'); tabGhost.className = 'area-header tab-drag-ghost';
+                    tabGhost.setAttribute('aria-hidden', 'true');
+                    const copy = /** @type {HTMLElement} */ (source.cloneNode(true));
+                    copy.removeAttribute('id'); copy.removeAttribute('aria-controls'); copy.draggable = false;
+                    copy.style.width = `${bounds.width}px`; copy.style.maxWidth = 'none';
+                    tabGhost.append(copy); root.append(tabGhost);
+                    tabGhost.style.width = `${bounds.width}px`; tabGhost.style.height = `${bounds.height}px`;
+                    tabGhost.style.left = `${bounds.left}px`; tabGhost.style.top = `${bounds.top}px`;
+                    source.classList.add('tab-drag-source');
+                    const blank = document.createElement('canvas'); blank.width = blank.height = 1;
+                    event.dataTransfer?.setDragImage(blank, 0, 0);
+                }
+                event.dataTransfer?.setData(dragMime, JSON.stringify({ workspaceId, ...draggingTab }));
+                if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+                root.classList.add('dragging-tab');
+                root.classList.toggle('tab-drag-snapped', draggingTab.snapped);
+                root.classList.toggle('tab-drag-detached', !draggingTab.snapped);
+                mounted.get(area.id)?.element.classList.add('tab-drag-origin');
+            },
+            dragEnd: clearTabDrag
+        });
+        return { element, select, dropdown, icon, maximize, body, editors: new Map(), events: areaEvents, tabs };
     }
     function resizeEditors() {
         for (const area of layout.areas) {
             const view = mounted.get(area.id);
             if (!view) continue;
             const visible = !layout.maximized || layout.maximized === area.id;
-            for (const [type, editor] of view.editors) {
-                const shown = visible && type === area.editor;
+            for (const editor of view.editors.values()) {
+                const shown = visible && editor.tabId === area.activeTab && editor.type === area.editor;
                 editor.instance.visibility?.(shown);
                 if (shown) editor.instance.resize?.(view.body.clientWidth, view.body.clientHeight);
             }
@@ -193,24 +254,34 @@ export function createWorkspace(root, options) {
             for (const option of view.select.options) {
                 const definition = options.editors[option.value];
                 const text = root.dataset.workspaceTheme === 'visual-studio' ? definition.label : `${definition.icon}  ${definition.label}`;
-                if (option.text !== text) option.text = text;
+                if (option.textContent !== text) option.textContent = text;
             }
             view.dropdown.refresh();
-            if (!view.editors.has(area.editor)) {
+            const areaTabs = ensureTabs(area);
+            const key = `${area.activeTab}/${area.editor}`;
+            for (const [editorKey, editor] of view.editors) {
+                if (areaTabs.some(tab => tab.id === editor.tabId)) continue;
+                editor.instance.dispose?.(); editor.element.remove(); editor.header.remove(); view.editors.delete(editorKey);
+            }
+            if (!view.editors.has(key)) {
                 const definition = options.editors[area.editor];
                 const host = document.createElement('div'); host.className = 'editor-host';
                 const header = document.createElement('div'); header.className = 'area-editor-controls';
-                view.element.querySelector('.area-title-drag')?.before(header);
+                view.element.querySelector('.area-header-actions')?.before(header);
                 view.body.append(host);
-                if (definition) {
-                    const instance = definition.create(host, area.states[area.editor], { changed, header, sharedState });
-                    view.editors.set(area.editor, { element: host, header, instance });
-                } else {
-                    host.textContent = `Editor “${area.editor}” is unavailable. Choose another editor above.`;
-                    view.editors.set(area.editor, { element: host, header, instance: {} });
-                }
+                const instance = definition ? definition.create(host, area.states[area.editor], { changed, header, sharedState }) : {};
+                if (!definition) host.textContent = `Editor "${area.editor}" is unavailable. Choose another editor above.`;
+                view.editors.set(key, { element: host, header, instance, tabId: area.activeTab ?? '', type: area.editor });
             }
-            for (const [type, editor] of view.editors) editor.element.hidden = editor.header.hidden = type !== area.editor;
+            for (const [editorKey, editor] of view.editors) {
+                editor.element.hidden = editor.header.hidden = editorKey !== key;
+                if (editorKey === key) {
+                    editor.element.id = `panel-${area.id}-${area.activeTab}`;
+                    editor.element.setAttribute('role', 'tabpanel');
+                    editor.element.setAttribute('aria-labelledby', `tab-${area.id}-${area.activeTab}`);
+                } else editor.element.removeAttribute('id');
+            }
+            view.tabs.render(areaTabs, area.activeTab ?? '');
         }
         edgeLayer.replaceChildren();
         const moving = interaction?.kind === 'resize' ? boundaryEdges(interaction.before, interaction.edgeId, interaction.shift) : [];
@@ -228,6 +299,7 @@ export function createWorkspace(root, options) {
             edgeLayer.append(handle);
         }
         resizeEditors();
+        for (const view of mounted.values()) view.tabs.fit();
     }
 
     /** @param {string} id */
@@ -254,6 +326,7 @@ export function createWorkspace(root, options) {
     /** @param {string} id @param {number} x @param {number} y */
     function openMenu(id, x, y) {
         closeMenu();
+        for (const area of mounted.values()) area.tabs.closeMenu();
         if (interaction) cancel();
         activeId = id;
         menu = document.createElement('div'); menu.className = 'area-menu'; menu.setAttribute('role', 'menu');
@@ -273,6 +346,9 @@ export function createWorkspace(root, options) {
         item('Close area', () => { const before = snapshot(); commit(closeArea(before, id), before); }, maximized || layout.areas.length === 1);
         item('Swap with area…', () => { arm('move', id); if (interaction) interaction.shift = true; }, maximized || layout.areas.length === 1);
         item(maximized ? 'Restore area    Ctrl Space' : 'Maximize area    Ctrl Space', () => toggleMaximize(id));
+        item('New editor tab', () => { const before = snapshot(); commit(addTab(before, id, findArea(before, id).editor), before); });
+        item('Duplicate active tab', () => { const before = snapshot(), area = findArea(before, id); commit(addTab(before, id, area.editor, area.states), before); });
+        item('Close active tab', () => { const before = snapshot(), area = findArea(before, id); commit(closeTab(before, id, area.activeTab ?? ''), before); }, layout.areas.length === 1 && ensureTabs(findArea(layout, id)).length === 1);
         if (options.onPopout) item('Duplicate into new window', () => { options.onPopout?.(structuredClone(findArea(snapshot(), id))); });
         item('Undo workspace change', () => undo(), !past.length);
         item('Redo workspace change', () => undo(true), !future.length);
@@ -288,10 +364,14 @@ export function createWorkspace(root, options) {
             side: 'center', factor: 0.5, pointerId: null, corner: '', moved: false, shift: false,
             before: snapshot(), preview: null };
         root.classList.add('modal'); root.focus({ preventScroll: true });
+        if (kind === 'move') mounted.get(id)?.element.classList.add('area-relocating');
         status(kind === 'split' ? 'Move the split line and click to confirm. Middle click flips direction. Escape cancels.' :
             'Choose the destination area. Click to confirm; Escape cancels.');
     }
-    function hidePreview() { overlay.hidden = guide.hidden = true; root.classList.remove('modal', 'resizing-x', 'resizing-y'); }
+    function hidePreview() {
+        overlay.hidden = guide.hidden = true; root.classList.remove('modal', 'resizing-x', 'resizing-y');
+        root.querySelectorAll('.area-relocating').forEach(element => element.classList.remove('area-relocating'));
+    }
     function cancel() {
         const previous = interaction; interaction = null;
         if (previous) {
@@ -390,8 +470,136 @@ export function createWorkspace(root, options) {
             const recreate = op.kind !== 'resize' && !splitting;
             commit(op.preview, op.before, recreate);
             status('Workspace updated. Ctrl + Z undoes the layout change.');
-        } else { layout = op.before; render(); hint(); }
+        } else {
+            layout = op.before; render(); hint();
+            // The top-right split handle overlaps the flush Area options button.
+            // A click opens its menu; dragging still performs the corner gesture.
+            if (op.kind === 'corner' && op.corner === 'tr' && !op.moved) {
+                const button = mounted.get(op.sourceId)?.element.querySelector('[aria-label="Area options"]');
+                const bounds = button?.getBoundingClientRect(), host = root.getBoundingClientRect();
+                const x = host.left + op.start.x * host.width, y = host.top + op.start.y * host.height;
+                if (bounds && x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom) {
+                    openMenu(op.sourceId, bounds.left, bounds.bottom);
+                }
+            }
+        }
     }
+
+    function clearTabDrag() {
+        tabGhost?.remove(); tabGhost = null;
+        draggingTab = null; tabDrop = null; root.classList.remove('dragging-tab');
+        root.classList.remove('tab-drag-snapped', 'tab-drag-detached');
+        root.querySelectorAll('.tab-drag-origin').forEach(element => element.classList.remove('tab-drag-origin'));
+        root.querySelectorAll('.area-tab').forEach(element => {
+            if (element instanceof HTMLElement) element.style.transform = '';
+            element.classList.remove('tab-drag-source');
+        });
+        if (!interaction) overlay.hidden = true;
+        root.querySelectorAll('.tab-drop-before').forEach(element => element.classList.remove('tab-drop-before'));
+    }
+    /** @param {DragEvent} event */
+    function dragTabOver(event) {
+        if (!draggingTab || !event.dataTransfer?.types.includes(dragMime)) return;
+        event.preventDefault(); event.dataTransfer.dropEffect = 'move';
+        const sourceView = mounted.get(draggingTab.areaId);
+        const sourceHeader = sourceView?.element.querySelector('.area-header');
+        const strip = sourceView?.element.querySelector('.area-tabs');
+        root.querySelectorAll('.area-tab').forEach(element => { if (element instanceof HTMLElement) element.style.transform = ''; });
+        if (sourceHeader && strip instanceof HTMLElement) {
+            const headerRect = sourceHeader.getBoundingClientRect();
+            const distanceY = Math.max(headerRect.top - event.clientY, event.clientY - headerRect.bottom, 0);
+            const distanceX = Math.max(headerRect.left - event.clientX, event.clientX - headerRect.right, 0);
+            const tolerance = draggingTab.snapped ? 32 : 6;
+            // Hysteresis avoids flickering between reorder and docking near the boundary.
+            draggingTab.snapped = distanceY <= tolerance && distanceX <= tolerance;
+            root.classList.toggle('tab-drag-snapped', draggingTab.snapped);
+            root.classList.toggle('tab-drag-detached', !draggingTab.snapped);
+            if (draggingTab.snapped) {
+                overlay.hidden = true;
+                root.querySelectorAll('.tab-drop-before').forEach(element => element.classList.remove('tab-drop-before'));
+                const buttons = [...strip.querySelectorAll('button')].filter(button => !button.hidden);
+                const sourceIndex = buttons.findIndex(button => button.dataset.tab === draggingTab?.tabId);
+                const sourceButton = buttons[sourceIndex];
+                const others = buttons.filter(button => button !== sourceButton);
+                const width = sourceButton?.getBoundingClientRect().width ?? tabGhost?.offsetWidth ?? 80;
+                const stripRect = strip.getBoundingClientRect();
+                const x = Math.max(stripRect.left, Math.min(stripRect.right - width, event.clientX - draggingTab.offsetX));
+                if (tabGhost) { tabGhost.style.left = `${x}px`; tabGhost.style.top = `${headerRect.top}px`; }
+                let slot = others.findIndex(button => event.clientX <= stripRect.left + button.offsetLeft + button.offsetWidth / 2);
+                if (slot < 0) slot = others.length;
+                let beforeTab = others[slot]?.dataset.tab;
+                if (!beforeTab && others.length) {
+                    const ordered = ensureTabs(findArea(layout, draggingTab.areaId)).filter(tab => tab.id !== draggingTab?.tabId);
+                    const lastVisible = ordered.findIndex(tab => tab.id === others[others.length - 1].dataset.tab);
+                    beforeTab = ordered[lastVisible + 1]?.id;
+                }
+                tabDrop = { targetId: draggingTab.areaId, beforeTab };
+                if (sourceButton) {
+                    const positions = new Map(buttons.map(button => [button, stripRect.left + button.offsetLeft]));
+                    const reordered = [...others]; reordered.splice(slot, 0, sourceButton);
+                    let left = stripRect.left;
+                    for (const button of reordered) {
+                        if (button !== sourceButton) button.style.transform = `translateX(${left - (positions.get(button) ?? left)}px)`;
+                        left += button.offsetWidth;
+                    }
+                }
+                return;
+            }
+        }
+        if (tabGhost) {
+            tabGhost.style.left = `${event.clientX - draggingTab.offsetX}px`;
+            tabGhost.style.top = `${event.clientY - draggingTab.offsetY}px`;
+        }
+        const element = event.target instanceof Element ? event.target : null;
+        const areaElement = element?.closest('[data-area]');
+        if (!(areaElement instanceof HTMLElement) || !root.contains(areaElement)) { tabDrop = null; overlay.hidden = true; return; }
+        const target = findArea(layout, areaElement.dataset.area ?? '');
+        const overHeader = !!element?.closest('.area-header');
+        const tabElement = element?.closest('.area-tab');
+        root.querySelectorAll('.tab-drop-before').forEach(item => item.classList.remove('tab-drop-before'));
+        if (overHeader) {
+            const beforeTab = tabElement instanceof HTMLElement ? tabElement.dataset.tab : undefined;
+            tabDrop = { targetId: target.id, beforeTab };
+            tabElement?.classList.add('tab-drop-before');
+            showPreview(target, 'Move tab into this area', 'tab');
+        } else {
+            const docking = dockingTarget(target, point(event), { x: minimum('x'), y: minimum('y') });
+            const side = docking.side === 'center' ? undefined : docking.side;
+            tabDrop = { targetId: target.id, side };
+            const rect = { x: target.x, y: target.y, width: target.width, height: target.height };
+            if (side === 'left' || side === 'right') { rect.width /= 2; if (side === 'right') rect.x += rect.width; }
+            if (side === 'top' || side === 'bottom') { rect.height /= 2; if (side === 'bottom') rect.y += rect.height; }
+            showPreview(rect, side ? `Move tab to ${side} split` : 'Move tab into this area', 'tab');
+        }
+    }
+    root.addEventListener('dragover', dragTabOver, { signal: events.signal });
+    window.addEventListener('dragover', event => {
+        if (draggingTab && event.target instanceof Node && !root.contains(event.target)) dragTabOver(event);
+    }, { signal: events.signal });
+    /** @param {DragEvent} event */
+    function dropTab(event) {
+        if (!draggingTab || !tabDrop) return;
+        event.preventDefault();
+        try {
+            const data = JSON.parse(event.dataTransfer?.getData(dragMime) ?? '{}');
+            if (data.workspaceId !== workspaceId) return;
+            const source = draggingTab, destination = tabDrop;
+            const before = snapshot();
+            commit(moveTab(before, source.areaId, source.tabId, destination.targetId, {
+                beforeTab: destination.beforeTab, side: destination.side,
+                minimum: minimum(destination.side === 'left' || destination.side === 'right' ? 'x' : 'y')
+            }), before, true);
+        } catch (error) { status(error instanceof Error ? error.message : String(error)); }
+        finally { clearTabDrag(); }
+    }
+    root.addEventListener('drop', dropTab, { signal: events.signal });
+    window.addEventListener('drop', event => {
+        if (draggingTab?.snapped && event.target instanceof Node && !root.contains(event.target)) dropTab(event);
+    }, { signal: events.signal });
+    root.addEventListener('dragleave', event => {
+        if (draggingTab && !(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) { tabDrop = null; overlay.hidden = true; }
+    }, { signal: events.signal });
+    window.addEventListener('keydown', event => { if (draggingTab && event.key === 'Escape') clearTabDrag(); }, { signal: events.signal });
 
     root.addEventListener('pointerdown', event => {
         const target = event.target instanceof Element ? event.target : null;
@@ -519,7 +727,7 @@ export function createWorkspace(root, options) {
         if (interaction.kind === 'resize' && event.key === 'Shift') interaction.shift = false;
         if (['Shift', 'Control', 'Alt'].includes(event.key)) updateInteraction(interaction.current, event.ctrlKey, event.altKey);
     }, { signal: events.signal });
-    window.addEventListener('blur', () => { if (interaction) cancel(); closeMenu(); }, { signal: events.signal });
+    window.addEventListener('blur', () => { if (interaction) cancel(); clearTabDrag(); closeMenu(); }, { signal: events.signal });
     let observedWidth = root.clientWidth, observedHeight = root.clientHeight;
     const observer = new ResizeObserver(() => {
         const resized = root.clientWidth !== observedWidth || root.clientHeight !== observedHeight;
@@ -528,17 +736,44 @@ export function createWorkspace(root, options) {
         // that happened to start before the browser delivered that first callback.
         if (resized && interaction) cancel();
         resizeEditors();
+        for (const view of mounted.values()) view.tabs.fit();
     });
     observer.observe(root);
     render(); hint();
 
     return {
         getLayout: snapshot,
+        /** @param {string} areaId @param {string} editor @param {Record<string, Json>} [states] @param {string} [title] */
+        addTab(areaId, editor, states = {}, title) {
+            if (!options.editors[editor]) throw new Error('Unknown editor type.');
+            const before = snapshot(), next = addTab(before, areaId, editor, states, title);
+            const tabId = findArea(next, areaId).activeTab;
+            commit(next, before); return tabId;
+        },
+        /** @param {string} areaId @param {string} tabId */
+        activateTab(areaId, tabId) { const before = snapshot(); commit(activateTab(before, areaId, tabId), before); },
+        /** @param {string} areaId @param {string} tabId */
+        closeTab(areaId, tabId) { const before = snapshot(); commit(closeTab(before, areaId, tabId), before); },
+        /** @param {string} areaId @param {string} tabId @param {string} title */
+        renameTab(areaId, tabId, title) {
+            const before = snapshot(), next = structuredClone(before);
+            const tab = ensureTabs(findArea(next, areaId)).find(tab => tab.id === tabId);
+            if (!tab) throw new Error('Unknown tab.');
+            tab.title = title; commit(next, before);
+        },
+        /** @param {string} sourceId @param {string} tabId @param {string} targetId
+         * @param {{beforeTab?: string, side?: import('./layout.js').Side}} [settings] */
+        moveTab(sourceId, tabId, targetId, settings = {}) {
+            const before = snapshot();
+            const axis = settings.side === 'left' || settings.side === 'right' ? 'x' : 'y';
+            commit(moveTab(before, sourceId, tabId, targetId, { ...settings, minimum: minimum(axis) }), before, true);
+        },
         /** Switch presentation without rebuilding editors or adding a layout history entry.
          * @param {string} theme
          */
         setTheme(theme) {
             if (interaction) cancel();
+            for (const area of mounted.values()) area.tabs.closeMenu();
             root.dataset.workspaceTheme = theme;
             if (menu) menu.dataset.workspaceTheme = theme;
             render();
@@ -557,6 +792,7 @@ export function createWorkspace(root, options) {
         maximize: toggleMaximize,
         dispose() {
             if (interaction) cancel();
+            clearTabDrag();
             disposed = true; events.abort(); observer.disconnect(); closeMenu(); clearEditors();
             areaLayer.remove(); edgeLayer.remove(); overlay.remove(); guide.remove();
             root.classList.remove('blender-workspace');

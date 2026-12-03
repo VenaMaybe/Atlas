@@ -37,3 +37,38 @@ Windows:
     Map View
     Placer:
         Star
+
+Fps readout
+Neighboorhood
+
+>
+
+Add brush for placing stars and stuff, 3d algorithmic scatter brush
+
+make 3d bez line controller for abstraction
+insure we have abstracted 3d moveable item/point and can impliment it in many places
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+> I think how they shrink right now is okay. Let's wait for adding it so we can have a place tab. It would look pretty similar to the add tab I think but with the items to be placed. One thing I'm wondering though is how would that work with groups
