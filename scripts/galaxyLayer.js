@@ -20,7 +20,7 @@ export function createGalaxyLayer(rendering,store){
     /** @type {Set<()=>void>} */const settingsListeners=new Set();
     function notifySettings(){for(const listener of settingsListeners)listener();}
     /** @type {{time:number}[]} */const inputs=[];
-    const unsubscribe=store.subscribe(()=>{dirty=true;rendering.invalidate();});
+    const unsubscribe=store.subscribe(change=>{if(change.type==='atlas-updated')return;dirty=true;rendering.invalidate();});
     function sync(){
         if(!galaxies.length){backend?.dispose();backend=null;return;}
         if(!backend){backend=createGalaxyBackend(rendering.renderer,()=>rendering.invalidate());backend.configure(options);}
@@ -53,6 +53,9 @@ export function createGalaxyLayer(rendering,store){
     function removeStatus(view){const label=labels.get(view);if(label){if(label.showTimer!==null)window.clearTimeout(label.showTimer);if(label.hideTimer!==null)window.clearTimeout(label.hideTimer);label.element.remove();labels.delete(view);}}
     rendering.setBackgroundPass({enabled(){refresh();return galaxies.length>0;},draw(view){refresh();const ready=backend?.draw(view,convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly'));status(view,ready?'':backend?.stats().failure||'Streaming galaxy density...');}});
     return {
+        /** Artistic interpretation changes do not rebuild authored fields or density pages.
+         * @param {import('../libraries/atlas/materials.js').Material} material */
+        setMaterial(material){const {pigment,contours,grain,exposure,color,washOpacity,quantization,bandCount}=material;const patch={pigment,contours,grain,exposure,color,washOpacity,quantization,bandCount};if(Object.entries(patch).every(([key,value])=>options[/** @type {keyof typeof patch} */(key)]===value))return;options={...options,...patch};backend?.configure(patch);rendering.invalidate();notifySettings();},
         /** Needed even while no further input arrives: producers and GPU fences are
          * bounded and asynchronous; no CPU density baking runs on the UI thread. */
         prepare(count=1){refresh();backend?.beginFrame(count);if(!galaxies.length)for(const [view] of labels)status(view,'');},

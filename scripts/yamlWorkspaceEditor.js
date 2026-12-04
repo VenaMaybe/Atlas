@@ -1,5 +1,7 @@
 // @ts-check
 import { createYAMLDocumentView } from './yamlDocumentView.js';
+import { createAtlasDocumentView } from './atlasDocumentView.js';
+import { createDropdown } from '../libraries/blender-workspace/dropdown.js';
 let nextPanelId = 0;
 const panelMarkup = `<section id="yaml-panel" class="yaml-panel" data-editor-ui aria-label="Scene YAML editor">
                 <header class="yaml-toolbar">
@@ -50,24 +52,54 @@ const panelMarkup = `<section id="yaml-panel" class="yaml-panel" data-editor-ui 
  * @param {import('./selectionState.js').SelectionState} selection
  * @param {import('./editorUI.js').PanelActions} actions
  * @param {(host: HTMLElement) => void} maximize
+ * @param {import('./atlasDocuments.js').AtlasDocuments} documents
+ * @param {import('./editorCommands.js').EditorCommands} commands
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition}
  */
-export function createYAMLWorkspaceEditor(documentModel, selection, actions, maximize) {
+export function createYAMLWorkspaceEditor(documentModel, selection, actions, maximize, documents, commands) {
     return { label: 'YAML editor', icon: '?', symbol: 'article',
         create(host, saved, context) {
             host.classList.add('yaml-workspace-editor');
-            host.innerHTML = panelMarkup;
+            const state=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
+            let target=typeof state.target==='string'?state.target:'scene',following=state.followSelection===true;
+            // Presentation belongs to this editor window, not any shared document.
+            let wrap=typeof state.wrap==='boolean'?state.wrap:true;
+            const events=new AbortController();
+            const toolbar=document.createElement('div');toolbar.className='atlas-document-target';toolbar.dataset.editorUi='';
+            const select=document.createElement('select');select.setAttribute('aria-label','YAML document target');
+            const follow=document.createElement('input');follow.type='checkbox';follow.checked=following;
+            const label=document.createElement('label');label.append(follow,'Follow selection');label.title='Edit the selected object’s presentation; uncheck to keep the current document pinned.';
+            const recovery=document.createElement('button');recovery.textContent='Recover draft';recovery.type='button';
+            toolbar.append(select,label,recovery);
+            context.header.append(toolbar);
+            const targetDropdown=createDropdown(select);
+            /** @type {{resize:()=>void,dispose:()=>void}|null} */let view=null;
+            function renderTargets(){select.replaceChildren();for(const item of documents.list())select.add(new Option(item.name,item.key));if(![...select.options].some(o=>o.value===target))select.add(new Option('Missing target: '+target,target));select.value=target;targetDropdown.refresh();const drafts=documents.recovery();recovery.hidden=drafts.length===0;recovery.textContent=`Recover draft (${drafts.length})`;recovery.title=drafts[0]?'Recover retained draft: '+drafts[0].target:'';}
+            function mount(){
+            view?.dispose();host.innerHTML = panelMarkup;
+            const presentation={wrap,
+                /** @param {boolean} value */
+                onWrapChange(value){wrap=value;context.changed();}};
             const prefix = `yaml-window-${++nextPanelId}-`;
             for (const element of host.querySelectorAll('[id]')) {
                 if (!(element instanceof HTMLElement)) continue;
                 element.dataset.yamlElement = element.id;
                 element.id = prefix + element.id;
             }
-            const view = createYAMLDocumentView(host, documentModel, selection, actions, () => maximize(host), () => {
+            if(target!=='scene'){view=createAtlasDocumentView(host,documents.get(target),actions,()=>maximize(host),commands,presentation);renderTargets();return;}
+            view = createYAMLDocumentView(host, documentModel, selection, actions, () => maximize(host), () => {
                 context.openEditor({ editor: 'place', placement: 'floating', key: 'unplaced-yaml-items',
                     position: 'center', size: { width: 460, height: 350 } });
-            });
-            return { resize: view.resize, visibility(shown) { if (shown) view.resize(); }, dispose: view.dispose };
+            },presentation);
+            renderTargets();
+            }
+            select.addEventListener('change',()=>{target=select.value;following=false;follow.checked=false;mount();context.changed();},{signal:events.signal});
+            function followSelection(){const id=selection.getIds()[0];if(following&&id&&target!=='entity:'+id){target='entity:'+id;mount();context.changed();}}
+            follow.addEventListener('change',()=>{following=follow.checked;followSelection();context.changed();},{signal:events.signal});
+            recovery.addEventListener('click',()=>actions.run(()=>{target=documents.recover(0);following=false;follow.checked=false;mount();context.changed();}),{signal:events.signal});
+            const unselect=selection.subscribe(followSelection),unlist=documents.subscribe(renderTargets);
+            mount();followSelection();
+            return {save:()=>({target,followSelection:following,wrap}),resize:()=>view?.resize(),visibility(shown) { if (shown) view?.resize(); }, dispose(){events.abort();unselect();unlist();targetDropdown.dispose();toolbar.remove();view?.dispose();} };
         }
     };
 }

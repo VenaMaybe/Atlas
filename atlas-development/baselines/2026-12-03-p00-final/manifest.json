@@ -1,0 +1,58 @@
+{
+  "baseline.json": {
+    "bytes": 113148,
+    "sha256": "84ef7aa28508bf7f00bfdf53b288b5f5869379cbd504298fac1abe768b778029"
+  },
+  "dark-dense-dpr1.webp": {
+    "bytes": 48700,
+    "sha256": "b3ca8ccbab0b9e4b8d5c259a8c06354b41dfd8bcf48f622a79dfc6b275a1c8de"
+  },
+  "dark-exterior-dpr1.webp": {
+    "bytes": 46068,
+    "sha256": "2da80c2953457cb2e6034822e79ec36ccb1d3566a01bad5a029c58721f33aa49"
+  },
+  "dark-interior-dpr1.webp": {
+    "bytes": 46560,
+    "sha256": "cb46561cca84ec0ff41eb23266398a08272a3b9ac8e2028b474d5332b037f67f"
+  },
+  "experiments.json": {
+    "bytes": 6308,
+    "sha256": "38482e4af541aa65503210d633616967d82be1191bea06b8ec4f578a6509a0ea"
+  },
+  "light-dense-dpr1.webp": {
+    "bytes": 41010,
+    "sha256": "7bf1ee51e3a9c29e8d0babe927213b7b532c2070107f66f3a13c85bb175c9c4a"
+  },
+  "light-exterior-dpr1.webp": {
+    "bytes": 39868,
+    "sha256": "dcf4f518b72d6e1050cf7af279f9c3e26e80b15a5abc06b9ec46601e2437746e"
+  },
+  "light-interior-dpr1.webp": {
+    "bytes": 37746,
+    "sha256": "296e1e94974098b91e6e2eceba308a615f133c30d9b77213d678595e7e5acf58"
+  },
+  "light-interior-dpr2-unselected.webp": {
+    "bytes": 66966,
+    "sha256": "1251ab21792bfaf9dc285698b83387b33664e1ca62bc11a9f7df6aa14ab0c2f3"
+  },
+  "motion-samples.json.gz": {
+    "bytes": 29085,
+    "sha256": "d17774fb23250e0948b5c7e4ee85b39f40777704a585c696aa3843e59a43d278"
+  },
+  "motion.json": {
+    "bytes": 15668,
+    "sha256": "0fbee3a0aefb6773bbd437134e3d8910e2a820522327cb83190c13f066766915"
+  },
+  "README.md": {
+    "bytes": 9173,
+    "sha256": "82d54767945df8ffa1d1dc1af67165ff586a3ebc6eadc430273ad471aea36135"
+  },
+  "samples.json.gz": {
+    "bytes": 915132,
+    "sha256": "edd0db2b26b93edeb87c218aeecb76d2505699d605775edf76bd07709d1f3dd8"
+  },
+  "summary.json": {
+    "bytes": 9924,
+    "sha256": "cc43a98d1427ef8c7dba2e3ae3acea195439425c0ee151e061120f93db91532e"
+  }
+}

@@ -70,6 +70,10 @@ the mouse. Scroll during the drag to change the perpendicular coordinate; Shift-
 times finer. Release to commit one undoable move; Escape or right-click cancels and keeps
 selection. Selected objects move together, and a moved group carries its contents without
 moving selected descendants twice. Main and attached entries must move with their parent.
+Picking treats containers spanning at most 32 screen pixels as one group, independently in
+each map and regardless of group display mode. Zoom in to resolve individual members, or
+enter a container to edit its contents directly. Main markers move their movable parent;
+nearly overlapping body/footprint handles favor moving across the ground rather than height.
 Empty-space dragging still navigates the camera, and Shift-drag still selects a box.
 Shift-click adds an object to the selection or removes an already selected object;
 Shift-clicking empty space preserves the selection. A plain click selects only its target.
@@ -423,6 +427,12 @@ Start with `scripts/map.js`, which connects the store, tools, rendering and cont
 preferences. `visualAssets.js` owns all geometric shapes and materials. `projectData.js` owns
 types, JSON validation and migration. `projectControls.js` owns file downloads/opening.
 The small flat modules are listed in [dictionary.md](dictionary.md).
+
+## Atlas styles (P01)
+
+Choose **Theme** in a window's editor selector, then choose **Atlas style → Atlas** for the coordinated atlas palette. Compatibility retains the previous look. The atlas light/dark switch stays independent of the UI theme and device quality. The selected style saves with the project and supports undo; existing project versions 1–4 migrate to version 5 with an explicit compatibility style.
+
+The renderer-independent style validator/resolver is in [libraries/atlas](libraries/atlas/README.md). It supports custom style inheritance, ordered ordinary-name rules, entity overrides and bounded expressions. The shared style YAML/options editors are the next development stage; [the plan](atlas-development/plan.md) records implementation status.
 
 ## Parked CSV work
 

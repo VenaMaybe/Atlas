@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "recordedAt": "2026-12-03T22:07:40.678Z",
+  "node": "v26.13.1",
+  "frames": 153,
+  "maplibreCommit": "5664da207beb111cc55be830206f2852e43c80ea",
+  "labels": {
+    "singleRight": {
+      "frames": 153,
+      "meanPlaced": 6.758169934640523,
+      "meanImportance": 298.37254901960785,
+      "anchorSwitches": 0,
+      "commonVisibleTransitions": 887,
+      "visibilityTransitions": 285,
+      "labelOverlaps": 0,
+      "cpuMsPerFrame": {
+        "count": 153,
+        "median": 0.29869999999999663,
+        "p95": 0.9165999999999599,
+        "max": 19.556599999999975
+      }
+    },
+    "eightAnchors": {
+      "frames": 153,
+      "meanPlaced": 19.313725490196077,
+      "meanImportance": 843.3398692810457,
+      "anchorSwitches": 307,
+      "commonVisibleTransitions": 2513,
+      "visibilityTransitions": 860,
+      "labelOverlaps": 0,
+      "cpuMsPerFrame": {
+        "count": 153,
+        "median": 0.5493000000000166,
+        "p95": 2.0721999999999525,
+        "max": 2.649499999999989
+      }
+    },
+    "retainedFlat": {
+      "frames": 153,
+      "meanPlaced": 19.18954248366013,
+      "meanImportance": 840.7712418300654,
+      "anchorSwitches": 161,
+      "commonVisibleTransitions": 2515,
+      "visibilityTransitions": 819,
+      "labelOverlaps": 0,
+      "cpuMsPerFrame": {
+        "count": 153,
+        "median": 0.4730000000000132,
+        "p95": 1.507600000000025,
+        "max": 3.8792000000000257
+      }
+    },
+    "maplibreGrid": {
+      "frames": 153,
+      "meanPlaced": 19.18954248366013,
+      "meanImportance": 840.7712418300654,
+      "anchorSwitches": 161,
+      "commonVisibleTransitions": 2515,
+      "visibilityTransitions": 819,
+      "labelOverlaps": 0,
+      "cpuMsPerFrame": {
+        "count": 153,
+        "median": 2.1988000000000056,
+        "p95": 3.3699000000000296,
+        "max": 7.872600000000034
+      }
+    }
+  },
+  "transport": {
+    "homogeneous": {
+      "transmittance": 0.049787068367863944,
+      "radiance": 2.2171635071416507
+    },
+    "subdivisions": [
+      {
+        "count": 1,
+        "value": {
+          "transmittance": 0.049787068367863944,
+          "radiance": 2.2171635071416507
+        },
+        "error": 0
+      },
+      {
+        "count": 7,
+        "value": {
+          "transmittance": 0.04978706836786394,
+          "radiance": 2.217163507141651
+        },
+        "error": 4.440892098500626e-16
+      },
+      {
+        "count": 128,
+        "value": {
+          "transmittance": 0.04978706836786389,
+          "radiance": 2.2171635071416516
+        },
+        "error": 8.881784197001252e-16
+      }
+    ],
+    "foregroundDust": {
+      "transmittance": 0.1353352832366127,
+      "radiance": 0.1353352832366127
+    },
+    "backgroundDust": {
+      "transmittance": 0.1353352832366127,
+      "radiance": 1
+    },
+    "physicalUnits": [
+      {
+        "unitLy": 1,
+        "value": {
+          "transmittance": 0.049787068367863944,
+          "radiance": 2.2171635071416507
+        }
+      },
+      {
+        "unitLy": 1000,
+        "value": {
+          "transmittance": 0.049787068367863944,
+          "radiance": 2.2171635071416507
+        }
+      },
+      {
+        "unitLy": 50000,
+        "value": {
+          "transmittance": 0.049787068367863944,
+          "radiance": 2.2171635071416507
+        }
+      }
+    ],
+    "vacuumEmission": {
+      "transmittance": 1,
+      "radiance": 7
+    },
+    "pages": [
+      {
+        "slots": 128,
+        "rgba32fBytes": 20155392,
+        "twoRgba16fBytes": 20155392,
+        "twoRgba32fBytes": 40310784,
+        "note": "Texture payload only; node table, CPU copies, images and allocation overhead excluded."
+      },
+      {
+        "slots": 512,
+        "rgba32fBytes": 47775744,
+        "twoRgba16fBytes": 47775744,
+        "twoRgba32fBytes": 95551488,
+        "note": "Texture payload only; node table, CPU copies, images and allocation overhead excluded."
+      }
+    ],
+    "halfFloat": [
+      {
+        "value": 0,
+        "quantized": 0,
+        "overflow": false,
+        "relativeError": null
+      },
+      {
+        "value": 1e-8,
+        "quantized": 0,
+        "overflow": false,
+        "relativeError": 1
+      },
+      {
+        "value": 0.00001,
+        "quantized": 0.000010013580322265625,
+        "overflow": false,
+        "relativeError": 0.001358032226562418
+      },
+      {
+        "value": 0.1,
+        "quantized": 0.0999755859375,
+        "overflow": false,
+        "relativeError": 0.0002441406250000555
+      },
+      {
+        "value": 1,
+        "quantized": 1,
+        "overflow": false,
+        "relativeError": 0
+      },
+      {
+        "value": 100,
+        "quantized": 100,
+        "overflow": false,
+        "relativeError": 0
+      },
+      {
+        "value": 10000,
+        "quantized": 10000,
+        "overflow": false,
+        "relativeError": 0
+      },
+      {
+        "value": 1000000,
+        "quantized": null,
+        "overflow": true,
+        "relativeError": null
+      }
+    ],
+    "implication": "Equal total dust/emission columns can have different radiance. Integral-only RGBA cannot recover their order."
+  },
+  "projection": {
+    "directionCount": 7,
+    "directRoundTripErrorDegrees": {
+      "count": 7,
+      "median": 3.5083546492674384e-15,
+      "p95": 1.1757383346676314e-14,
+      "max": 1.1757383346676314e-14
+    },
+    "cubemap": [
+      {
+        "faceSize": 256,
+        "errorDegrees": {
+          "count": 7,
+          "median": 0.3165141946616531,
+          "p95": 0.3165142351758847,
+          "max": 0.3165142351758847
+        },
+        "rgba16fColorBytes": 3145728,
+        "rgba32fColorBytes": 6291456
+      },
+      {
+        "faceSize": 512,
+        "errorDegrees": {
+          "count": 7,
+          "median": 0.1582582844643481,
+          "p95": 0.15825832497857711,
+          "max": 0.15825832497857711
+        },
+        "rgba16fColorBytes": 12582912,
+        "rgba32fColorBytes": 25165824
+      }
+    ],
+    "limitations": "Seven axis/seam/pole/corner probes, nearest-texel error only; not a scene render, filtering/seam solution, editing adapter or GPU cost comparison."
+  },
+  "caveat": "Label metrics compare prototype policies using measured 12px sans-serif name widths and conservative 24px marker boxes; this is not a production integration or current-engine output count."
+}

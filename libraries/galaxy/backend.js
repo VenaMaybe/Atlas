@@ -6,7 +6,7 @@ import { planView, projectMoments, projectBounds } from './planner.js';
 import { transformedBounds } from './spatial.js';
 import { createSourceIndex } from './spatial.js';
 import { withRenderState } from './renderState.js';
-import { cartographicAlphaBody } from './material.js';
+import { watercolorAlphaBody } from './material.js';
 import { sparseShader } from './sparseShader.js';
 import { changedRegion } from './invalidation.js';
 import { sourcePoint } from './spatial.js';
@@ -21,11 +21,11 @@ import { worldCacheSources, changedWorldRegion } from './worldCache.js';
 const vertex='varying vec2 screen;void main(){screen=position.xy;gl_Position=vec4(position.xy,0.,1.);}';
 const sharedWorldThreshold=8;
 /** @typedef {import('./planner.js').View} View */
-/** @typedef {{pixelBudget:number,pixelBudgetUnit:'pixels'|'percent',maxLevel:number|null,densityBlocks:number,steps:number,errorPixels:number,exposure:number,fade:boolean,symbols:boolean,pigment:number,contours:number,grain:number,debugMode:number,debugLayers:number,debugRayCount:number,debugCull:boolean,debugBackfaces:boolean,debugOpacity:number,debugFirstHit:boolean,debugSlice:number,debugDensity:number,debugVoxelLimit:number,maxInFlight:number}} Settings */
+/** @typedef {{pixelBudget:number,pixelBudgetUnit:'pixels'|'percent',maxLevel:number|null,densityBlocks:number,steps:number,errorPixels:number,exposure:number,fade:boolean,symbols:boolean,pigment:number,contours:number,grain:number,color:string,washOpacity:number,quantization:number,bandCount:number,debugMode:number,debugLayers:number,debugRayCount:number,debugCull:boolean,debugBackfaces:boolean,debugOpacity:number,debugFirstHit:boolean,debugSlice:number,debugDensity:number,debugVoxelLimit:number,maxInFlight:number}} Settings */
 /** @type {Readonly<Settings>} */
-export const defaultBackendSettings=Object.freeze({pixelBudget:1200000,pixelBudgetUnit:'pixels',maxLevel:null,densityBlocks:512,steps:64,errorPixels:1.5,exposure:1,fade:false,symbols:false,pigment:.65,contours:.28,grain:.25,debugMode:0,debugLayers:0,debugRayCount:25,debugCull:false,debugBackfaces:true,debugOpacity:1,debugFirstHit:false,debugSlice:.5,debugDensity:.05,debugVoxelLimit:30000,maxInFlight:1});
+export const defaultBackendSettings=Object.freeze({pixelBudget:1200000,pixelBudgetUnit:'pixels',maxLevel:null,densityBlocks:512,steps:64,errorPixels:1.5,exposure:1,fade:false,symbols:false,pigment:.65,contours:.28*.28/.85,grain:.25,color:'#7fa9b5',washOpacity:1,quantization:0,bandCount:7,debugMode:0,debugLayers:0,debugRayCount:25,debugCull:false,debugBackfaces:true,debugOpacity:1,debugFirstHit:false,debugSlice:.5,debugDensity:.05,debugVoxelLimit:30000,maxInFlight:1});
 /** @param {Settings} input */
-export function validateBackendSettings(input){const next={...input};if(!['pixels','percent'].includes(next.pixelBudgetUnit)||next.maxLevel!==null&&(!Number.isInteger(next.maxLevel)||next.maxLevel<0||next.maxLevel>2147483647)||['debugCull','debugBackfaces','debugFirstHit'].some(k=>typeof next[/** @type {'debugCull'|'debugBackfaces'|'debugFirstHit'} */(k)]!=='boolean')||next.debugOpacity<0||next.debugOpacity>1||!Number.isInteger(next.debugLayers)||next.debugLayers<0||next.debugLayers>31||!Number.isInteger(next.debugRayCount)||next.debugRayCount<1||next.debugRayCount>1024||!Number.isInteger(next.debugVoxelLimit)||next.debugVoxelLimit<1||next.debugVoxelLimit>250000||!Number.isInteger(next.densityBlocks)||next.densityBlocks<1||next.densityBlocks>2048||Object.keys(next).some(k=>!(k in defaultBackendSettings))||typeof next.fade!=='boolean'||typeof next.symbols!=='boolean'||!Object.entries(next).every(([k,v])=>k==='maxLevel'?v===null||typeof v==='number'&&Number.isFinite(v):k==='pixelBudgetUnit'?v==='pixels'||v==='percent':['fade','symbols','debugCull','debugBackfaces','debugFirstHit'].includes(k)?typeof v==='boolean':typeof v==='number'&&Number.isFinite(v))||![1,2].includes(next.maxInFlight)||!Number.isInteger(next.debugMode)||next.debugMode<0||next.debugMode>6||next.debugDensity<0||next.debugDensity>1||next.debugSlice<0||next.debugSlice>1||(next.pixelBudgetUnit==='pixels'?(!Number.isInteger(next.pixelBudget)||next.pixelBudget<1||next.pixelBudget>16000000):(next.pixelBudget<=0||next.pixelBudget>100))||!Number.isInteger(next.steps)||next.steps<1||next.steps>2147483647||next.errorPixels<.25||next.errorPixels>16||next.exposure<=0||next.exposure>1e20||['pigment','contours','grain'].some(k=>next[/** @type {'pigment'|'contours'|'grain'} */(k)]<0||next[/** @type {'pigment'|'contours'|'grain'} */(k)]>1))throw Error('Invalid galaxy backend settings.');return {...next};}
+export function validateBackendSettings(input){const next={...input};if(typeof next.color!=='string'||!/^#[0-9a-f]{6}$/i.test(next.color)||!Number.isInteger(next.bandCount)||next.bandCount<2||next.bandCount>256||!['pixels','percent'].includes(next.pixelBudgetUnit)||next.maxLevel!==null&&(!Number.isInteger(next.maxLevel)||next.maxLevel<0||next.maxLevel>2147483647)||['debugCull','debugBackfaces','debugFirstHit'].some(k=>typeof next[/** @type {'debugCull'|'debugBackfaces'|'debugFirstHit'} */(k)]!=='boolean')||next.debugOpacity<0||next.debugOpacity>1||!Number.isInteger(next.debugLayers)||next.debugLayers<0||next.debugLayers>31||!Number.isInteger(next.debugRayCount)||next.debugRayCount<1||next.debugRayCount>1024||!Number.isInteger(next.debugVoxelLimit)||next.debugVoxelLimit<1||next.debugVoxelLimit>250000||!Number.isInteger(next.densityBlocks)||next.densityBlocks<1||next.densityBlocks>2048||Object.keys(next).some(k=>!(k in defaultBackendSettings))||typeof next.fade!=='boolean'||typeof next.symbols!=='boolean'||!Object.entries(next).every(([k,v])=>k==='maxLevel'?v===null||typeof v==='number'&&Number.isFinite(v):k==='color'?typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v):k==='pixelBudgetUnit'?v==='pixels'||v==='percent':['fade','symbols','debugCull','debugBackfaces','debugFirstHit'].includes(k)?typeof v==='boolean':typeof v==='number'&&Number.isFinite(v))||![1,2].includes(next.maxInFlight)||!Number.isInteger(next.debugMode)||next.debugMode<0||next.debugMode>6||next.debugDensity<0||next.debugDensity>1||next.debugSlice<0||next.debugSlice>1||(next.pixelBudgetUnit==='pixels'?(!Number.isInteger(next.pixelBudget)||next.pixelBudget<1||next.pixelBudget>16000000):(next.pixelBudget<=0||next.pixelBudget>100))||!Number.isInteger(next.steps)||next.steps<1||next.steps>2147483647||next.errorPixels<.25||next.errorPixels>16||next.exposure<=0||next.exposure>1e20||['pigment','contours','grain','washOpacity','quantization'].some(k=>next[/** @type {'pigment'|'contours'|'grain'|'washOpacity'|'quantization'} */(k)]<0||next[/** @type {'pigment'|'contours'|'grain'|'washOpacity'|'quantization'} */(k)]>1))throw Error('Invalid galaxy backend settings.');return {...next};}
 /** Legacy single-mode callers can coexist with independent debug flags.
  * @param {Settings} current @param {Partial<Settings>} patch */
 export function patchBackendSettings(current,patch){const next={...current,...patch};if(patch.pixelBudget!==undefined&&patch.pixelBudgetUnit===undefined)next.pixelBudgetUnit='pixels';if(patch.debugMode!==undefined&&patch.debugLayers===undefined)next.debugLayers=({0:0,1:1,2:2,3:0,4:0,5:4,6:8})[patch.debugMode]??0;return validateBackendSettings(next);}
@@ -67,10 +67,10 @@ export function createGalaxyBackend(renderer,changed){
         atlasSide:{value:atlas.side},atlasSize:{value:atlas.size},lodError:{value:1.5},exposure:{value:1},basis:{value:new THREE.Matrix3()},cameraFrame:{value:new THREE.Vector3()},lodCameraFrame:{value:new THREE.Vector3()},lodOrthographic:{value:true},lens:{value:new THREE.Vector4()},orthographic:{value:true},steps:{value:64},maxLevel:{value:-1}};
     const material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:sparseShader,uniforms,depthTest:false,depthWrite:false,blending:THREE.NoBlending});
     const scene=new THREE.Scene(),quad=new THREE.Mesh(geometry,material);quad.frustumCulled=false;scene.add(quad);
-    const composite=new THREE.ShaderMaterial({vertexShader:vertex,depthTest:false,depthWrite:false,transparent:true,uniforms:{map:{value:/** @type {THREE.Texture|null} */(null)},ink:{value:new THREE.Color('#7fa9b5')},pigment:{value:.65},contour:{value:.28},style:{value:0},grain:{value:.25},fade:{value:1},debugMode:{value:0}},
-        fragmentShader:`varying vec2 screen;uniform sampler2D map;uniform vec3 ink;uniform float pigment,contour,grain,fade;uniform int style,debugMode;
+    const composite=new THREE.ShaderMaterial({vertexShader:vertex,depthTest:false,depthWrite:false,transparent:true,uniforms:{map:{value:/** @type {THREE.Texture|null} */(null)},ink:{value:new THREE.Color('#7fa9b5')},pigment:{value:.65},contour:{value:.28},washOpacity:{value:1},quantization:{value:0},bandCount:{value:7},grain:{value:.25},fade:{value:1},debugMode:{value:0}},
+        fragmentShader:`varying vec2 screen;uniform sampler2D map;uniform vec3 ink;uniform float pigment,contour,grain,fade,washOpacity,quantization,bandCount;uniform int debugMode;
         void main(){vec4 field=texture2D(map,screen*.5+.5);if(debugMode==1){gl_FragColor=vec4(field.rgb,1.);}else if(debugMode>=5){gl_FragColor=field;}else{float optical=max(0.,field.r+field.b),peak=field.a;
-            ${cartographicAlphaBody}
+            ${watercolorAlphaBody}
             alpha=1.-(1.-alpha)*exp(-field.g);float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
             gl_FragColor=vec4(ink,clamp(alpha*fade*(1.-grain*.35*n),0.,.98));}
 #include <colorspace_fragment>
@@ -207,6 +207,8 @@ export function createGalaxyBackend(renderer,changed){
         beginFrame(count){visibleCount=Math.max(1,count);cache.beginFrame();if(inFlight.length)poll();if(requests.size)changed();},
         /** @param {Partial<Settings>} patch */
         configure(patch){const next=patchBackendSettings(settings,patch);
+            const changes=Object.keys(next).filter(key=>next[/** @type {keyof Settings} */(key)]!==settings[/** @type {keyof Settings} */(key)]);
+            if(!changes.length)return;
             if(next.densityBlocks!==settings.densityBlocks){
                 // Construct replacement storage before releasing the current cache.
                 const nextCache=createPageCache({slots:next.densityBlocks,changed:()=>{atlas.changed();dirty();},produced:page=>atlas.produced(page)});
@@ -215,7 +217,10 @@ export function createGalaxyBackend(renderer,changed){
                 uniforms.atlas.value=atlas.texture;uniforms.nodes.value=atlas.nodes;
                 uniforms.atlasSide.value=atlas.side;uniforms.atlasSize.value=atlas.size;
             }
-            settings=next;dirty();},
+            settings=next;
+            // These are final ink-composite controls. Reuse the integrated field
+            // image and resident density; exposure still requires ray integration.
+            if(changes.every(key=>['pigment','contours','grain','color','washOpacity','quantization','bandCount'].includes(key)))changed();else dirty();},
         /** Freeze selection cameras, not navigation, authored data or cache generation.
          * @param {boolean} frozen */
         freezeLodCameras(frozen){if(frozen===lodFrozen)return;
@@ -293,7 +298,7 @@ export function createGalaxyBackend(renderer,changed){
                 if(!bound.ready||atlas.stats().queuedUploads)changed();
             }
             if(!virtualPass){
-                composite.uniforms.debugMode.value=flags&1?1:0;composite.uniforms.map.value=image.target.texture;composite.uniforms.pigment.value=settings.pigment;composite.uniforms.contour.value=settings.contours;composite.uniforms.grain.value=settings.grain;composite.uniforms.fade.value=settings.fade?THREE.MathUtils.smoothstep(spanLy,400,18000):1;renderer.render(compositeScene,camera);
+                composite.uniforms.ink.value.set(settings.color);composite.uniforms.washOpacity.value=settings.washOpacity;composite.uniforms.quantization.value=settings.quantization;composite.uniforms.bandCount.value=settings.bandCount;composite.uniforms.debugMode.value=flags&1?1:0;composite.uniforms.map.value=image.target.texture;composite.uniforms.pigment.value=settings.pigment;composite.uniforms.contour.value=settings.contours;composite.uniforms.grain.value=settings.grain;composite.uniforms.fade.value=settings.fade?THREE.MathUtils.smoothstep(spanLy,400,18000):1;renderer.render(compositeScene,camera);
                 if(image.overlay){overlayMaterial.uniforms.map.value=image.overlay.texture;renderer.render(overlayScene,camera);}
                 const frozen=lodFrozen?lodCameras.get(view):null,frozenImage=frozen?images.get(frozen.view):null;
                 if(frozenImage?.draws){const factor=Math.min(240/frozenImage.target.width,160/frozenImage.target.height,.4*buffer.x/frozenImage.target.width),w=Math.max(1,Math.floor(frozenImage.target.width*factor)),h=Math.max(1,Math.floor(frozenImage.target.height*factor));

@@ -9,12 +9,13 @@ export { GALACTIC_SPACE_ID } from "./projectData.js";
 /** @typedef {import('./projectData.js').CelestialEntity} CelestialEntity */
 /** @typedef {import('./projectData.js').CelestialGroup} CelestialGroup */
 /** @typedef {import('./projectData.js').CelestialObject} CelestialObject */
-/** @typedef {{type: 'entity-added' | 'entity-updated' | 'entity-removed' | 'project-updated' | 'project-replaced', entity?: CelestialEntity}} WorldChange */
+/** @typedef {{type: 'entity-added' | 'entity-updated' | 'entity-removed' | 'project-updated' | 'project-replaced' | 'atlas-updated', entity?: CelestialEntity}} WorldChange */
 /** @typedef {{placed?: boolean, tags?: string[], name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition}} EntityChanges */
 
 /** Plain world records. Group membership and coordinate anchors are separate relationships. */
 export function createWorldStore() {
     let project = emptyProject();
+    const revisions = { world: 0, atlas: 0 };
     /** @type {Set<(change: WorldChange) => void>} */
     const listeners = new Set();
 
@@ -26,6 +27,7 @@ export function createWorldStore() {
     /** Atomic replacement is reserved for opening a different project. @param {unknown} value */
     function replaceProject(value) {
         project = validateProject(value);
+        revisions.world++; revisions.atlas++;
         notify({ type: "project-replaced" });
     }
 
@@ -34,6 +36,10 @@ export function createWorldStore() {
         const next = validateProject(value);
         const previous = project;
         project = next;
+        const atlasChanged=JSON.stringify(previous.atlas) !== JSON.stringify(next.atlas);
+        if (atlasChanged) revisions.atlas++;
+        if (JSON.stringify({...previous,atlas:null}) !== JSON.stringify({...next,atlas:null})) revisions.world++;
+        if (atlasChanged) notify({type:'atlas-updated'});
         if (JSON.stringify([previous.project, previous.spaces, previous.sources, previous.sceneYAML, previous.sceneBindings]) !==
             JSON.stringify([next.project, next.spaces, next.sources, next.sceneYAML, next.sceneBindings])) notify({ type: "project-updated" });
         const oldEntities = new Map([...previous.celestialGroups, ...previous.celestialObjects].map(entity => [entity.id, entity]));
@@ -54,6 +60,10 @@ export function createWorldStore() {
         next.project = { title: details.title.trim(), description: details.description };
         restoreSnapshot(next);
     }
+
+    /** Atlas edits share validated snapshots and history with scene edits.
+     * @param {import('../libraries/atlas/styles.js').Atlas} atlas */
+    function updateAtlas(atlas) { const next=getSnapshot();next.atlas=structuredClone(atlas);restoreSnapshot(next); }
 
     /** @param {string} id */
     function getSpace(id) { return structuredClone(project.spaces.find(space => space.id === id) ?? null); }
@@ -241,6 +251,8 @@ export function createWorldStore() {
 
     /** @param {import('./projectData.js').Project} next */
     function prunePrimaries(next) {
+        const ids=new Set([...next.celestialGroups,...next.celestialObjects].map(entity=>entity.id));
+        next.atlas.entityOverrides=next.atlas.entityOverrides.filter(entry=>ids.has(entry.entityId));
         for (const group of next.celestialGroups) {
             const descendants = getDescendantIds(next, group.id);
             group.primaryObjectIds = group.primaryObjectIds.filter(id => descendants.has(id) && next.celestialObjects.some(body => body.id === id));
@@ -256,6 +268,7 @@ export function createWorldStore() {
 
     return { getSpace, getEntity, getEntities, getCelestialGroups, getCelestialObjects, getChildren,
         addSpace, addCelestialGroup, addCelestialObject, updateEntity, groupEntities, ungroupCelestialGroups,
-        removeEntities, updateProjectDetails, replaceProject, restoreSnapshot, getSnapshot, subscribe };
+        removeEntities, updateProjectDetails, updateAtlas, replaceProject, restoreSnapshot, getSnapshot, subscribe,
+        getRevisions:()=>({...revisions}) };
 }
 /** @typedef {ReturnType<typeof createWorldStore>} WorldStore */

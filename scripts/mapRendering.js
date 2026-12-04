@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import { withRenderState } from '../libraries/galaxy/renderState.js';
+import { withCameraRelativeCulling } from './cameraVisibility.js';
 /** @typedef {{enabled:()=>boolean,draw:(view:import('./views.js').View)=>void}} BackgroundPass */
 
 /** One GPU owner for the map session. Windows keep their own display/input canvas;
@@ -97,10 +98,10 @@ export function createMapRendering(onRestore = () => {}) {
                         // Paper is owned by the map. Scene overlays retain their
                         // existing depth behavior above the combined pigment image.
                         scene.background=null;
-                        renderer.render(scene,view.camera);
+                        withCameraRelativeCulling(scene,view.camera,()=>renderer.render(scene,view.camera));
                     });
                 } finally {scene.background=background;}
-            } else renderer.render(scene, view.camera);
+            } else withCameraRelativeCulling(scene,view.camera,()=>renderer.render(scene,view.camera));
             // Copy exact drawing-buffer pixels; CSS size and device pixel ratio are
             // identical to the previous per-window WebGL output.
             surface.image.drawImage(renderer.domElement, 0, 0);

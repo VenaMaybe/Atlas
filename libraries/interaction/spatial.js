@@ -11,7 +11,8 @@ export function projectPoint(position, camera, size) {
         .sub(camera.getWorldPosition(new Vector3()))
         .applyQuaternion(camera.getWorldQuaternion(new Quaternion()).invert());
     const depth = -local.z;
-    if (depth <= 0) return null;
+    // Orthographic columns have no vanishing eye plane and may use a signed near.
+    if (depth <= 0 && !(camera instanceof THREE.OrthographicCamera)) return null;
     local.applyMatrix4(camera.projectionMatrix);
     return { x: (local.x + 1) * size.width / 2,
         y: (1 - local.y) * size.height / 2, depth };

@@ -102,6 +102,11 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         history.execute("edit project details", () => store.updateProjectDetails(details));
     }
+    /** @param {import('../libraries/atlas/styles.js').Atlas} atlas @param {string} [mergeKey] */
+    function editAtlas(atlas, mergeKey) {
+        requireIdle();
+        history.execute('edit atlas style',()=>store.updateAtlas(atlas),mergeKey,'atlas');
+    }
 
     function groupSelected() {
         requireIdle();
@@ -236,7 +241,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         navigation.reset();
     }
-    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, groupSelected, ungroupSelected, deleteSelected,
+    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, editAtlas, groupSelected, ungroupSelected, deleteSelected,
         importCatalog, openProject, undo, redo, focusEntity, frameSelected, enterCelestialGroup, canEnterSelectedGroup, enterSelectedGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

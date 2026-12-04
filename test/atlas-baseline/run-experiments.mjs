@@ -1,0 +1,21 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import assert from 'node:assert/strict';
+import { compareLabels, transportExperiment, projectionExperiment } from './experiments.mjs';
+const directory = process.argv[2];
+if (!directory) throw Error('Usage: node test/atlas-baseline/run-experiments.mjs <baseline-directory>');
+const runs = JSON.parse(gunzipSync(await fs.readFile(path.join(directory, 'samples.json.gz'))));
+const frames = runs.flatMap(run => run.data.labelFrames);
+assert.ok(frames.length > 10, 'use real moving-camera projections');
+const labels = compareLabels(frames), transport = transportExperiment(), projection = projectionExperiment();
+assert.ok(Object.values(labels).every(result => result.labelOverlaps === 0));
+assert.ok(transport.subdivisions.every(row => row.error < 1e-12));
+assert.ok(transport.physicalUnits.every(row => Math.abs(row.value.radiance - transport.homogeneous.radiance) < 1e-12));
+assert.ok(transport.foregroundDust.radiance < transport.backgroundDust.radiance);
+assert.ok(projection.directRoundTripErrorDegrees.max < 1e-10);
+const audit = JSON.parse(await fs.readFile(new URL('./vendor/maplibre/audit.json', import.meta.url)));
+const report = { version: 1, recordedAt: new Date().toISOString(), node: process.version, frames: frames.length, maplibreCommit: audit.commit,
+    labels, transport, projection, caveat: 'Label metrics compare prototype policies using measured 12px sans-serif name widths and conservative 24px marker boxes; this is not a production integration or current-engine output count.' };
+await fs.writeFile(path.join(directory, 'experiments.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));

@@ -42,6 +42,14 @@ export function createFloorPointer() {
             ray.origin.add(offset);
             ray.direction.set(0, 0, -1).applyQuaternion(rotation);
         }
+        if (camera instanceof THREE.OrthographicCamera) {
+            // The visible orthographic column extends in both directions from
+            // the eye; a forward-only ray drops the rear half of a zoomed-out grid.
+            const denominator = floor.normal.dot(ray.direction);
+            const distance = floor.distanceToPoint(ray.origin);
+            if (denominator === 0) return distance === 0 ? result.copy(ray.origin).add(origin) : null;
+            return result.copy(ray.direction).multiplyScalar(-distance / denominator).add(ray.origin).add(origin);
+        }
         const hit = ray.intersectPlane(floor, result);
         return hit ? hit.add(origin) : null;
     }

@@ -112,6 +112,8 @@ export function projectFromYAML(text, base = emptyProject()) {
             !next.spaces.some(nextSpace => nextSpace.id === space.id)) next.spaces.push(structuredClone(space));
     }
     next.sceneYAML = changedDocument ? doc.toString({ indent: 4, lineWidth: 0 }) : text;
+    const atlasEntityIds=new Set([...next.celestialGroups,...next.celestialObjects].map(entity=>entity.id));
+    next.atlas.entityOverrides=next.atlas.entityOverrides.filter(entry=>atlasEntityIds.has(entry.entityId));
     return validateProject(next);
 }
 

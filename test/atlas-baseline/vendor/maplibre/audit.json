@@ -1,0 +1,246 @@
+{
+  "commit": "5664da207beb111cc55be830206f2852e43c80ea",
+  "retrievedAt": "2026-12-03T21:52:37.110Z",
+  "files": {
+    "src/symbol/grid_index.ts": {
+      "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/5664da207beb111cc55be830206f2852e43c80ea/src/symbol/grid_index.ts",
+      "sha256": "cc6e8998da610f35c6dbd26511a32833ec95c55bc86f52bd511107741db1c1f9",
+      "bytes": 15566,
+      "imports": [
+        {
+          "specifier": "../style/style_layer/overlap_mode.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    "src/symbol/placement.ts": {
+      "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/5664da207beb111cc55be830206f2852e43c80ea/src/symbol/placement.ts",
+      "sha256": "0f1ce85d54a3c19e6c72c4a87296fbcd7d597e2c78003b949bf6efb6b83ad26a",
+      "bytes": 66521,
+      "imports": [
+        {
+          "specifier": "./collision_index.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../data/extent.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./symbol_size.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./projection.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./symbol_layout.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./shaping.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../source/pixels_to_tile_units.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "@mapbox/point-geometry",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../style/style_layer/overlap_mode.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../style/style_layer/variable_text_anchor.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../util/util.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../data/bucket/symbol_attributes.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../camera/camera_math_factory.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "gl-matrix",
+          "typeOnly": true
+        },
+        {
+          "specifier": "./collision_index.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../style/style_layer.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../style/properties.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../style/style_layer/symbol_style_layer_properties.g.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../tile/tile.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../data/bucket/symbol_bucket.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../data/array_types.g.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../data/feature_index.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../tile/tile_id.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../render/terrain.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../camera/projected_camera.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../geo/world_types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    "src/symbol/collision_index.ts": {
+      "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/5664da207beb111cc55be830206f2852e43c80ea/src/symbol/collision_index.ts",
+      "sha256": "a4508143e5902e71955e09fb013ddccb2e3899a75d689e6cc5b410b17fc4ba33",
+      "bytes": 29254,
+      "imports": [
+        {
+          "specifier": "@mapbox/point-geometry",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./clip_line.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./path_interpolator.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./symbol_elevation.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../util/intersection_tests.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "./grid_index.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "gl-matrix",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../util/util.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../geo/bounds.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../symbol/projection.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../util/fast_maths.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../symbol/one_em.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../camera/camera_math_factory.ts",
+          "typeOnly": false
+        },
+        {
+          "specifier": "../data/bucket/symbol_bucket.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../data/array_types.g.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../style/style_layer/overlap_mode.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../tile/tile_id.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../camera/projected_camera.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "../geo/world_types.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    "src/style/style_layer/overlap_mode.ts": {
+      "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/5664da207beb111cc55be830206f2852e43c80ea/src/style/style_layer/overlap_mode.ts",
+      "sha256": "b6726852625d71a5b2ccf9ec2a572e43375921cce167a1832c4dfae16dc33ce3",
+      "bytes": 1346,
+      "imports": [
+        {
+          "specifier": "../properties.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "./symbol_style_layer_properties.g.ts",
+          "typeOnly": true
+        },
+        {
+          "specifier": "./symbol_style_layer_properties.g.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    "LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/5664da207beb111cc55be830206f2852e43c80ea/LICENSE.txt",
+      "sha256": "ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2",
+      "bytes": 5984,
+      "imports": []
+    }
+  },
+  "adapterClosure": {
+    "runtime": [
+      "src/symbol/grid_index.ts"
+    ],
+    "erasedTypeOnly": [
+      "src/style/style_layer/overlap_mode.ts"
+    ],
+    "externalRuntimePackages": [],
+    "note": "Grid adapter only. Placement/CollisionIndex imports are audited as rejection evidence; the whole renderer closure is not vendored."
+  }
+}

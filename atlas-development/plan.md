@@ -1,12 +1,12 @@
 # Map2 atlas development plan
 
-Status: proposed development plan; implementation has not started.
+Status: P00, P01 and P02 complete. P03–P12 remain planned; the next implementation entry point is P03a.
 
 Created: December 3, 2026. Planning baseline: the current `map2` source, its existing galaxy backend documentation, the Leuven Star Atlas article, and the user's reference images and annotations.
 
 Build a live, editable 3D atlas for artmaking and worldbuilding. Its working viewport should have the same considered symbols, typography, washes, contours, paths, and legends as its finished compositions. Light and dark are coordinated presentations of the same atlas. Exterior galaxy views and views from an observer inside a galaxy are equally important.
 
-This file is the continuing implementation reference. Features below are planned unless explicitly identified as existing. User requirements are settled direction; proposed schemas, module names, algorithms, and phase boundaries can be refined through the specified experiments. Starting implementation requires a subsequent user request.
+This file is the continuing implementation reference. Features below are planned unless explicitly identified as existing. User requirements are settled direction; proposed schemas, module names, algorithms, and phase boundaries can be refined through the specified experiments. Implementation was authorized on December 3, 2026.
 
 The delivery sequence is summarized here; detailed substeps and completion criteria are in section 14.
 
@@ -68,7 +68,7 @@ The main map and the galaxy lab have different rendering paths. Extend the curre
 | --- | --- | --- |
 | Workspace | Independent cameras and editor lifecycles over shared application state; generic area library. | New editor registrations and view configuration. No workspace rewrite. |
 | GPU ownership | One renderer, offscreen draw/copy to view canvases, invalidation and context recovery in [mapRendering.js](../scripts/mapRendering.js). | Explicit pass dependencies, projection adapters, composition-aware caches, capability selection. |
-| Scene | Version 4 projects, stable entity IDs, typed bodies/groups, tags, coordinate spaces, provenance. | Versioned atlas assets, observers, annotations, paths, regions, and compositions. |
+| Scene | Version 5 projects with an atlas v1 style domain, stable entity IDs, typed bodies/groups, tags, coordinate spaces, provenance. | Additional materials, observers, annotations, paths, regions, and compositions. |
 | History | Bounded project snapshots and transactional commands. | Include authored presentation records; measure snapshot costs as recipes/documents grow. |
 | YAML | Shared scene-outline document, source-aware identity tracking, invalid-draft protection. | Multiple typed document targets with comment-preserving updates and conflict handling. |
 | Symbols | Per-object geometry/materials, screen-size adjustment, several marker shapes. | Resolved style rules, richer glyphs, size policies, batching, common render/pick metrics. |
@@ -311,6 +311,79 @@ If reusing MapLibre code, pin the exact revision, retain required notices and do
 
 ## 8. Galaxy definitions and authoring
 
+### 8.0 Existing-shape exposure: investigation and scope (December 4, 2026)
+
+The immediate authoring task is to expose the existing galaxy internals, not introduce
+new ways of constructing galaxies. This subsection records the investigation and the
+required implementation contract; the child-object/Add/controller integration described
+here is not implemented yet. The richer phenomena in 8.1 and P05 remain separate work.
+No field equation, composition rule, or rendering change is needed for this exposure.
+
+Current sources of truth:
+
+| Existing record | Actual definition | Exposure requirement |
+| --- | --- | --- |
+| Gaussian | `libraries/galaxy/field.js`: three sigma dimensions, density and transform | Independently selectable concentration/bulge child; bars and subtractive concentrations are existing Gaussian presets, not new shape kinds |
+| Disk | Exponential radial profile and Gaussian vertical profile | Disk child with radial scale, thickness, density and transform |
+| Spiral | One analytical equation with arm count, winding, width and thickness | One spiral child with its existing parameters; its arms are not currently independent curves |
+| Ring | Gaussian radial band and vertical thickness | Ring child with radius, width, thickness, density and transform |
+| Density curve | `libraries/galaxy/curve.js`: open/closed uniform Catmull–Rom, per-point position/width/thickness/strength | Curve child and its editable control points; retain the canonical six-chord definition and within-curve maximum |
+| Field groups/operators | `libraries/galaxy/operators.js`: nested transforms and existing add/carve/noise/warp records, with group/component/curve ownership | Expose existing groups and operations with their current owner and ordered evaluation, rather than replacing them with new generators |
+| Legacy painting | Ordered root-level `field.edits` stamps | Preserve order, clamping and root-space attachment; an editable paint collection may expose existing stamps without inventing curve attachment or per-stroke identity absent from the saved data |
+
+`templateGalaxy()` currently creates **Bulge + Disk + Arms**. Arms is a single
+three-arm analytical spiral; the default template contains no density curves.
+The lab's explicit spiral-to-curves conversion is approximate and must not run as
+part of exposure, project loading, or selecting a spiral. Existing curve recipes
+must remain curves. Seeds, modulation, enabled flags, envelope variants, negative
+strengths and transforms must survive unchanged.
+
+Today these are identified recipe records under `celestialGroup.galaxy`, not
+independent scene children. Component IDs are unique only within a galaxy. Main
+map `worldStore.getEntity/getChildren`, scene selection, movement, hierarchy/YAML
+and the nine-item Add palette currently address celestial groups/bodies, not these
+records. Main-map editing of the recipe is currently through Render Debug's JSON
+input. The lab has component construction/inspectors and some library controllers,
+but retains its own plane-drag and editing orchestration. Simply copying that UI
+would not complete the main-map integration or the shared-controller requirement.
+
+Required implementation:
+
+1. Give each shape a stable scene-child identity under its owning Galaxy group,
+   including existing imported/template shapes. Keep one authoritative definition
+   per shape; do not maintain independently editable copies in scene children and
+   `galaxy.field.components`. Resolve recipe-local IDs with their galaxy owner;
+   equal names such as `Bulge` in two galaxies must not collide. Curve points are
+   currently index-addressed, so topology edits must remap selection/handles safely.
+2. Connect those child targets to shared selection, hierarchy, inspector/YAML,
+   placement, transforms, duplication/deletion, save/open and undo. Derive the
+   existing evaluation recipe from the authored object model or provide explicit
+   reference-backed child targets; the representation must not leave the shapes
+   hidden behind a separate, disconnected component list. Decide and document the
+   persistence/migration contract before changing project validation.
+3. Add the **existing** shape types/presets to the main Add panel with an explicit
+   galaxy/group owner. Adding within that owner creates a child contribution in
+   the shared scene, not another galaxy/world. A Galaxy template instantiates its
+   existing children; it does not remain an opaque alternate construction system.
+4. Route all interactive value edits through `libraries/interaction`: point/plane
+   and stem dragging, curve/channel controllers, ring rim controller, scalar and
+   composite transactions. Add reusable ellipsoid-dimension, disk-profile and
+   analytical-spiral parameter controllers as needed; they expose the current
+   equations. Galaxy bindings own units, local transforms, validation and history,
+   while the library owns gesture/controller behavior. Preserve Ctrl direct drag,
+   Ctrl-scroll viewing depth, Shift fine control and existing cancellation behavior.
+5. Preserve galaxy rotation/physical scale and nested field-group transforms
+   exactly once. Organizational membership is not itself another mathematical
+   transform. Moving the galaxy moves its shapes together without moving unrelated
+   authored stars; editing one child changes only its intended contribution.
+
+Acceptance is unchanged canonical density/channel probes before and after exposure,
+including transformed/nested components, subtractive fields, within-curve maximum,
+ordered sculpt operations and existing attachment frames. Also check two galaxies
+with equal local component IDs, Add ownership, cross-view selection, controller
+preview/cancel/undo, topology selection, save/reload and legacy project migration.
+These authoring checks do not require a rendering redesign or new galaxy generators.
+
 ### 8.1 Extend the current recipe
 
 The current version 2 recipe already contains field groups, transformed components, local/curve operators, stellar/emission/dust channels, and a global emissivity multiplier. Build on these. A richer galaxy definition should describe where different phenomena exist, how they are generated, and what their parameters mean; material assets decide how to depict them.
@@ -332,9 +405,9 @@ Keep density, emissivity, extinction coefficient and population/color proxies se
 
 Evolve toward components with stable identity, phenomenon/channel bindings, geometry/generator, local transform, seed, profile, enable state, material reference and ordered operators. A nebula must be authorable independently of the stellar-density field; the existing emission multiplier alone cannot express that.
 
-Use group/component/curve coordinate ownership already present in the library. Keep recipe-local field groups distinct from scene celestial-group membership. A curve may carry width, thickness, strength and population profiles. Clearly distinguish physical local lengths from normalized curve coordinates.
+Use group/component/curve coordinate ownership already present in the library. Expose shape objects under their scene Galaxy group as specified in 8.0; represent evaluation scopes and organizational membership explicitly so their transforms are not applied twice. A curve may carry width, thickness, strength and population profiles. Clearly distinguish physical local lengths from normalized curve coordinates.
 
-Provide hierarchy, add/duplicate/reorder, transforms, editable control points, parameter controls, channel preview, and scoped painting. Reuse movement/selection transaction patterns, with component sub-selection identified by owner galaxy plus component ID. A drag previews the evaluated result and commits one undoable edit. Cancellation restores the same recipe and selections.
+Provide hierarchy, add/duplicate/reorder, transforms, editable control points, parameter controls, channel preview, and scoped painting. Use the interaction library controllers and shared movement/selection transactions, with child/component targets identified by owner galaxy plus stable component identity. A drag previews the evaluated result and commits one undoable edit. Cancellation restores the same recipe and selections.
 
 Preserve bounded old/new support for edits. Warps need conservative support expansion. Curve topology changes can invalidate normalized attachments; show the affected binding policy and provide a deliberate rebind/bake operation rather than silently relocating authored features.
 
@@ -521,17 +594,21 @@ Relative sizes indicate engineering uncertainty, not calendar commitments: S is 
 
 ### P00. Baseline fixtures and bounded technical decisions
 
-Dependencies: none. Size: M. Status: not started; the planning code audit is complete, but execution fixtures and comparisons remain to be built.
+Dependencies: none. Size: M. Status: complete — P00a/P00b/P00c finished December 3, 2026.
 
-1. P00a: Create a deterministic main-map atlas fixture and named camera paths. Include sparse/dense stars, mixed label classes/priorities, varied names/Greek characters, overlapping galaxies, a dust/emission recipe, exterior/edge/interior views, and the existing four-window layout. Use current supported features, with fixture metadata for future paths/regions.
-2. P00b: Record representative images and input-to-image, label preparation, CPU/GPU, cache and memory baselines. Reuse current diagnostics without confusing GPU submission timing with display frame rate. Mark hardware/browser, budgets, warm/cold state and scene revisions.
-3. P00c: Run bounded label-adaptation and channel/transport design experiments. Record dependency closure for a MapLibre adapter, candidate objectives, per-material data needs, projection approaches and the first schema decisions. No whole-library replacement.
+P00a implementation: [fixture launcher and contracts](../test/atlas-baseline/README.md), [deterministic scene factory](../test/atlas-baseline/fixture.js), and [camera poses/paths](../test/atlas-baseline/cameras.js). The isolated launcher imports the real main map and reuses its interaction library, shared renderer, document and history. It includes 281 objects, two overlapping galaxies, existing dust/emission operators, separate future label/path/region metadata, seven camera poses and three reproducible paths. It does not introduce a second controller or a new project schema. Five new unit tests and a real Chrome smoke check pass; strict JS/JSDoc checking passes with TypeScript 5.9.3. Camera staging reloads editors and is explicitly excluded from motion performance measurements. See the fixture notes for limitations and repeatable commands.
+
+1. P00a (complete): Deterministic main-map atlas fixture and named camera paths. Includes sparse/dense stars, mixed label classes/priorities, varied names/Greek characters, overlapping galaxies, a dust/emission recipe, exterior/edge/interior views, and the four-window layout. Uses current supported features, with separate metadata for future paths/regions.
+2. P00b (complete): [Recorded baseline, images and methodology](baselines/2026-12-03-p00-final/README.md). Hardware/browser, budgets, source hashes, cold/warm and quality state are recorded. Trusted controller events and scripted live camera paths measure matching canvas/volume updates; CPU submission, GPU timing and completion proxies stay distinct. Celestial preparation includes current label work; prototype collision costs are measured separately. Compressed raw evidence and compact WebP images are retained.
+3. P00c (complete): [Technical decisions and remaining owned questions](p00-decisions.md). A pinned MapLibre grid adapter is tested against independent placement on 153 actual projected frames; its runtime dependency closure, licensing and larger-module boundaries are audited. Analytic transport, precision/storage and direction-projection probes establish first P01/P04/P05 contracts. Nothing replaces the production renderer or controllers in this stage.
 
 Completion: reproducible fixture/measurement commands, recorded baseline, explicit decisions for P01/P04/P05, and a short unresolved-question list with owners/stages. Do not use current screenshots as evidence that future transport or projections already work.
 
 ### P01. Atlas schema style resolution and persistence
 
-Dependencies: P00. Size: L.
+Dependencies: P00. Size: L. Status: complete — P01a/P01b/P01c finished December 3, 2026.
+
+Implementation: [atlas library and schema contract](../libraries/atlas/README.md), [pure validator/resolver](../libraries/atlas/styles.js), and [presentation adapter](../scripts/atlasPresentation.js). Project version 5 migrates versions 1–4 to an explicit compatibility style, preserving world/recipe/source data. Atlas v1 persists styles, inheritance, ordered name rules and entity overrides with bounded typed expressions and reset semantics. World/atlas revisions and a dedicated atlas notification keep style changes out of density invalidation. The Theme editor offers Compatibility/Atlas presets; each has coordinated light/dark palettes independent of UI theme and render quality. Background/grid/ruler/chart text and ordinary name visibility/colors use the resolver; advanced symbols, label algorithms, materials and projections remain their later stages. Detailed style YAML/forms and the origin inspector remain P02. All 235 unit tests, the new real-map atlas style suite, existing theme regression suite and strict TypeScript 5.9.3 checks pass. Browser tests verify actual name-texture recoloring, selected-name hiding, save/open/undo, invalid-draft protection, and unchanged density revisions/uploads under style edits.
 
 1. P01a: Define the first atlas asset schema and supported extension points. Add the next project schema version only when persisted fields are introduced, with migrations from all currently supported project versions. Preserve IDs, comments/source text, unknown measurements, provenance and old recipe behavior.
 2. P01b: Implement pure validation, deterministic ordered rule resolution, typed expression evaluation, references, explicit inheritance/reset semantics, revision domains and relevant store notifications.
@@ -543,11 +620,15 @@ Completion: save/open/undo round trips preserve atlas edits; missing references/
 
 Dependencies: P01. Size: L.
 
+Status: **Complete (December 4, 2026).** [Delivered features, usage, schemas and document/recovery contracts](p02-delivery.md). Shared Scene/style/material/object-presentation routing, comment-preserving forms, resolved origins, draft conflicts, transient preview/apply/cancel, asset import/duplicate/reference actions and recovery are connected to the actual workspace and history. Materials expose the existing watercolor renderer; richer methods and per-galaxy material assignment remain P06. Global label-rule editing remains P04. All 242 unit tests, document/style/theme/placement browser acceptance checks and TypeScript 5.9.3 strict JS/JSDoc checks pass. No new image/benchmark archive is retained.
+
 1. P02a: Generalize document session routing while preserving the Scene outline. Implement target identity/revisions, schema diagnostics, AST patches, conflicts and domain-aware transaction guards.
 2. P02b: Add Atlas Style and Material options windows, a resolved-value inspector, and YAML target/follow-selection controls. Start with a complete small subset of editable style properties rather than a large collection of nonfunctional controls.
 3. P02c: Connect form preview/commit/cancel to shared history and documents. Add create/duplicate/reference asset actions, target deletion handling, import/export, draft recovery and project-switch behavior.
 
 Completion: editing the same style in two YAML windows and a form stays synchronized, preserves comments, and undoes together. Invalid/conflicting drafts cannot overwrite newer state. Scene placement and existing invalid-scene protection still work. Split/close/reopen windows retain the correct target without copying project data into layout state.
+
+Requested follow-up (December 4, 2026; **implemented**): the watercolor material now exposes pigment color, independent wash opacity, quantization amount (0-1), band count (2-256), and contour strength through forms and YAML, with preview/cancel, persistence and undo. The Interpretation selector has been removed: these effects combine within one wash. Contour strength 1 matches the former Density contours mode at maximum intensity, verified pixel-for-pixel. Saved modes migrate to equivalent independent controls while retaining YAML comments. Atlas Style has grid/ruler and ordinary-name layer switches, with per-variant inheritance/reset and resolved origins. The name layer gate applies after entity rules; hiding names does not hide authored text objects. Pigment color belongs to the galaxy material; paper/background belongs to the atlas palette. Existing files without these fields preserve the blue continuous-wash and visible-layer defaults. Follow selection still targets the selected object's presentation document; Scene outline remains a separate target. See [P02 controls and verification](p02-delivery.md#watercolor-and-visibility-follow-up). New rendering methods remain P06; P04/P07/P09 extend label categories, visibility and grid/overlay policies. Next planned stage remains P03a.
 
 ### P03. Atlas symbols size policies typography and initial keys
 
@@ -671,7 +752,7 @@ Use small pure tests for contracts and real browser checks for rendering, pointe
 
 Run the existing appropriate checks as touched areas change, including `npm test`, workspace pure/browser checks, and targeted main-map/galaxy browser suites. Apply the repository's strict JS/JSDoc configurations to new modules. Do not run every expensive historical benchmark for an unrelated style edit. Some existing browser scripts write benchmark artifacts; keep intentional new runs identifiable and avoid overwriting historical evidence casually.
 
-Performance targets are workload-specific. In P00, select target hardware and initial budgets. An initial proposed interactive target is at least 30 distinct active-view images/second in a representative working profile, with p95 latency tracked separately; confirm or revise this from measurements. Dense publication compositions can use explicit progressive refinement. Never report requestAnimationFrame frequency as useful volume-image rate.
+Performance targets are workload-specific. P00 records an Intel UHD 620 four-view working profile at 120k shared volume pixels, 32 steps, 128 blocks and max LOD 4. Its continuous test produced about 9.7 distinct active-view volume updates/second; the proposed 30-image target is not met. Retain 30 as an optimization target, with p95 latency and superseded updates tracked separately, rather than a delivered guarantee. Higher-quality compositions can use explicit progressive refinement. Never report requestAnimationFrame frequency as useful volume-image rate. See the [baseline limitations and exact settings](baselines/2026-12-03-p00-final/README.md).
 
 Every stage's visual fixture should include: light/dark, top/side/oblique, inside/outside, sparse/dense, selected/unselected, multiple DPRs, small/large viewports, and at least one cancellation/undo interaction. Later stages add their specialized seam, opacity, region and export cases.
 
@@ -681,10 +762,11 @@ These are research tasks with default directions, not questions blocking this pl
 
 | Decision | Proposed starting point | Resolution stage |
 | --- | --- | --- |
-| Exact asset schema/version fields | Explicit versioned typed records under a project atlas domain; preserve scene/recipe versions independently | P00/P01 |
-| Label engine reuse | Screen-space retained-candidate interface; compare adapted MapLibre utilities with a small independent solver | P00/P04 |
+| Exact asset schema/version fields | P01 implements project v5/atlas v1 with stable styles, active reference, ordered rules and entity overrides; P02 adds optional material assets/active reference and authored sources without changing existing defaults | [P00 decision](p00-decisions.md#first-persistence-and-architecture-contracts--decision-for-p01), [P02 delivery](p02-delivery.md) |
+| Shared document ownership | One target session per identity; AST patches retain comments, stale drafts merge by path or report conflicts, preview stays transient, live checkpoints retain drafts; layout stores identities only | [P02 delivery](p02-delivery.md) |
+| Label engine reuse | P00 tested a standalone MapLibre grid adapter; start with an independent retained-candidate solver and swappable collision index | [P00 decision](p00-decisions.md#label-adaptation--decision-for-p04), P04 |
 | Text drawing | Current canvas behind a metrics/resource abstraction, then shared glyph atlas if justified | P03/P04 |
-| Rich channel storage | Request only material-required channels; prototype packing and source coefficients before changing every brick | P00/P05 |
+| Rich channel storage | P00 chose material-required semantics with float32 reference/legacy compatibility; tested transport order, half-float range and bounded packing costs; P05 validates real material layouts | [P00 decision](p00-decisions.md#channels-and-ordered-transport--decisions-for-p05p06p07), P05 |
 | Legacy versus calibrated composition | Separate explicit evaluator/material semantics with tested conversion, not silent reinterpretation | P05 |
 | Default new galaxy material | Choose through side-by-side interior/exterior fixtures; keep all methods selectable | P06 |
 | Point attenuation representation | Shared depth-dependent transmittance versus bounded GPU queries | P07 |
@@ -721,4 +803,4 @@ When the user requests a stage:
 4. Complete the appropriate acceptance checks and record concrete results with their hardware/settings where relevant.
 5. Update this file's status and the decision table to reflect what actually shipped. Mark an incomplete stage partial and identify remaining substeps; do not call the whole stage complete based on a demonstration image.
 
-Current execution status: all P00-P12 stages are planned. Only the planning audit and this document are complete. The next implementation entry point is P00a.
+Current execution status: P00, P01 and P02 are complete. P03-P12 remain planned. Next entry point: P03a, shared symbol definitions and screen/world sizing policies. Use the [implemented atlas contract](../libraries/atlas/README.md), [P02 document/editor delivery](p02-delivery.md) and [P00 decisions](p00-decisions.md). The suite passes 246 unit tests, real-map material/visibility and document/editor regression checks, plus the recorded style/theme/placement checks and strict JS/JSDoc checks. Continue to reuse `libraries/interaction` for controllers; keep pure atlas machinery in `libraries/atlas`, with workspace/document integration in the host. Keep generated profiles disposable and evidence compact.

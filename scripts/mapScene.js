@@ -13,10 +13,12 @@ import { createCursorController } from './cursor.js';
 import { createPositionPlacementTool } from './positionPlacement.js';
 import { createSelectionTool } from './selectionTool.js';
 import { createGridController } from './gridController.js';
-import { createMapGrid, createDemoCube, sceneBackground, originSizePixels, setMapVisualTheme, gridAppearance } from './visualAssets.js';
-import { mapThemeColors } from './mapTheme.js';
+import { createMapGrid, createDemoCube, sceneBackground, originSizePixels, gridAppearance } from './visualAssets.js';
 import { scaleMeshToPixels } from './screenSize.js';
 import { updateCameraClipping } from './cameraClipping.js';
+import { createCameraVisibility } from './cameraVisibility.js';
+import { createAtlasPresentation } from './atlasPresentation.js';
+import { setMapVisualPalette } from './visualAssets.js';
 import { createMapRendering } from './mapRendering.js';
 import { getViewCanvas } from './viewSurface.js';
 import { createMapToolState } from './mapToolState.js';
@@ -47,6 +49,8 @@ export function createMapScene(report) {
     /** @type {import('./views.js').View[]} */
     const views = [];
     const repaint = () => rendering.invalidate(gridAppearance.unitTransitionMs + 34);
+    const atlasPresentation=createAtlasPresentation(store,palette=>{setMapVisualPalette(palette);background.set(palette.background);repaint();},material=>galaxyScene.setMaterial(material),visibility=>gridController.setVisible(visibility.grid));
+    celestialScene.setNameResolver(context=>atlasPresentation.resolveNames(context));
     const events = new AbortController();
     for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'keydown', 'keyup', 'blur']) {
         window.addEventListener(type, () => rendering.invalidate(), { capture: true, signal: events.signal });
@@ -141,7 +145,6 @@ export function createMapScene(report) {
         } catch (error) { report(error instanceof Error ? error.message : String(error)); }
     }
     let frame = 0;
-    const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
     function animate(/** @type {number} */ time) {
         frame = requestAnimationFrame(animate);
         cube.rotation.x = time / 2000; cube.rotation.y = time / 1000;
@@ -159,14 +162,13 @@ export function createMapScene(report) {
             // Keep the existing rotating origin marker animated when it is on screen.
             // A stationary view without visible animation can retain its complete image.
             cube.updateMatrixWorld(); view.camera.updateMatrixWorld();
-            frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
-            rendering.render(view, scene, cube.visible && frustum.intersectsObject(cube));
+            rendering.render(view, scene, cube.visible && createCameraVisibility(view.camera).intersectsObject(cube));
         }
     }
     frame = requestAnimationFrame(animate);
     /** @param {import('./mapTheme.js').MapTheme} theme */
     function setTheme(theme) {
-        setMapVisualTheme(theme); background.set(mapThemeColors[theme].background); repaint();
+        atlasPresentation.setVariant(theme);
     }
     function frameSelected() {
         try {commands.frameSelected();}
@@ -188,7 +190,7 @@ export function createMapScene(report) {
         cancelAnimationFrame(frame);
         events.abort(); for (const unsubscribe of repaintSubscriptions) unsubscribe();
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
-        galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
+        atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
+    return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
 }

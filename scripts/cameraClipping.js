@@ -18,6 +18,7 @@ export function updateCameraClipping(scene, camera, target) {
     const focusDistance = cameraPosition.distanceTo(target);
     let nearest = Infinity;
     let farthest = focusDistance;
+    let backmost = 0;
 
     scene.traverseVisible(object => {
         if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;
@@ -27,11 +28,14 @@ export function updateCameraClipping(scene, camera, target) {
         sphere.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld);
         const depth = offset.copy(sphere.center).sub(cameraPosition).dot(forward);
         const end = depth + sphere.radius;
-        if (end <= 0) return;
+        // Orthographic zoom changes the column width without moving the eye.
+        // Its scene column, like the galaxy field, can extend behind that eye.
+        if (end <= 0 && !(camera instanceof THREE.OrthographicCamera)) return;
         // A sphere straddling the camera (often the ground grid's broad bound)
         // does not locate a surface directly in front of the lens. Treating it
         // as zero collapses near to machine epsilon and degenerates projection.
         const start = depth - sphere.radius;
+        if (camera instanceof THREE.OrthographicCamera) backmost = Math.min(backmost, start);
         if (start > 0) nearest = Math.min(nearest, start);
         farthest = Math.max(farthest, end);
     });
@@ -41,7 +45,8 @@ export function updateCameraClipping(scene, camera, target) {
     // Use the focus-relative fallback for crossing bounds, while positive bounds
     // still protect genuinely close bodies independently of the scene's far extent.
     const minimum = Math.max(1e-30, focusDistance * Number.EPSILON);
-    const near = Math.max(minimum, Math.min(focusDistance * 1e-6, nearest * 0.1));
+    const forwardNear = Math.max(minimum, Math.min(focusDistance * 1e-6, nearest * 0.1));
+    const near = backmost < 0 ? backmost - Math.max(minimum, (farthest - backmost) * 0.01) : forwardNear;
     const far = Math.max(farthest * 1.25, near * 1000);
     if (camera.near !== near || camera.far !== far) {
         camera.near = near;

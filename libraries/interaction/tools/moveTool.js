@@ -10,7 +10,7 @@ import {createSpatialPointDrag,createGroundPanDrag} from '../spatialDrag.js';
  * @param {object} options
  * @param {V[]} options.views
  * @param {import('./types.js').ToolContext} options.context
- * @param {{getMoveTargets:()=>{id:string,position:import('./types.js').Position}[],setMovePreview:(positions:null)=>void}} options.targets
+ * @param {{getMoveTargets:(view:V)=>{id:string,position:import('./types.js').Position}[],setMovePreview:(positions:null)=>void}} options.targets
  * @param {import('./types.js').Cursor<V>} options.cursor
  * @param {(id:string)=>ReturnType<typeof import('../controller.js').createPointController>} options.createEdit
  * @param {(id:string)=>void} options.onFocus
@@ -62,12 +62,21 @@ export function createMoveTool({ views, context, targets, cursor, createEdit, on
         const x = event.clientX - rect.left, y = event.clientY - rect.top;
         /** @type {{id:string,position:THREE.Vector3,origin:THREE.Vector3,body:boolean}[]} */
         const candidates=[];
-        for(const target of targets.getMoveTargets()) {
+        for(const target of targets.getMoveTargets(view)) {
             const position=new THREE.Vector3(target.position.x,target.position.y,target.position.z);
             candidates.push({id:target.id,position,origin:position,body:true});
             if(isGroundVisible(view.camera))candidates.push({id:target.id,position,origin:new THREE.Vector3(position.x,context.getOrigin().y,position.z),body:false});
         }
-        return pickScreenPoint(candidates,{x,y},candidate=>projectPoint(candidate.origin,view.camera,{width:getSurface(view).clientWidth,height:getSurface(view).clientHeight}));
+        /** @param {typeof candidates[number]} candidate */
+        const project = candidate => projectPoint(candidate.origin,view.camera,{width:getSurface(view).clientWidth,height:getSurface(view).clientHeight});
+        const hit = pickScreenPoint(candidates,{x,y},project);
+        if (!hit?.body) return hit;
+        // A coincident body must not steal its ground handle and turn X/Z into height.
+        const footprint = candidates.find(candidate => !candidate.body && candidate.id === hit.id &&
+            candidate.position.equals(hit.position));
+        const bodyPoint = project(hit), floorPoint = footprint && project(footprint);
+        if (footprint && bodyPoint && floorPoint && Math.hypot(bodyPoint.x-floorPoint.x,bodyPoint.y-floorPoint.y) <= 8) return footprint;
+        return hit;
     }
 
     function finish(commit=false) {
@@ -113,7 +122,7 @@ export function createMoveTool({ views, context, targets, cursor, createEdit, on
                 view.controls.enabled = false; canvas.focus(); canvas.setPointerCapture(event.pointerId);
                 return;
             }
-            if (event.button !== 0 || event.ctrlKey || event.metaKey) return;
+            if (event.button !== 0 || event.altKey || event.metaKey) return;
             const target = pick(view, event);
             if (!target) return; // Empty-space drags remain ordinary camera navigation.
             event.preventDefault(); event.stopImmediatePropagation();

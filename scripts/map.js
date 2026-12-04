@@ -12,6 +12,8 @@ import { createMapTheme } from './mapTheme.js';
 import { createThemeEditor } from './themeEditor.js';
 import { createRenderSettingsEditor } from './renderSettingsEditor.js';
 import { createGalaxyToolsTest } from './galaxyToolsTest.js';
+import { createAtlasDocuments } from './atlasDocuments.js';
+import { createAtlasOptionsEditor } from './atlasOptionsEditor.js';
 import {mapSessionAddress,createLiveMapSession} from './liveMapSession.js';
 
 // Composition root: one world and independent map cameras inside a movable workspace.
@@ -26,9 +28,10 @@ const applyTheme = () => session.setTheme(theme.get('atlas'));
 applyTheme();
 const unsubscribeTheme = theme.subscribe(scope => { if (scope === 'atlas') applyTheme(); });
 export const yamlDocument = createYAMLDocument(session);
+export const atlasDocuments=createAtlasDocuments(session);
 const scenePauseNotice = createScenePauseNotice(host, yamlDocument);
 const address=mapSessionAddress();
-export const liveSession=createLiveMapSession(session,yamlDocument,theme,address,report);
+export const liveSession=createLiveMapSession(session,yamlDocument,theme,address,report,atlasDocuments);
 let popoutSeed=null;
 try {
     popoutSeed=address.seed?JSON.parse(address.seed):null;
@@ -38,15 +41,17 @@ try {
 
 /** @type {import('./editorUI.js').PanelActions} */
 const actions = { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
-    run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: yamlDocument.hasDraft };
+    run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: ()=>yamlDocument.hasDraft()||atlasDocuments.hasDraft() };
 const editors = createMapEditors(session);
-editors.theme = createThemeEditor(theme);
+editors.theme = createThemeEditor(theme, session, actions);
 editors.galaxyTools = createGalaxyToolsTest(session);
 editors.renderSettings = createRenderSettingsEditor(session);
+editors.atlasStyle=createAtlasOptionsEditor('style',atlasDocuments,session,theme,actions);
+editors.material=createAtlasOptionsEditor('material',atlasDocuments,session,theme,actions);
 editors.yaml = createYAMLWorkspaceEditor(yamlDocument, session.selection, actions, host => {
     const area = host.closest('.workspace-area');
     if (area instanceof HTMLElement && area.dataset.area) workspace.maximize(area.dataset.area);
-});
+},atlasDocuments,session.commands);
 const defaultLayout = readLayout({ version: 1, maximized: null, areas: [
     { id: 'top', editor: 'map', states: { map: { direction: 'top', projection: 'orthographic' } }, x: 0, y: 0, width: 0.5, height: 0.5 },
     { id: 'front', editor: 'map', states: { map: { direction: 'front', projection: 'orthographic' } }, x: 0, y: 0.5, width: 0.5, height: 0.5 },
@@ -92,7 +97,7 @@ const workspace = createWorkspace(host, {
 });
 
 function saveProject() {
-    if (!yamlDocument.flush()) return;
+    if (!yamlDocument.flush()||!atlasDocuments.flush()) return;
     session.commands.requireIdle();
     const project = session.store.getSnapshot();
     const url = URL.createObjectURL(new Blob([serializeProject(project)], { type: 'application/json' }));
@@ -109,7 +114,7 @@ projectPicker.addEventListener('change',async()=>{
     const request=++openRequest;
     try {
         const project=parseProject(await file.text());
-        if(request!==openRequest||!yamlDocument.flush())return;
+        if(request!==openRequest||!yamlDocument.flush()||!atlasDocuments.flush())return;
         session.commands.openProject(project);report(`Opened ${file.name}.`);
     } catch(error){actions.reportError(error);}
     finally {if(request===openRequest)projectPicker.value='';}
@@ -121,7 +126,7 @@ const shortcuts = createEditorShortcuts({ commands: session.commands, save: save
 
 // Stable integration points for the next editor panels. World state never lives in a window.
 export const { store: worldStore, context: editingContext, selection: selectionState,
-    history, commands, renderSettings, celestialScene, galaxyScene, rendering: mapRendering } = session;
+    history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, rendering: mapRendering } = session;
 export { workspace };
 /** @param {string} id */
 export function focusOnEntity(id) { commands.focusEntity(id); }
@@ -132,5 +137,5 @@ window.addEventListener('pagehide', event => {
     openRequest++;fileEvents.abort();projectPicker.remove();
     try { localStorage.setItem(layoutKey, JSON.stringify(workspace.getLayout())); } catch { /* Optional preferences. */ }
     yamlDocument.flush(); liveSession.flush(); liveSession.dispose();
-    unsubscribeTheme(); shortcuts.dispose(); scenePauseNotice.dispose(); workspace.dispose(); yamlDocument.dispose(); session.dispose();
+    unsubscribeTheme(); shortcuts.dispose(); scenePauseNotice.dispose(); workspace.dispose(); atlasDocuments.dispose(); yamlDocument.dispose(); session.dispose();
 });

@@ -55,9 +55,9 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     function setSelected(value) { selected = value; selectionIndicator.visible = value; }
 
     /** Position a camera-facing name without changing the body's saved location.
-     * @param {import('./views.js').View} view @param {boolean} visible
+     * @param {import('./views.js').View} view @param {boolean} visible @param {{text:string,background:string}} [colors]
      */
-    function showNameForView(view, visible) {
+    function showNameForView(view, visible, colors) {
         if (label || typeof document === "undefined") return;
         if (!visible) { if (nameLabel) nameLabel.sprite.visible = false; return; }
         const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), currentPosition);
@@ -67,6 +67,7 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             nameLabel?.dispose(); nameLabel = createObjectNameLabel(current.name, pixelRatio);
             visual.group.add(nameLabel.sprite);
         }
+        if(colors)nameLabel.setColors(colors);
         const point = projectToView(currentPosition, view);
         if (!point) { nameLabel.sprite.visible = false; return; }
         // Align the label's top-left corner to drawing-buffer pixels without moving the body.

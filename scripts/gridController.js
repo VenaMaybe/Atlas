@@ -185,12 +185,14 @@ export function createGridController(grid, context) {
         for (const [key,label] of labels) if (!used.has(key)) { label.dispose(); labels.delete(key); }
     }
 
+    let enabled=true;
     /** @param {import('./views.js').View} view */
     function prepareForView(view) {
         grid.quaternion.identity();
         for (const labels of rulers.values()) for (const label of labels.values()) label.mesh.visible = false;
         for (const labels of edgeLabels.values()) for (const label of labels.values()) label.mesh.visible = false;
         edgeRoot.visible = false;
+        if(!enabled){grid.visible=false;return;}
         const blend = groundViewBlend(view.camera.getWorldDirection(new Vector3()).y);
         grid.visible = blend.surface > 0;
         // Size the fade and subdivisions from the stable orbit scale. The fixed grid
@@ -290,5 +292,8 @@ export function createGridController(grid, context) {
         grid.geometry.dispose();
         grid.material.dispose();
     }
-    return { prepareForView, removeView, dispose };
+    return { prepareForView, removeView, dispose,
+        /** Includes the plane, axis lines and all edge/ground ruler labels. @param {boolean} visible */
+        setVisible(visible){enabled=visible;}
+    };
 }

@@ -27,9 +27,11 @@ export function createYAMLDocument({ store, history, selection, commands }) {
     /** @type {Set<() => void>} */
     const listeners = new Set();
     function notify() { for (const listener of listeners) listener(); }
+    let committedScene='';
     function restoreText() {
         clearTimeout(timer); dirty = false;
         const snapshot = store.getSnapshot();
+        committedScene=JSON.stringify({...snapshot,atlas:null});
         text = snapshot.sceneYAML ?? '';
         tracker = createOutlineTracker(text, snapshot.sceneBindings ?? []);
         matchChoices.clear(); match = null;
@@ -69,13 +71,17 @@ export function createYAMLDocument({ store, history, selection, commands }) {
     // Run before history takes its "after" snapshot, so map and YAML undo together.
     const unsubscribeCommit = history.beforeCommit(() => {
         if (applying) return;
-        if (dirty) throw new Error('Finish or undo the incomplete YAML before editing the map.');
+        if (dirty) {
+            if(history.getDomain()==='atlas'&&JSON.stringify({...store.getSnapshot(),atlas:null})===committedScene)return;
+            throw new Error('Finish or undo the incomplete YAML before editing the map.');
+        }
         store.restoreSnapshot(synchronizeOutline(store.getSnapshot()));
     });
     const unsubscribeHistory = history.subscribe(() => {
         if(receivingShared)return;
         // Opening an older JSON project also needs a readable outline.
         const snapshot = store.getSnapshot();
+        if(dirty&&JSON.stringify({...snapshot,atlas:null})===committedScene)return;
         if (snapshot.sceneBindings === undefined) store.restoreSnapshot(synchronizeOutline(snapshot));
         restoreText();
     });
@@ -84,6 +90,7 @@ export function createYAMLDocument({ store, history, selection, commands }) {
     /** Restore text once, so remote drafts do not briefly replace it with the committed outline.
      * @param {{text:string,status:string,dirty:boolean,hints:[number,string][],choices:[string,string|null][]}} draft */
     function restoreDraft(draft) {
+        committedScene=JSON.stringify({...store.getSnapshot(),atlas:null});
         clearTimeout(timer);text=draft.text;status=draft.status;dirty=draft.dirty;match=null;
         matchChoices.clear();for(const [key,id] of draft.choices)matchChoices.set(key,id);
         tracker.restore(text,draft.hints);

@@ -5,21 +5,43 @@ import {createFloorPointer} from './planePointer.js';
 import {unitsPerPixel} from './spatial.js';
 import {createPrecisionMotion,precisionScale} from './precision.js';
 
-/** @typedef {{clientX:number,clientY:number,shiftKey?:boolean,altKey?:boolean}} PointerPosition */
+/** @typedef {{clientX:number,clientY:number,shiftKey?:boolean,ctrlKey?:boolean}} PointerPosition */
 /** Drag a point in a fixed 3D plane, camera-facing by default. Unlike map body/
  * footprint dragging, both pointer axes move the point directly; no wheel depth.
  * @param {{camera:import('./spatial.js').MapCamera,surface:Pick<HTMLElement,'getBoundingClientRect'>,
  * position:Vector3,normal?:Vector3,start:PointerPosition}} options */
 export function createPlanePointDrag({camera,surface,position,normal=camera.getWorldDirection(new Vector3()),start}) {
     const pointer=createFloorPointer(),origin=position.clone(),planeNormal=normal.clone();
-    const motion=createPrecisionMotion([0,0,0]);let delta=new Vector3();
+    let motion=createPrecisionMotion([0,0,0]);const delta=new Vector3();
+    const lastPointer={clientX:start.clientX,clientY:start.clientY};
     /** @param {PointerPosition} event */
     function hit(event){const r=surface.getBoundingClientRect();if(!r.width||!r.height)return null;
         return pointer.intersectNormal(camera,new Vector2((event.clientX-r.left)/r.width*2-1,1-(event.clientY-r.top)/r.height*2),origin,planeNormal,new Vector3());}
-    const first=hit(start);if(!first)return null;
+    let first=hit(start);if(!first)return null;
     return {
         /** @param {PointerPosition} event */
-        move(event){const point=hit(event);if(point)delta.fromArray(motion.update(point.sub(first).toArray(),event));return delta.clone();}};
+        move(event){lastPointer.clientX=event.clientX;lastPointer.clientY=event.clientY;
+            const point=hit(event);if(point&&first)delta.fromArray(motion.update(point.sub(first).toArray(),event));return delta.clone();},
+        /** Shift the drag plane with a depth edit and rebase without a pointer jump.
+         * @param {Vector3} offset */
+        translate(offset){origin.add(offset);delta.add(offset);
+            // WheelEvent coordinates may be rounded to integers; retain the last
+            // precise PointerEvent coordinates when rebasing the plane.
+            first=hit(lastPointer);motion=createPrecisionMotion([0,0,0],delta.toArray());return delta.clone();}};
+}
+
+/** Wheel depth follows the point's viewing ray in perspective; orthographic rays
+ * are parallel. Normalize line/page wheels and preserve Shift fine control.
+ * @param {import('./spatial.js').MapCamera} camera @param {number} height
+ * @param {Vector3} position @param {PointerPosition & {deltaY:number,deltaMode:number}} event */
+function viewDepthOffset(camera,height,position,event){
+    const units=unitsPerPixel(camera,height,position);if(units===null)return null;
+    const factor=event.deltaMode===1?16:event.deltaMode===2?height:1;
+    let distance=event.deltaY*factor*.5*precisionScale(event)*units;
+    const direction='fov' in camera?position.clone().sub(camera.getWorldPosition(new Vector3())):camera.getWorldDirection(new Vector3());
+    // Pull toward the eye without passing through it in one wheel event.
+    if('fov' in camera)distance=Math.max(distance,-direction.length()*.95);
+    return direction.normalize().multiplyScalar(distance);
 }
 
 /** Default spatial point policy shared by scene objects and handle adapters:
@@ -31,8 +53,8 @@ export function createPlanePointDrag({camera,surface,position,normal=camera.getW
  * start:PointerPosition,threshold?:number}} options */
 export function createSpatialPointDrag(options) {
     const {camera,surface}=options,plane=options.plane??'xz',origin=(options.origin??options.position).clone();
-    // Choose the gesture at pointer-down, so releasing Alt cannot jump an active drag.
-    if(options.start.altKey){
+    // Choose the gesture at pointer-down, so releasing Ctrl cannot jump an active drag.
+    if(options.start.ctrlKey){
         const normal=options.freeOrbit?undefined:new Vector3();
         if(normal)normal[axesForPlane(plane).normal]=1;
         const gesture=createPlanePointDrag({camera,surface,position:origin,normal,start:options.start});
@@ -40,12 +62,16 @@ export function createSpatialPointDrag(options) {
         let moved=false;const delta=new Vector3(),x=options.start.clientX,y=options.start.clientY;
         return {direct:true,
             /** @param {PointerPosition} event */
-            move(event){if((event.clientX-x)**2+(event.clientY-y)**2>(options.threshold??4)**2)moved=true;
+            move(event){if('deltaY' in event)return delta.clone();
+                if((event.clientX-x)**2+(event.clientY-y)**2>(options.threshold??4)**2)moved=true;
                 if(moved)delta.copy(gesture.move(event));return delta.clone();},
-            // Direct plane dragging does not add wheel height/depth.
-            wheel(){return delta.clone();},get delta(){return delta.clone();},get moved(){return moved;}};
+            /** @param {PointerPosition & {deltaY:number,deltaMode:number}} event */
+            wheel(event){const offset=viewDepthOffset(camera,surface.clientHeight,options.position.clone().add(delta),event);
+                if(offset&&offset.lengthSq()){moved=true;delta.copy(gesture.translate(offset));}return delta.clone();},
+            get delta(){return delta.clone();},get moved(){return moved;}};
     }
     const startEvent={clientX:options.start.clientX,clientY:options.start.clientY,shiftKey:options.start.shiftKey},body=options.body??true,vertical=body&&options.freeOrbit;
+    const currentPointer={...startEvent};
     const pointer=createFloorPointer(),motion=createPrecisionMotion([0,0,0]);
     const verticalUnits=vertical?unitsPerPixel(camera,surface.clientHeight,options.position):null;
     /** @param {PointerPosition} event */
@@ -54,20 +80,24 @@ export function createSpatialPointDrag(options) {
     const start=vertical?origin.clone():hit(startEvent);
     if(!start||(vertical&&verticalUnits===null))return null;
     const startPoint=start;
-    const delta=new Vector3();let height=0,moved=false;
+    const delta=new Vector3(),depthOffset=new Vector3();let height=0,moved=false;
     /** @param {PointerPosition} event */
     function move(event){
-        if((event.clientX-startEvent.clientX)**2+(event.clientY-startEvent.clientY)**2>(options.threshold??4)**2)moved=true;
+        if(!('deltaY' in event)){currentPointer.clientX=event.clientX;currentPointer.clientY=event.clientY;}
+        if((currentPointer.clientX-startEvent.clientX)**2+(currentPointer.clientY-startEvent.clientY)**2>(options.threshold??4)**2)moved=true;
         if(!moved)return delta.clone();
         const raw=new Vector3();
-        if(vertical&&verticalUnits!==null)raw.y=(startEvent.clientY-event.clientY)*verticalUnits;
-        else{const point=hit(event);if(!point)return delta.clone();raw.copy(point).sub(startPoint);raw[axesForPlane(plane).normal]=0;}
+        if(vertical&&verticalUnits!==null)raw.y=(startEvent.clientY-currentPointer.clientY)*verticalUnits;
+        else{const point=hit(currentPointer);if(!point)return delta.clone();raw.copy(point).sub(startPoint);raw[axesForPlane(plane).normal]=0;}
         delta.fromArray(motion.update(raw.toArray(),event));delta[vertical?'y':axesForPlane(plane).normal]+=height;
+        delta.add(depthOffset);
         return delta.clone();
     }
     return {move,direct:false,
         /** @param {PointerPosition & {deltaY:number,deltaMode:number}} event */
-        wheel(event){const units=unitsPerPixel(camera,surface.clientHeight,options.position.clone().add(delta));if(units===null)return delta.clone();
+        wheel(event){if(event.ctrlKey){const offset=viewDepthOffset(camera,surface.clientHeight,options.position.clone().add(delta),event);
+                if(offset&&offset.lengthSq()){depthOffset.add(offset);moved=true;}return move(event);}
+            const units=unitsPerPixel(camera,surface.clientHeight,options.position.clone().add(delta));if(units===null)return delta.clone();
             const factor=event.deltaMode===1?16:event.deltaMode===2?surface.clientHeight:1;
             height-=event.deltaY*factor*.5*precisionScale(event)*units;moved=true;return move(event);},
         get delta(){return delta.clone();},get moved(){return moved;}

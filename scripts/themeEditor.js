@@ -1,11 +1,18 @@
 // @ts-check
 /** @param {ReturnType<import('./mapTheme.js').createMapTheme>} theme
+ * @param {ReturnType<import('./mapScene.js').createMapScene>} session
+ * @param {import('./editorUI.js').PanelActions} actions
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
-export function createThemeEditor(theme) {
+export function createThemeEditor(theme, session, actions) {
     return { label: 'Theme', icon: '◐', symbol: 'palette',
         create(host) {
             host.classList.add('theme-editor'); host.dataset.editorUi = '';
             const events = new AbortController();
+            const styleRow=document.createElement('label'),styleSelect=document.createElement('select');
+            styleRow.className='theme-row';styleRow.append('Atlas style');styleSelect.setAttribute('aria-label','Atlas style');styleRow.append(styleSelect);host.append(styleRow);
+            styleSelect.addEventListener('change',()=>{actions.run(()=>{const atlas=session.store.getSnapshot().atlas;atlas.activeStyleId=styleSelect.value;session.commands.editAtlas(atlas);});renderStyles();},{signal:events.signal});
+            function renderStyles(){const atlas=session.store.getSnapshot().atlas;styleSelect.replaceChildren();for(const option of [{id:'builtin:compatibility',name:'Compatibility'},{id:'builtin:atlas',name:'Atlas'},...atlas.styles]){styleSelect.add(new Option(option.name,option.id));}styleSelect.value=atlas.activeStyleId;}
+            const unsubscribeStyles=session.store.subscribe(change=>{if(change.type==='atlas-updated'||change.type==='project-replaced')renderStyles();});renderStyles();
             /** @type {Map<import('./mapTheme.js').ThemeScope, HTMLInputElement>} */
             const toggles = new Map();
             for (const scope of /** @type {const} */ (['ui','atlas'])) {
@@ -21,7 +28,7 @@ export function createThemeEditor(theme) {
             }
             const render = () => { for (const [scope,toggle] of toggles) toggle.checked = theme.get(scope) === 'light'; };
             const unsubscribe = theme.subscribe(render); render();
-            return { dispose() { unsubscribe(); events.abort(); } };
+            return { dispose() { unsubscribe(); unsubscribeStyles(); events.abort(); } };
         }
     };
 }

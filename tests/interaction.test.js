@@ -5,6 +5,19 @@ import {createPointController,createScalarController,createCurveController,creat
     createChannelPointController,createFloorPointer,projectPoint,createControlLock,bindPointerDrag,
     sampleCatmullRom,sampleScalarProfile,pickScreenPoint,createPrecisionMotion,createSpatialPointDrag,createGroundPanDrag,bindCameraSurface} from '../libraries/interaction/index.js';
 
+test('orthographic projection and picking include the rear half of the scene column', () => {
+    const camera=new THREE.OrthographicCamera(-100,100,100,-100,-200,200);
+    camera.position.set(0,10,10);camera.lookAt(0,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    const point=new THREE.Vector3(0,0,100),size={width:500,height:500};
+    assert.ok(point.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()))<0);
+    const screen=projectPoint(point,camera,size);assert.ok(screen,'rear column points have screen positions');
+    const ndc=new THREE.Vector2(screen.x/250-1,1-screen.y/250);
+    const hit=createFloorPointer().intersect(camera,ndc,new THREE.Vector3(),new THREE.Vector3());
+    assert.ok(hit.distanceTo(point)<1e-10,'the cursor and footprint hit the same rear-column grid point');
+    const perspective=new THREE.PerspectiveCamera(60,1,.1,200);perspective.position.copy(camera.position);perspective.quaternion.copy(camera.quaternion);
+    assert.equal(projectPoint(point,perspective,size),null,'perspective still rejects points behind its eye');
+});
+
 test('point transactions copy input, isolate previews, and commit once with the original value',()=>{
     let saved=[1,2,3],preview=null;const commits=[];
     const controller=createPointController({read:()=>saved,preview:v=>{preview=v;},commit:(value,before)=>{commits.push({value,before});saved=value;}});
@@ -149,6 +162,26 @@ test('ground camera panning ignores Shift in ground-facing and edge-on views',()
         const event={clientX:280,clientY:265};
         assert.deepEqual(shift.move({...event,shiftKey:true}).toArray(),normal.move(event).toArray());
         assert.ok(normal.move(event).length()>0);
+    }
+});
+
+test('Ctrl wheel pushes along the viewing ray with fine control and rebases the drag plane',()=>{
+    const surface={clientHeight:500,getBoundingClientRect:()=>({left:0,top:0,width:500,height:500})};
+    for(const camera of [new THREE.PerspectiveCamera(50,1,.1,1000),new THREE.OrthographicCamera(-10,10,10,-10,.1,1000)]){
+        camera.position.set(12,8,16);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+        const position=new THREE.Vector3(2,1,0),p=projectPoint(position,camera,{width:500,height:500});
+        const start={clientX:p.x,clientY:p.y,ctrlKey:true},options={camera,surface,position,freeOrbit:true,start};
+        const wheel={...start,clientX:Math.round(start.clientX),clientY:Math.round(start.clientY),deltaY:-20,deltaMode:0};
+        const drag=createSpatialPointDrag(options),pulled=drag.wheel(wheel),ray=camera.isPerspectiveCamera?position.clone().sub(camera.position).normalize():camera.getWorldDirection(new THREE.Vector3());
+        assert.ok(drag.move(wheel).distanceTo(pulled)<1e-10,'a wheel update must not move the point laterally');
+        assert.ok(pulled.dot(ray)<0);assert.ok(pulled.clone().cross(ray).length()<1e-10);assert.ok(drag.moved);
+        const fine=createSpatialPointDrag(options).wheel({...wheel,shiftKey:true});assert.ok(fine.distanceTo(pulled.clone().multiplyScalar(.1))<1e-10);
+        const pushed=createSpatialPointDrag(options).wheel({...wheel,deltaY:20});assert.ok(pushed.dot(ray)>0);
+        const projected=projectPoint(position.clone().add(pulled),camera,{width:500,height:500});assert.ok(Math.hypot(projected.x-p.x,projected.y-p.y)<1e-8);
+        const delta=drag.move({...start,clientX:p.x+25,clientY:p.y-10});
+        const after=projectPoint(position.clone().add(delta),camera,{width:500,height:500});assert.ok(Math.hypot(after.x-p.x-25,after.y-p.y+10)<1e-8);
+        const normal=createSpatialPointDrag({...options,start:{...start,ctrlKey:false}});
+        assert.ok(normal.wheel(wheel).distanceTo(pulled)<1e-10,'Ctrl wheel also works during a normal point drag');
     }
 });
 

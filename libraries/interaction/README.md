@@ -13,10 +13,12 @@ and an editable 2D density profile. Select a curve anchor to expose its channels
 The default spatial point uses map2's body/stem/ground-footprint presentation and
 interaction. In perspective, drag the body to change height or its footer to move
 across X/Z. In Top/Front/Right, drag in the corresponding plane. Scroll during the
-same gesture to change height/depth. Hold Alt when starting a point/body or footer
+same gesture to change height/depth. Hold Ctrl when starting a point/body or footer
 drag to use direct plane dragging instead: perspective Free views use a camera-facing
 plane; aligned views use their editing plane. The mode stays fixed until release,
-and this mode does not use wheel height. Right-drag pans across the ground; middle-drag
+and its wheel pushes/pulls along the viewing ray instead of changing height.
+Scroll up pulls toward you; scroll down pushes away. Ctrl+wheel during a normal
+point drag also uses viewing depth. Shift gives one-tenth depth steps. Right-drag pans across the ground; middle-drag
 pans the view. Escape/blur/capture loss cancel. One completed gesture is one demo undo step.
 Density and gas handles display a capped 0–1 rail while pressed. The two square
 side handles edit width; the labelled upper square edits thickness. A visible

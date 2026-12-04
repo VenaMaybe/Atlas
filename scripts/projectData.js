@@ -1,6 +1,7 @@
 // @ts-check
 import { isDistanceUnit } from "./units.js";
 import { readGalaxyDefinition, maxGalaxies } from '../libraries/galaxy/definition.js';
+import { defaultAtlas, validateAtlas } from '../libraries/atlas/styles.js';
 
 /** @typedef {{x: number, y: number, z: number}} Position */
 /**
@@ -58,7 +59,8 @@ import { readGalaxyDefinition, maxGalaxies } from '../libraries/galaxy/definitio
  * @typedef {object} Project
  * @property {SceneBinding[]} [sceneBindings] Internal identity links for clean outline entries.
  * @property {string} [sceneYAML] Authored document, saved and undone alongside the scene.
- * @property {4} version
+ * @property {5} version
+ * @property {import('../libraries/atlas/styles.js').Atlas} atlas
  * @property {{title: string, description: string}} project
  * @property {CoordinateSpace[]} spaces
  * @property {CelestialGroup[]} celestialGroups
@@ -79,7 +81,7 @@ export function unknownProperties() {
 
 /** @returns {Project} */
 export function emptyProject() {
-    return { version: 4, project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
+    return { version: 5, atlas: defaultAtlas(), project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
         spaces: [{ id: GALACTIC_SPACE_ID, name: "Galactic space", unit: "ly", parentGroupId: null,
             frame: "custom", origin: "Fictional origin (green cube)", axes: CUSTOM_AXES, epoch: null }] };
 }
@@ -150,7 +152,8 @@ export function validateProject(value) {
     }
     // Version 3 groups have no density definition; migration introduces no galaxy content.
     if (data.version === 3) data = { ...data, version: 4 };
-    if (data.version !== 4) throw new Error("Unsupported project version. Expected version 4 (or legacy version 1/2/3).");
+    if (data.version === 4) data = { ...data, version: 5, atlas: defaultAtlas() };
+    if (data.version !== 5) throw new Error("Unsupported project version. Expected version 5 (or legacy version 1/2/3/4).");
     const metadata = object(data.project, "Project metadata");
     const sources = array(data.sources, "Sources").map(value => {
         const s = object(value, "Catalog");
@@ -270,7 +273,7 @@ export function validateProject(value) {
         unique(sceneBindings, "outline binding");
         if (new Set(sceneBindings.map(binding => binding.path.join('.'))).size !== sceneBindings.length) throw new Error("Duplicate outline paths.");
     }
-    return { version: 4, project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
+    return { version: 5, atlas: validateAtlas(data.atlas, new Set(entities.map(entity=>entity.id))), project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
         spaces, celestialGroups, celestialObjects, sources,
         ...(sceneBindings === undefined ? {} : { sceneBindings }),
         ...(data.sceneYAML === undefined ? {} : { sceneYAML: string(data.sceneYAML, "Scene YAML") }) };

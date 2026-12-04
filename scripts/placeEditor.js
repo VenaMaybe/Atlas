@@ -6,7 +6,7 @@ export const existingEntityDragType = 'application/x-starmap-unplaced';
  * @param {ReturnType<import('./mapScene.js').createMapScene>} session
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
 export function createPlaceEditor(session) {
-    return { label: 'Place', icon: '', symbol: 'place',
+    return { label: 'Place', icon: '', symbol: 'move_to_inbox',
         create(host) {
             host.classList.add('add-editor', 'place-editor'); host.dataset.editorUi = '';
             const events = new AbortController();

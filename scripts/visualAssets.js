@@ -22,7 +22,11 @@ function followTheme(resource, update) {
 /** Recolor paper, grid and text without rebuilding the scene or changing object colors.
  * @param {import('./mapTheme.js').MapTheme} theme */
 export function setMapVisualTheme(theme) {
-    themeColors = mapThemeColors[theme];
+    setMapVisualPalette(mapThemeColors[theme]);
+}
+/** @param {import('../libraries/atlas/styles.js').Palette} palette */
+export function setMapVisualPalette(palette) {
+    themeColors = palette;
     for (const update of themeListeners) update();
 }
 
@@ -483,8 +487,7 @@ export function createDemoCube() {
  */
 export function createObjectNameLabel(text, pixelRatio = 1) {
     const canvas = document.createElement("canvas");
-    const drawing = canvas.getContext("2d");
-    if (!drawing) throw new Error("Cannot draw object name.");
+    const drawing = (()=>{const context=canvas.getContext('2d');if(!context)throw new Error('Cannot draw object name.');return context;})();
     const font = '12px sans-serif';
     const height = nameLabelAppearance.labelPixels;
     const padding = 5;
@@ -500,11 +503,13 @@ export function createObjectNameLabel(text, pixelRatio = 1) {
     drawing.font = font;
     drawing.textBaseline = "middle";
     const texture = new THREE.CanvasTexture(canvas);
-    followTheme(texture, () => {
-        drawing.clearRect(0,0,width,height); drawing.fillStyle = themeColors.nameBackground;
-        drawing.fillRect(0,0,width,height); drawing.fillStyle = themeColors.nameText;
+    /** @type {{text:string,background:string}|null} */let colors=null;
+    function drawName() {
+        drawing.clearRect(0,0,width,height); drawing.fillStyle = colors?.background??themeColors.nameBackground;
+        drawing.fillRect(0,0,width,height); drawing.fillStyle = colors?.text??themeColors.nameText;
         drawing.fillText(name,padding,height/2); texture.needsUpdate = true;
-    });
+    }
+    followTheme(texture, drawName);
     texture.colorSpace = THREE.SRGBColorSpace;
     // These labels stay at one screen size; mipmaps add unnecessary text smoothing.
     texture.generateMipmaps = false;
@@ -516,6 +521,8 @@ export function createObjectNameLabel(text, pixelRatio = 1) {
     sprite.center.set(0, 0.5);
     sprite.renderOrder = 6;
     return { sprite, aspect: width / height, pixelRatio,
+        /** @param {{text:string,background:string}} next */
+        setColors(next) { if(colors?.text===next.text&&colors?.background===next.background)return;colors={...next};drawName(); },
         dispose() { sprite.removeFromParent(); material.dispose(); texture.dispose(); } };
 }
 

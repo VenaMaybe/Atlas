@@ -9,13 +9,15 @@ import { getElement } from './uiElements.js';
  * @param {import('./editorUI.js').PanelActions} actions
  * @param {() => void} [fullscreen]
  * @param {() => void} [openPlace]
+ * @param {import('./yamlEditor.js').YAMLEditorPresentation} [presentation]
  */
-export function createYAMLDocumentView(root, documentModel, selection, actions, fullscreen, openPlace) {
+export function createYAMLDocumentView(root, documentModel, selection, actions, fullscreen, openPlace, presentation = {}) {
     const events = new AbortController();
     const element = (/** @type {string} */ id) => getElement(id, root);
     const status = element('yaml-scene-status');
     const matchPanel = element('yaml-match');
     const editor = createYAMLEditor({
+        ...presentation,
         onChange: delta => documentModel.change(delta, editor.getText()),
         onBlur: () => { if (documentModel.hasDraft()) documentModel.flush(); },
         undo: () => actions.run(documentModel.undo), redo: () => actions.run(documentModel.redo),

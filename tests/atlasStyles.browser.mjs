@@ -1,0 +1,62 @@
+// Real map integration. Run: node tests/atlasStyles.browser.mjs
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { launchChrome, wait } from '../test/atlas-baseline/chrome.mjs';
+const browser=await launchChrome(fileURLToPath(new URL('../',import.meta.url)));
+try {
+    const {call,evaluate}=browser;
+    const until=async(expression,label)=>{for(let i=0;i<300;i++){if(await evaluate(expression))return;await wait(100);}throw Error('Timeout: '+label);};
+    await call('Page.navigate',{url:browser.origin+'/test/atlas-baseline/'});
+    await until(`document.getElementById('fixture-state')?.textContent.includes('atlas-p00a-v1')`,'fixture');
+    await evaluate(`(async()=>{window.api=await (await import('/test/atlas-baseline/browser.js')).ready;window.app=api.app;api.setPose('dense');const original=app.mapRendering.render;app.mapRendering.render=(view,scene,animated)=>{window.renderedScene=scene;return original(view,scene,animated);};return true;})()`);
+    await until(`app.galaxyScene.stats().cache.queued===0&&app.galaxyScene.stats().cache.inFlight===0&&app.galaxyScene.stats().pigment.views.length===4&&app.galaxyScene.stats().pigment.views.every(v=>v.current&&v.ready)`,'bounded density ready');
+    const before=await evaluate(`({project:app.worldStore.getSnapshot(),galaxy:app.galaxyScene.stats(),revisions:app.worldStore.getRevisions(),ui:document.documentElement.dataset.mapTheme,quality:app.galaxyScene.settings()})`);
+    await evaluate(`(()=>{const a=app.worldStore.getSnapshot().atlas;a.activeStyleId='builtin:atlas';app.commands.editAtlas(a);return true;})()`);
+    await wait(350);
+    assert.equal(await evaluate(`app.atlasPresentation.resolve().palette.background`),'#18232b');
+    assert.equal(await evaluate(`renderedScene.background.getHexString()`),'18232b','resolved paper is applied to the real Three.js scene');
+    assert.equal(await evaluate(`document.documentElement.dataset.mapTheme`),before.ui);
+    const after=await evaluate(`({galaxy:app.galaxyScene.stats(),revisions:app.worldStore.getRevisions(),project:app.worldStore.getSnapshot(),quality:app.galaxyScene.settings()})`);
+    assert.equal(after.galaxy.revision,before.galaxy.revision,'palette changes do not revise density');
+    assert.equal(after.galaxy.definitions,before.galaxy.definitions);
+    assert.equal(after.galaxy.atlas.uploads,before.galaxy.atlas.uploads);
+    assert.deepEqual(after.project.celestialObjects,before.project.celestialObjects);
+    assert.equal(after.project.sceneYAML,before.project.sceneYAML);
+    assert.deepEqual(after.quality,before.quality);
+    console.log('PASS preset changes rendered atlas presentation without changing UI, world, YAML, quality or density');
+
+    await evaluate(`(()=>{const a=app.worldStore.getSnapshot().atlas;a.entityOverrides=[{entityId:'landmark',names:{visible:false}}];app.commands.editAtlas(a);return true;})()`);
+    await wait(200);
+    const hidden=await evaluate(`(()=>{const sprites=[];renderedScene.traverse(o=>{if(o.isSprite&&o.parent?.userData.selectionId==='landmark')sprites.push(o.visible);});return sprites;})()`);
+    assert.ok(hidden.length>0,'selected landmark has a name sprite');assert.ok(hidden.every(v=>!v),'hard-hidden names stay hidden when selected');
+    await evaluate(`app.commands.undo();true`);await wait(150);
+    assert.equal(await evaluate(`app.atlasPresentation.resolveNames({entity:app.worldStore.getEntity('landmark'),selected:true}).visible`),true);
+    await evaluate(`(()=>{const a=app.worldStore.getSnapshot().atlas;a.entityOverrides=[{entityId:'landmark',names:{text:'#ff0000',background:'#003300'}}];app.commands.editAtlas(a);return true;})()`);
+    await wait(200);
+    assert.equal(await evaluate(`(()=>{let found=false;renderedScene.traverse(o=>{if(o.isSprite&&o.parent?.userData.selectionId==='landmark'){const c=o.material.map.image,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=4)if(d[i]===0&&d[i+1]===51&&d[i+2]===0)found=true;}});return found;})()`),true,'resolved override is drawn into the actual name texture');
+    await evaluate(`app.commands.undo();app.commands.undo();true`);await wait(150);
+    assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.activeStyleId`),'builtin:compatibility');
+    assert.deepEqual(await evaluate(`app.worldStore.getSnapshot().atlas`),before.project.atlas);
+    console.log('PASS selected-name filtering, actual texture colors and undo');
+
+    await evaluate(`app.workspace.addTab('top','theme');true`);
+    await evaluate(`(()=>{const el=document.querySelector('[aria-label="Atlas style"]');el.value='builtin:atlas';el.dispatchEvent(new Event('change'));return true;})()`);
+    assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.activeStyleId`),'builtin:atlas');
+    await evaluate(`(()=>{const el=document.querySelector('[data-theme-scope="atlas"]');el.checked=true;el.dispatchEvent(new Event('change'));return true;})()`);
+    assert.equal(await evaluate(`app.atlasPresentation.resolve().palette.background`),'#faf9f5');
+    assert.equal(await evaluate(`document.documentElement.dataset.mapTheme`),before.ui);
+    const serialized=await evaluate(`(async()=>{const p=await import('/scripts/projectData.js');return p.serializeProject(app.worldStore.getSnapshot());})()`);
+    await evaluate(`(async()=>{const p=await import('/scripts/projectData.js');app.commands.openProject(p.parseProject(${JSON.stringify(serialized)}));return true;})()`);
+    assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.activeStyleId`),'builtin:atlas');
+    const snapshot=await evaluate(`app.worldStore.getSnapshot()`);
+    await evaluate(`(()=>{const draft=app.yamlDocument.exportDraft();draft.text='Locations: [';draft.dirty=true;app.yamlDocument.restoreDraft(draft);return true;})()`);
+    await evaluate(`(()=>{const el=document.querySelector('[aria-label="Atlas style"]');el.value='builtin:compatibility';el.dispatchEvent(new Event('change'));return true;})()`);
+    assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.activeStyleId`),'builtin:compatibility','incomplete scene draft permits unrelated atlas edits');
+    assert.equal(await evaluate(`document.querySelector('[aria-label="Atlas style"]').value`),'builtin:compatibility');
+    assert.equal(await evaluate(`app.yamlDocument.exportDraft().text`),'Locations: [','style edits retain the incomplete scene draft');
+    assert.equal(await evaluate(`(()=>{try{app.commands.editEntity('landmark',{name:'Blocked'});return false;}catch{return true;}})()`),true,'incomplete scene still blocks scene mutations');
+    assert.deepEqual(await evaluate(`app.worldStore.getSnapshot().celestialObjects`),snapshot.celestialObjects);
+    await evaluate(`app.yamlDocument.undo();true`);
+    assert.deepEqual(browser.errors,[]);
+    console.log('PASS Theme selector, independent light variant, save/open and invalid-draft protection; no browser/WebGL errors');
+}finally{await browser.close();}

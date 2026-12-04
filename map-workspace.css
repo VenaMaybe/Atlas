@@ -80,9 +80,12 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .yaml-workspace-editor .yaml-font-tools button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 19px; color: var(--workspace-text); }
 .yaml-workspace-editor .yaml-font-tools { position: relative; z-index: 41; }
 .yaml-workspace-editor .yaml-font-tools button[aria-pressed="true"] { background: var(--workspace-icon-hover); }
-/* The local Material Icons font includes the Place pin; the workspace Symbols subset does not. */
+/* Place uses the bundled Material Icons glyph. A block removes the surrounding
+   text baseline/line-box gap so the workspace can center the glyph itself. */
 #map-workspace [data-icon="place"]::before,
-.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="place"]::before { font-family: "Material Icons"; }
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="place"]::before,
+#map-workspace [data-icon="move_to_inbox"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="move_to_inbox"]::before { font-family: "Material Icons"; display: block; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-export-scene, [data-yaml-element="yaml-export-scene"], #yaml-copy-scene, [data-yaml-element="yaml-copy-scene"], #yaml-format, [data-yaml-element="yaml-format"]) { font: inherit; font-size: 10px; margin: 2px 4px; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-scene-status, [data-yaml-element="yaml-scene-status"]) { flex-shrink: 0; max-height: 25%; overflow: auto; margin: 0; text-align: left; font: inherit; font-size: 10px; padding: 2px 6px; }
 .yaml-workspace-editor .yaml-validation { flex: 0 1 220px; min-height: 80px; overflow: auto; }
@@ -187,3 +190,25 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_marker-layer .a
 .map-fps-status { left: auto; right: 12px; font-variant-numeric: tabular-nums; }
 
 .render-settings-editor input[type="checkbox"] { width: auto; }
+/* Atlas documents share model state; only their editor chrome belongs to the layout. */
+.atlas-document-target { display:flex; flex:0 1 auto; min-width:0; gap:6px; align-items:center; }
+.atlas-document-target .workspace-dropdown-trigger { min-width:40px; max-width:150px; flex:0 1 auto; font:inherit; }
+.atlas-document-target label { display:flex; gap:4px; align-items:center; white-space:nowrap; }
+.atlas-document-target input { margin:0; }
+.atlas-options { overflow:auto; padding:12px; box-sizing:border-box; font-size:13px; }
+.atlas-options > select { max-width:100%; margin-bottom:8px; }
+.atlas-asset-actions { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+.atlas-option-fields > label { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 0; }
+.atlas-option-fields input { min-width:80px; flex:1; }
+.atlas-options table { border-collapse:collapse; font-size:11px; width:100%; }
+.atlas-options td { padding:4px; border-bottom:1px solid #8885; overflow-wrap:anywhere; }
+.atlas-options h3 { margin:0 0 8px; font-size:15px; }
+.atlas-options p { line-height:1.5; }
+.atlas-options .atlas-get-started { padding:8px; border:1px solid var(--workspace-border); border-radius:4px; margin:8px 0; }
+.atlas-options .atlas-get-started p { margin:0 0 8px; }
+.atlas-options .atlas-appearance-state { color:var(--workspace-muted); }
+.atlas-options .atlas-field-help { flex-basis:100%; color:var(--workspace-muted); font-size:11px; }
+.atlas-option-fields fieldset { border:1px solid var(--workspace-border); margin:8px 0; padding:8px; }
+.atlas-option-fields fieldset label { display:flex; align-items:center; gap:6px; margin:6px 0; flex-wrap:wrap; }
+.atlas-option-fields input[type="checkbox"], .atlas-option-fields input[type="color"] { flex:0 0 auto; min-width:0; }
+.atlas-option-fields input[type="color"] { width:40px; height:26px; padding:2px; }

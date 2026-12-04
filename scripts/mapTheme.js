@@ -1,18 +1,10 @@
 // @ts-check
+import { compatibilityPalettes } from '../libraries/atlas/styles.js';
 /** @typedef {'dark' | 'light'} MapTheme */
 /** @typedef {'ui' | 'atlas'} ThemeScope */
 
 /** The light palette borrows the atlas lab's paper and muted teal grid colors. */
-export const mapThemeColors = {
-    dark: {
-        background: '#181a1b', grid: '#939393', axis: '#eeeeee', ruler: '#b7bdbb', rulerText: '#c5ceca',
-        nameBackground: '#101b29cc', nameText: '#cfdfed', label: '#d5dfdb'
-    },
-    light: {
-        background: '#faf9f5', grid: '#9caeaf', axis: '#607e80', ruler: '#607e80', rulerText: '#384c4d',
-        nameBackground: '#faf9f5e6', nameText: '#344c50', label: '#384c4d'
-    }
-};
+export const mapThemeColors = compatibilityPalettes;
 
 /** Independent UI and atlas preferences, separate from project history and window layout. */
 export function createMapTheme() {

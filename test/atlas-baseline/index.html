@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-workspace-theme="visual-studio">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="../../">
+    <title>Atlas baseline fixture</title>
+    <link rel="stylesheet" href="libraries/blender-workspace/workspace.css">
+    <link rel="stylesheet" href="libraries/blender-workspace/themes/visual-studio.css">
+    <link rel="stylesheet" href="yaml-editor.css">
+    <link rel="stylesheet" href="map-workspace.css">
+    <style>
+        #fixture-tools { height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; color: #ddd; background: #242628; font: 13px system-ui; }
+        #map-workspace { height: calc(100% - 44px); }
+        #fixture-tools a { color: #b7d9ed; }
+    </style>
+    <script src="node_modules/ace-builds/src-noconflict/ace.js"></script>
+    <script src="node_modules/ace-builds/src-noconflict/mode-yaml.js"></script>
+    <script src="node_modules/ace-builds/src-noconflict/theme-textmate.js"></script>
+    <script src="assets/vendor/yamljs.min.js"></script>
+    <script type="importmap">{"imports":{"yaml":"./node_modules/yaml/browser/index.js","three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+    <nav id="fixture-tools" aria-label="Atlas fixture controls">
+        <strong>P00a atlas fixture</strong>
+        <label>Camera <select id="fixture-camera"></select></label>
+        <label>Path <select id="fixture-path"></select></label>
+        <label>Time <input id="fixture-time" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <span id="fixture-state" role="status">Loading isolated fixture…</span>
+        <a href="test/atlas-baseline/README.md">Fixture notes</a>
+    </nav>
+    <main id="map-workspace" aria-label="Star-map workspace"></main>
+    <p id="workspace-status" class="screen-reader-status" role="status" aria-live="polite"></p>
+    <script type="module" src="test/atlas-baseline/browser.js"></script>
+</body>
+</html>

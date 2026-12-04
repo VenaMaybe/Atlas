@@ -129,8 +129,15 @@ try {
     await call('Page.reload');await wait(700);await evaluate(`window.app=await import('./scripts/map.js');window.THREE=await import('three');true`);
     await check(`document.documentElement.dataset.mapTheme==='light'&&document.documentElement.dataset.atlasTheme==='dark'&&document.querySelector('[data-area="top"] [data-theme-scope="ui"]').checked&&!document.querySelector('[data-area="top"] [data-theme-scope="atlas"]').checked`, 'Reload restores independent UI and atlas preferences');
     await check(`await(async()=>{const {createAtlasLabel,createGridRulerLabel}=await import('./scripts/visualAssets.js');const label=createAtlasLabel('Crisp label',devicePixelRatio),ruler=createGridRulerLabel('5 ly',devicePixelRatio);const ok=label.sprite.material.map.image.height===48&&ruler.mesh.material.map.image.height===88&&!label.sprite.material.map.generateMipmaps&&ruler.mesh.material.map.anisotropy===16;label.dispose();ruler.dispose();return ok;})()`, 'High-DPI label textures preserve their intended screen dimensions');
-    await evaluate(`localStorage.removeItem('starmap.themes.v2');localStorage.setItem('starmap.theme.v1','light');true`);
+    // A resumed linked session intentionally restores its own theme. Test the old
+    // global preference migration in a fresh session rather than that resume path.
+    await evaluate(`localStorage.removeItem('starmap.themes.v2');localStorage.setItem('starmap.theme.v1','light');sessionStorage.removeItem('starmap.live-session');true`);
     await call('Page.reload');await wait(650);await evaluate(`window.app=await import('./scripts/map.js');true`);
     await check(`document.documentElement.dataset.mapTheme==='light'&&document.documentElement.dataset.atlasTheme==='light'`, 'The previous single theme preference migrates to both controls');
     assert.deepEqual(errors,[],'no browser or WebGL errors');console.log('PASS no browser or WebGL errors');
-}finally{ws?.close();chrome.kill();server.closeAllConnections();server.close();}
+}finally{
+    ws?.close();chrome.kill();server.closeAllConnections();server.close();
+    await Promise.race([new Promise(resolve=>chrome.once('exit',resolve)),wait(2000)]);
+    if(path.dirname(path.resolve(profile))!==path.resolve(os.tmpdir())||!path.basename(profile).startsWith('starmap-workspace-'))throw Error('Unsafe profile cleanup path');
+    await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+}

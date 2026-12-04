@@ -1,0 +1,3800 @@
+{
+  "version": 1,
+  "recordedAt": "2026-12-03T22:00:19.357Z",
+  "fixture": "atlas-p00a-v1",
+  "fixtureSha256": "1fae315770bcc876dade7b633297fbd1b96480244c874b21bea11280542077ca",
+  "gitHead": "af8809993322b2c26ad2f3ff6de1967b30b10447",
+  "sourceHashes": {
+    "scripts/addEditor.js": "cb1bb2c8a4b62215cd10ac5802997cafacd0df7e26fb0222a0c3213537cbb098",
+    "scripts/cameraClipping.js": "f5242319fdc1a6307f9a39e069042091da29bb505d07a6cf3ac90f34924426fd",
+    "scripts/celestialInspector.js": "13a948f57207cbfb88a7514e7b7dc7283e43152837d785273291c2c31f4ce505",
+    "scripts/celestialLayer.js": "eb2fa33dcab4dd52587b4c7f2cee4c7054fc743b6c9696be53d1762d8a140b70",
+    "scripts/celestialScene.js": "9ee41c5527921a0e4bc65cc6fe26c70c340ee78ab01fe962691899155698599f",
+    "scripts/celestialVisual.js": "1e30a5ebd24755dfc15cd5303eff8553f071807c826880e43b6dbc6007378cb3",
+    "scripts/cursor.js": "52dab6a29c155a30d0195d205cb2ac20082ad37d5adb5e8b6a9adff5a4a04bdf",
+    "scripts/editingContext.js": "d591266214bb8400f13f39930cfafc4de259ecd7318529098acb5fdfcc5a22d9",
+    "scripts/editorCommands.js": "efe14f0e0cf40a5397297823f3af74e2ff648d684a2fb9a21083e180d0039624",
+    "scripts/editorShortcuts.js": "0ba90b9d27745b5c3d82fa9f37dfef6441b719cec89fb21456efa47e6a245cfe",
+    "scripts/editorUI.js": "0ab01ba155e64793316cb9bd36847d64b631b07144305b9cf12d8a29e2d070e9",
+    "scripts/entityMovement.js": "130beb65177a9286a5d2cd0407d1c23f699116fe0bb6106598a4f6e4953e9072",
+    "scripts/entityPlacement.js": "56d28a966dbde2b899a439fb51a97c4e695f6c007fbba5a612f7e0131149d3fd",
+    "scripts/floorPointer.js": "0ffed1261846c313385dc826ca7905c0b03880282e77e021835f6ec6f43ac445",
+    "scripts/galaxyField.js": "37cf7b0398ed1d6e77ef3626fb45cd836440cb33ea88476f7629479817c101ac",
+    "scripts/galaxyLayer.js": "5ff85127ba60df578999d70298ec09e361af3b9ebbb20c99f5a3840f6f73939c",
+    "scripts/galaxyToolsTest.js": "618c7648dffc141238b27f51a81af2f49cff62fda51f99a4fd6cc607209affd2",
+    "scripts/gridController.js": "8918478f4de5820734fc969780f68583138c9f17cd1af0a8466dcba82df5e53f",
+    "scripts/groupPicking.js": "371d9372a8fe10da76261aac54a4ceef350cf02ea670e8e13bd0bea9f89669d4",
+    "scripts/history.js": "da731093cdacdc8acefdeec69b1ced05bb6833bc877ce71a8b93674d43874775",
+    "scripts/historyWire.js": "d3f04f3167724f5e394f6c5c18c4987c0bc8eccb9aeb58696fab9747862c4f99",
+    "scripts/legacyMap.js": "bb2025e1dd80a09ea9e587baa38f31889b85ca1d7c0afb6f3f1d7568fc509194",
+    "scripts/liveMapSession.js": "9b9260716678888ec6e06f742f9cf9c11dfd5965014b8ea0fbe7c196d86c6d27",
+    "scripts/map.js": "c8778e3c3ebb9687b363e7d27c7cd942489e77e9e72b802789b27edf6cd7cb5c",
+    "scripts/mapCamera.js": "4298e2323aa6dd32e0b5c003a3d509b55802255087e6fb437ee534f59a5a22b5",
+    "scripts/mapEditors.js": "27a4d9751a47812ad3346720c8ac3a38e07f7b89c6bbfedf4a6f1f6432f95446",
+    "scripts/mapNavigation.js": "6af7671134e6bda788154f52be15836bed6ee37c40e6beaf2439b7f645d0aafd",
+    "scripts/mapRendering.js": "68075dba54e110218a9becf1a53fa8212228f64acf03b0919c52b562febb4b08",
+    "scripts/mapScene.js": "e3685f0309cac6b63048cf5e274eb8fc97e2f5ee133a2bae76bb26aacc240d4f",
+    "scripts/mapTheme.js": "e1f1899d82a1751b938702b85e8e0d357cc3bbfb28347bc89e41e6b80e0a4098",
+    "scripts/mapToolState.js": "efe97de604fea643c95b3cedae3c62af5aea799ee7cc8bd8da8d54bae3ebc249",
+    "scripts/mapViewControls.js": "a9d66888725b6be84a76d6efbd732e1f27adfbfb8799c9d3547acd8577ca7816",
+    "scripts/mapViewToolbar.js": "5e68a0778185f72ecc8195b8391e074f64356d966541807ed0dbb5f5c471b18f",
+    "scripts/moveTool.js": "a6bfbd8d5ebf3abc208691bb351ae3fc4e52219b1538c87a6989ec8a91010994",
+    "scripts/orthographicZoom.js": "bf377df699c526d013027f0b98370336a047bab5f94063f76394bb2e87875fbb",
+    "scripts/placeEditor.js": "9e7a9911ccbf0516ef6ed24336a1da151cea071d979e96cc9aded29355e205e8",
+    "scripts/positionPlacement.js": "0086181957e5c852d7dd4950581ec08cc454ace464a0987a0b3aa7688a52f4f7",
+    "scripts/projectControls.js": "561a362f8c325155ac199589d62a4dae7307044355ea309b5b83dd08a526b5cc",
+    "scripts/projectData.js": "9ccd5017b3f91efce920419bb5d7a028fc4ab76ca9cbc2f15f5888921947f206",
+    "scripts/renderPresets.js": "5d1564e100bdecccdeb52eec7617a9f14b403743c95704c839d7213de57fef47",
+    "scripts/renderQualityControls.js": "b3e7f5310ce778d8b37b95d771e34a8fb319fb9abaad8f63ff1dd7a795f4cf28",
+    "scripts/renderSettings.js": "c57810a47376541c321cf63650886ac6d8047ad2f34f425f3a1226bfab0c0586",
+    "scripts/renderSettingsEditor.js": "0d371df0e0efb6ed20f1561384be9216036ca267b8d9ca0d55edd2744c8018af",
+    "scripts/sceneControls.js": "b0af7696f9627ba8206398d787e7126aeee028bb24a92eef35bc2036819c9357",
+    "scripts/sceneOutline.js": "fa571385b02bdeeda6b27e76a2da753a856e0d585ba5ddddbe0703d746b96a7c",
+    "scripts/scenePauseNotice.js": "6a444a072da00b68afe1934d6ac586ee1228a26db7832a50af1dc6624508bc5d",
+    "scripts/screenProjection.js": "6246aec3cef9bac701c3622c20ed18ca0bd4725c6b45adf1cfbc1c36b4da98b6",
+    "scripts/screenSize.js": "d3f68530b7c0e998f66c2c089230eae01376fb581de42f996f9c353fec533aab",
+    "scripts/selectionState.js": "2b9120dc6c361cc794ed457200f485973eaad3fbe3b7da463b54c61fe8a78ff7",
+    "scripts/selectionTool.js": "20152badbf342b5b7af93686fd5ba116d23975ce37f2041d8502f4949653d64d",
+    "scripts/spatialMarker.js": "b3d5a411f2a8e3201804a860298ae72054206961f135bf51662411583533ca67",
+    "scripts/themeEditor.js": "1d7f84c46f9caa5cd3087cd118c4fe27eee29422ed71b8e58a6ea284aff28acc",
+    "scripts/uiElements.js": "4d01c62619479b8306b5a42350c7ff779ad1444f45f3f8d27f89df4fe6e6c6ea",
+    "scripts/units.js": "8ca6087d7ae5f5b53a15845d100f9630106c8b4e2c4afb8595b89e26816bd4c5",
+    "scripts/unplacedItems.js": "1277521e9fe3ec2258c19530317f184b6ad9e8e1b2c6c3371752bb9230200b24",
+    "scripts/viewPlane.js": "3279b99b59bb3d50a1f0ad430fb7e24aff66b956f80a5d4a723f8befea9580ce",
+    "scripts/views.js": "2c5c27ca957252d785e9568d22f76667d91fef48d83b86df7536ebe94622141e",
+    "scripts/viewSurface.js": "1eba57eab1085604d0fb2503db21bdbedba03d1a4c46b08c339186a739e02f0f",
+    "scripts/visualAssets.js": "3b0a15891f28a75c05027ab2f2ceccca61de684962e0823f6a3c77b793df7c4f",
+    "scripts/worldStore.js": "e96c9f080d54ce4c8375437d5d1349b3893aa4afda89be113a739dc7448b53f7",
+    "scripts/yamlDocument.js": "6a33ceb8f51d31658e5d78cec0d41470103d3f9bdb01a87092952a81971b15b5",
+    "scripts/yamlDocumentView.js": "e4cc1b05c434d16dada2d0da4ec5235aeb2be4250ab8b573dd4a385bddd40c54",
+    "scripts/yamlEditor.js": "f060421879b589fdc69f2f948cb5638ab6a1d6975da7feb172b63a5a4e3b74c3",
+    "scripts/yamlFormat.js": "da78c4e6470f9251e0fc358d53bcdc77dbd8900a5f956b4a0699afc56acad5f5",
+    "scripts/yamlScene.js": "3742f1c8d8d6532751ea1d8be4d7b4c96fbe5af0bdee7111722fa265043794a4",
+    "scripts/yamlSceneController.js": "58ccf7464a57d25e947241725ca5173fd24b29187c8a53948842cff0e1b4ae5e",
+    "scripts/yamlWorkspaceEditor.js": "cbf87d4be57379d28af437995129bc4f3f9c511d06277754f36a485ca3d95eef",
+    "libraries/blender-workspace/browserSharedState.js": "aca3e41e8492c2781c574bd928d9bfc8f3d8d3951052f6765529d118ad8a4198",
+    "libraries/blender-workspace/demo.css": "cd32c26f96539b56083b308ba8bc94a4a0ddf79823d3c54b2118a701983b6033",
+    "libraries/blender-workspace/demo.js": "51630ad222b0175854cb533e92b4b7922ad80b9a9c7f44fd7141772746cc13e8",
+    "libraries/blender-workspace/dropdown.js": "6b2860647b525deabdd7606a73ea2bd23e199dea8543283f91bab1871f737efe",
+    "libraries/blender-workspace/editors.js": "68f23d3bf93c7dda7be46294cad647d619e61124159e5a790571316877cf4944",
+    "libraries/blender-workspace/floating.js": "48aa57df8924bcd7e262c781b286d38d2eaca7b91d6717fe421d27a5617cd54f",
+    "libraries/blender-workspace/gestures.js": "4a0e04684c4a59895a85f13fd7bd20e4a46e7b7b99b0759789359fc12abfa655",
+    "libraries/blender-workspace/jsconfig.json": "1a0dbc2e48246b0b33a721dcbeb9f72d634804f6ee30f41452f42dfc19c8f82f",
+    "libraries/blender-workspace/layout.js": "57c9d15ac02a3a4dfaf6a9290b802f64456780f106af132a2f5e516e28e1db6b",
+    "libraries/blender-workspace/position.js": "0a8af425dfac5dc18089438f7c7094152a57a62717d1bccd94dfc542112634ec",
+    "libraries/blender-workspace/sharedState.js": "daf3bbac655659507cd30795e4c798be4eda5fb02714bcdf10d1d87cf88fe440",
+    "libraries/blender-workspace/tabHeader.js": "c78b06411f04d751a7f6b148e35801fc786dc36a3e27b6d8115df87c48559e0d",
+    "libraries/blender-workspace/tabs.js": "82bc57e3bfe9f658b600ebaa83efe8afdd5c8af1e12e81af9c43031346f2ffb9",
+    "libraries/blender-workspace/tests/browser-check.mjs": "0ec55285427ea5f26f444de8ee728bc96bf43a8ef6f5bb3207b5e5e102d58c93",
+    "libraries/blender-workspace/tests/floating.browser.mjs": "1b5ae75f9952eb08d4739d28baa8acd677795e5c5a8b0182e291e67c0776d37d",
+    "libraries/blender-workspace/tests/floating.test.js": "cf9e9b73655a5dc2a5c16de77c47cc8c262fe75c34b44e91f60b3b15203ff49f",
+    "libraries/blender-workspace/tests/gestures.test.js": "51ba6fc6df44a2f9b2bd509438440dd20b26dc3b18bd2e44b3d6c8a00a19ff44",
+    "libraries/blender-workspace/tests/layout.test.js": "f364119be84f88e92d30aea47f7946a965234a4c3af222f02b144161e95ae4a7",
+    "libraries/blender-workspace/tests/position.test.js": "1238f167858d7c8f747c4a138f25f8b577f34b19e6af448f70c4a0f56c00bacd",
+    "libraries/blender-workspace/tests/sharedState.test.js": "c7608f33713f774723c8796a18907e01c3d03dd249804ad79b640973598d2efe",
+    "libraries/blender-workspace/tests/tabs.browser.mjs": "c45bfebcbc90d2950f56299135a7c45db1b75a7eccfa69c8a8705d91b967fdb9",
+    "libraries/blender-workspace/tests/tabs.test.js": "8762b43b205e2518448effd7e2fabce790973b8178e9c100629b299e9949062d",
+    "libraries/blender-workspace/themes/visual-studio.css": "828ff2d4fe693299dfb43c4f3160a0e01c8c97a56c7f219b421fb7157e1d3471",
+    "libraries/blender-workspace/windows.js": "2ff7d2956c84d1760f37918d5088925d1072d2d6a87f61b31bdf6ba55918263c",
+    "libraries/blender-workspace/workspace.css": "f56ffb28966c9a54959c442c4cf56d4f8870ea0a89528ce52e91ae9a6fd420f8",
+    "libraries/blender-workspace/workspace.js": "c2408055e18129b6eb510ddd3f9e12b8f4b7816487ae13f267dbc018ff4da905",
+    "libraries/galaxy/atlas.js": "6110444c5daae79b9350a5505a010f878de14fd8e2142f9faba76e79cd9ddfdb",
+    "libraries/galaxy/backend.js": "720854baebece4b5f3116a0dc55c18eb523f0ce329f3806ea4791ae50ad41b3d",
+    "libraries/galaxy/cachePolicy.js": "782cda749cbcb0847754722254d5aa16c4860c7a1668a76ede2e325161ec1b5f",
+    "libraries/galaxy/curve.js": "3f45d2d5bf058ceac04f69a63c75301062765e1d59c2cc32ef45b98b60671dbc",
+    "libraries/galaxy/curveResources.js": "74696d037fcecca3e716bbd692c5a2271bc32c9cec395400acd5f611953bbe95",
+    "libraries/galaxy/debug.js": "56667ef72eedd68e86c3dd188c7607d9fe96cf50502dd95a1ad868a04725378e",
+    "libraries/galaxy/definition.js": "d080b405e56280c578c9ab8dfff6812ff460de6ae4539d76d16acf6ff97845d1",
+    "libraries/galaxy/density.js": "dc06989f197898436089ecc55f084571e988d2321e8e7182b95e57d7bb2d66f4",
+    "libraries/galaxy/field.js": "016eb671d764563d8d4815e7a2a126027a19f4b00c9d0b0682a9b6080121d6b8",
+    "libraries/galaxy/fieldResources.js": "9412d2e9e8e0f0e2ecb62018defece9f7d32c36fdc1d52631dca11d066606080",
+    "libraries/galaxy/fieldShader.js": "d2e95f21ddcb3142600e29269770cb73ba8890c34cdaeeb0bab929f2cf5c43f4",
+    "libraries/galaxy/fixtures.js": "70f9a9810718e7f6433f00900febd7d1906bc4964ad6bc5ce6a7bada17df9789",
+    "libraries/galaxy/gpuCache.js": "1aed159a291754c474940fc3c9f5f7697e69afeb1e2e6eb2ec0294072cae5d24",
+    "libraries/galaxy/invalidation.js": "44248290dd96ea21cbbdc9930f792f747529359ee70a5ebdef237057aab90427",
+    "libraries/galaxy/jsconfig.json": "883ca943d300501fdc0db08586132ac9ef7331efd7c056ed6381b242063a749e",
+    "libraries/galaxy/lod.js": "498adc1bf43046e59c290556e5b69cfef8ea868ebb01b1d77ab6091880d3e2bc",
+    "libraries/galaxy/material.js": "178e6b5c9129669a17e3737f1d89339d787a86b5a380214115d56ea41fec2e2b",
+    "libraries/galaxy/operators.js": "24655252a4389c41dd3332565083e0e84751e673983d2c4e3f6b93eb04828717",
+    "libraries/galaxy/pageCache.js": "e833f2bd293e52a29d671290afd09ab174374704e58a28bc3120529fa82e3e6c",
+    "libraries/galaxy/planner.js": "9893c02680cba7b3a623dc4fc8cb8734573176f87f14b7ec0e2744babb184508",
+    "libraries/galaxy/producer.js": "5a21544f91a2ddcf2760d05298662a8492e05b69502a4938d7c84131fb7c86d9",
+    "libraries/galaxy/producerWorker.js": "08aa430286041b982e12cb1e433f7ee1e812c7387f6b9f1a8c3c93ef6ba05305",
+    "libraries/galaxy/rayDebug.js": "bbf71c361ce0af2ba06b304c87b0f660d85a81b6bc7fb92c7678ae2b92b3dab3",
+    "libraries/galaxy/renderState.js": "c1d67d4a0339a99356b0c22b6b7ac4a3e9f4594c8709b73b1878e9a2d8e8b3dd",
+    "libraries/galaxy/sourceUniform.js": "db08d93f9d5ac1fcbb53f0cb85cb73ba0564c9a106bfecb526406af4e372b0aa",
+    "libraries/galaxy/sparseShader.js": "122635b45654cc47d81e8ff85baa7fe6f9034a5b9065153881c51543c87b04e1",
+    "libraries/galaxy/spatial.js": "51b093078df25504fcb659e999a0d1f455152da5ca59471927876990d482f740",
+    "libraries/galaxy/voxelDebug.js": "c2795aa31f74403153df75124421609c3ca2d01006467085e1a7012e5b334e11",
+    "libraries/galaxy/voxelVisibility.js": "c6ca853d298a34715bce1fe034c99b67874f816f824ac37264870134e749a625",
+    "libraries/galaxy/worldCache.js": "9444a8feecb5a48b27c67a6eeeb665c9a9c1160ba09da246051c873b877844d7",
+    "libraries/galaxy/worldVolume.js": "6c93bb3b18ca4391d6cc414f8236005d45334fa63a7690145e31661c7ec6d077",
+    "libraries/interaction/cameraControls.js": "e7e1d532c9b27b2bed2ef178042f1962b58bcdc270afc6388719477d10c67bec",
+    "libraries/interaction/controller.js": "dd24b8be1bd528263a0402ad9a32c8aea9887d1103d16243993dfb3409f607a1",
+    "libraries/interaction/curves.js": "32faae0d4008487827da9c5708e82a2092134fb4c09e5e36696d9c88e24c12b6",
+    "libraries/interaction/demo/demo.css": "3e1563ea2d04de35bada44ba15d694d3a0d9dad079efbc6eb92ca278f57d21b9",
+    "libraries/interaction/demo/demo.js": "634fb1ad2427af748e85b55e5b606cbd01bbf1ea922048c962ea27e9212301b2",
+    "libraries/interaction/handles.js": "21cef6ca9d0a97d9382503f26302459c74e4ec03b42764080cc5caae40c6bfe4",
+    "libraries/interaction/index.js": "3b368b6e243e8478d81735c78369a313eaa2db95e921c1a3b01098273685e661",
+    "libraries/interaction/jsconfig.json": "fd399655ecfe25daf3675147ad551bd24e15db43ecdeef93e3e760607ef52b1d",
+    "libraries/interaction/orthographicZoom.js": "496d917fcec22f101cb2b158b1e0ab4814462d5e8d461bac454e6a29c5c18f08",
+    "libraries/interaction/planePointer.js": "38fbee6bd791f15538103643d9f9005508d8fa98061d8a65738f10d1379597f3",
+    "libraries/interaction/planes.js": "c107d8c12a971eb7dc6b2626f00eca0655ed4f06d64160964dbf50a551fc0e8e",
+    "libraries/interaction/pointer.js": "22c3694a471fdc89622097173d5a7435cf27272745d91dbf4866a40498903542",
+    "libraries/interaction/precision.js": "5ab5d915d5c6a471d249394987a185ad5ae044853f6e24c421301bc6253daee9",
+    "libraries/interaction/spatial.js": "e54933a5031f35ecd7ef2e0b681004f42a4dd86c3b44328f7d9139f3b1952e61",
+    "libraries/interaction/spatialDrag.js": "6751134e7740ad2cf0e33b9d099a402fab06adf7af31d16d82e52b05047f54cc",
+    "libraries/interaction/svg.js": "53cdfb1e22f1a98d8a479f81798bd578c0f55e5e18d97a371b82430107a80405",
+    "libraries/interaction/tools/commandTools.js": "2342d888cd8222e3e93133f3310f774872edccfc59a3fc3adb07f61830486533",
+    "libraries/interaction/tools/moveTool.js": "dbb209aabacf779f6d8c6eb6ea8d20c4df5013f00db09650383ddf955d14c728",
+    "libraries/interaction/tools/placementTool.js": "c8e2bb4d5f96df2e87f5d0106efc62be2ec72aab3ee36135383f8fd01253d319",
+    "libraries/interaction/tools/selectionTool.js": "28dc5693a73039a60bec96d3839348a8f8754ac50d548c809bb4f12be4e3a7de",
+    "libraries/interaction/tools/toolState.js": "a80adf877956289b27e186ab14bc490e0032f5d21c61b1f35ed06658c5a4267f",
+    "libraries/interaction/tools/types.js": "57e5e4182396e9b99226a46e290eda3c9c9862a99c5697313f69c87a3e1fba3d",
+    "libraries/interaction/tools/viewNavigation.js": "412cd5f0ece2db373b7887d485c91a385c814f98daf3e6056d30cc44890e3cf8",
+    "test/atlas-baseline/fixture.js": "c236625838f8f8bc35259212b29b0e5e1b618cdab1eb26ccaeebbb49b897a103",
+    "test/atlas-baseline/cameras.js": "97d08455c5dc51b22493bdd92adda9f5a3b062654b1d9cec4aeecfb68c0af99f",
+    "test/atlas-baseline/browser.js": "d989e03febbb242d322a604aeef117d4e2be03685e75b7b43e6860c8f2f1116f",
+    "test/atlas-baseline/measurement.js": "46020be4021e370a5a2dd8efa16cfc443842a9e742bd94772802495a88a35128",
+    "test/atlas-baseline/measure.mjs": "38870aad21dd0aebbd5265f437631905a072a639f6bb82e5dfb4b53093f8c2a1",
+    "test/atlas-baseline/metrics.mjs": "307617628cc7accc87e1f3166ce1e153a8ef83984a2d8f540d0254a6ac8f1dda"
+  },
+  "hardware": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "hardwareConcurrency": 8,
+    "deviceMemory": 32,
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "timerQuery": true,
+    "dpr": 1,
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i7-8650U CPU @ 1.90GHz",
+    "totalMemoryBytes": 34190893056,
+    "system": null
+  },
+  "method": {
+    "profile": "fresh headless Chrome",
+    "viewCount": 4,
+    "updateCadenceMs": 200,
+    "timestamps": "performance.now, same page clock",
+    "latency": "event/script to matching-camera canvas copy; volume copy additionally requires matching submission; GPU fence is a completion proxy, not display scanout",
+    "memory": "reported JS heap and backend allocations only; not total process/GPU residency",
+    "warmState": "source caches reused after cold observation; no convergence assumed"
+  },
+  "cold": {
+    "observedAtNavigationMs": 2806.9000000059605,
+    "state": {
+      "rendering": {
+        "showFps": false,
+        "contexts": 1,
+        "surfaces": 4,
+        "frames": 68,
+        "lost": false,
+        "restorations": 0,
+        "pixelRatio": 1,
+        "windows": [
+          {
+            "area": "top",
+            "width": 749,
+            "height": 455,
+            "frames": 17
+          },
+          {
+            "area": "front",
+            "width": 749,
+            "height": 455,
+            "frames": 17
+          },
+          {
+            "area": "right",
+            "width": 749,
+            "height": 455,
+            "frames": 17
+          },
+          {
+            "area": "map",
+            "width": 749,
+            "height": 455,
+            "frames": 17
+          }
+        ]
+      },
+      "galaxy": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 0,
+          "gpuMs": null,
+          "completionMs": 0
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 2,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": false,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 0,
+          "pageReferences": 0,
+          "nodes": 0,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 0,
+          "published": 0,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 0,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 0,
+          "queuedUploads": 0,
+          "ready": 0
+        },
+        "pigment": {
+          "prepared": false,
+          "failure": "",
+          "draws": 0,
+          "images": 0,
+          "pixels": [],
+          "bytes": 0,
+          "views": []
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      },
+      "heap": {}
+    },
+    "allViewsReady": true,
+    "readyAtNavigationMs": 5804.5,
+    "after": {
+      "rendering": {
+        "showFps": false,
+        "contexts": 1,
+        "surfaces": 4,
+        "frames": 192,
+        "lost": false,
+        "restorations": 0,
+        "pixelRatio": 1,
+        "windows": [
+          {
+            "area": "top",
+            "width": 749,
+            "height": 455,
+            "frames": 48
+          },
+          {
+            "area": "front",
+            "width": 749,
+            "height": 455,
+            "frames": 48
+          },
+          {
+            "area": "right",
+            "width": 749,
+            "height": 455,
+            "frames": 48
+          },
+          {
+            "area": "map",
+            "width": 749,
+            "height": 455,
+            "frames": 48
+          }
+        ]
+      },
+      "galaxy": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 3.0999999940395355,
+          "gpuMs": 0.893913,
+          "completionMs": 35.89999997615814
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 1,
+        "revision": 26,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 13,
+          "pageReferences": 13,
+          "nodes": 18,
+          "queued": 3,
+          "inFlight": 2,
+          "started": 15,
+          "published": 13,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 671.2999999821186,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 13,
+          "queuedUploads": 0,
+          "ready": 13
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 11,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 13,
+                "regions": 16,
+                "capped": 0,
+                "maxError": 6.12999150382328
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": false
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 13,
+                "regions": 16,
+                "capped": 0,
+                "maxError": 6.12999150382328
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": false
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 13,
+                "regions": 16,
+                "capped": 0,
+                "maxError": 5.328289055253056
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": false
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 13,
+                "regions": 16,
+                "capped": 0,
+                "maxError": 13.030523281354473
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": false
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      },
+      "heap": {}
+    }
+  },
+  "runs": [
+    {
+      "name": "approach",
+      "before": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 348,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 87
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 87
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 87
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 87
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 1.2999999821186066,
+            "gpuMs": 0.885246,
+            "completionMs": 21.69999998807907
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 48,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 26,
+            "pageReferences": 26,
+            "nodes": 26,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 26,
+            "published": 26,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 1296.6999999582767,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 26,
+            "queuedUploads": 0,
+            "ready": 26
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 23,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 9,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 5.659205532430619
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "after": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 1660,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 415
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 415
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 415
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 415
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 0.800000011920929,
+            "gpuMs": 10.604957,
+            "completionMs": 37.400000005960464
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 74,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 42,
+            "pageReferences": 42,
+            "nodes": 42,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 42,
+            "published": 42,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 1462.9999999403954,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 42,
+            "queuedUploads": 0,
+            "ready": 42
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 109,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 17,
+                  "regions": 17,
+                  "capped": 0,
+                  "maxError": null
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "summary": {
+        "durationMs": 13021,
+        "preparationMsPerView": {
+          "count": 1308,
+          "median": 3.4000000059604645,
+          "p95": 6.0999999940395355,
+          "max": 10.300000011920929
+        },
+        "renderCallCpuMs": {
+          "count": 1308,
+          "median": 4.5,
+          "p95": 8.599999994039536,
+          "max": 14.799999982118607
+        },
+        "volumeSubmissionCpuMs": {
+          "count": 86,
+          "median": 1.300000011920929,
+          "p95": 2.300000011920929,
+          "max": 2.5
+        },
+        "volumeGpuMs": {
+          "count": 86,
+          "median": 2.075825,
+          "p95": 14.253776,
+          "max": 16.495767
+        },
+        "activeView": {
+          "volumeSubmissions": 72,
+          "distinctCameraImages": 66,
+          "distinctCameraImagesPerSecond": 5.068735120190461,
+          "submissionIntervalsMs": {
+            "count": 71,
+            "median": 190.19999998807907,
+            "p95": 229.19999998807907,
+            "max": 265.80000001192093
+          },
+          "canvasCopies": 327
+        },
+        "scriptedInput": {
+          "requested": 61,
+          "unmatchedCanvas": 31,
+          "unmatchedFreshVolume": 33,
+          "canvasCopyMs": {
+            "count": 30,
+            "median": 39.5,
+            "p95": 120.2000000178814,
+            "max": 205.59999999403954
+          },
+          "freshVolumeCopyMs": {
+            "count": 28,
+            "median": 38.80000001192093,
+            "p95": 62.400000005960464,
+            "max": 120.2000000178814
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 28,
+            "median": 47.79999998211861,
+            "p95": 93.40000000596046,
+            "max": 120.7000000178814
+          }
+        },
+        "controllerInput": {
+          "requested": 0,
+          "unmatchedCanvas": 0,
+          "unmatchedFreshVolume": 0,
+          "canvasCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "freshVolumeCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          }
+        }
+      }
+    },
+    {
+      "name": "inside-turn",
+      "before": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 1940,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 485
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 485
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 485
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 485
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 0.800000011920929,
+            "gpuMs": 10.604957,
+            "completionMs": 37.400000005960464
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 74,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 42,
+            "pageReferences": 42,
+            "nodes": 42,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 42,
+            "published": 42,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 1462.9999999403954,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 42,
+            "queuedUploads": 0,
+            "ready": 42
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 109,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 7,
+                  "regions": 23,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 17,
+                  "regions": 17,
+                  "capped": 0,
+                  "maxError": null
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "after": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 2949,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 760
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 760
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 760
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 669
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 1.4000000059604645,
+            "gpuMs": 13.15478,
+            "completionMs": 35.599999994039536
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 87,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 50,
+            "pageReferences": 50,
+            "nodes": 50,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 50,
+            "published": 50,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 1727.4999999403954,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 50,
+            "queuedUploads": 0,
+            "ready": 50
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 166,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 6,
+                  "regions": 30,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 6,
+                  "regions": 30,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 6,
+                  "regions": 30,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 40,
+                  "regions": 40,
+                  "capped": 0,
+                  "maxError": null
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "summary": {
+        "durationMs": 9016,
+        "preparationMsPerView": {
+          "count": 1096,
+          "median": 3.199999988079071,
+          "p95": 4.800000011920929,
+          "max": 6.200000017881393
+        },
+        "renderCallCpuMs": {
+          "count": 1096,
+          "median": 3.7999999821186066,
+          "p95": 6.0999999940395355,
+          "max": 10.800000011920929
+        },
+        "volumeSubmissionCpuMs": {
+          "count": 57,
+          "median": 1.199999988079071,
+          "p95": 2.100000023841858,
+          "max": 2.399999976158142
+        },
+        "volumeGpuMs": {
+          "count": 57,
+          "median": 11.741786,
+          "p95": 13.140697,
+          "max": 13.15478
+        },
+        "activeView": {
+          "volumeSubmissions": 44,
+          "distinctCameraImages": 41,
+          "distinctCameraImagesPerSecond": 4.547471162377994,
+          "submissionIntervalsMs": {
+            "count": 43,
+            "median": 191.30000001192093,
+            "p95": 219.09999999403954,
+            "max": 219.80000001192093
+          },
+          "canvasCopies": 183
+        },
+        "scriptedInput": {
+          "requested": 41,
+          "unmatchedCanvas": 35,
+          "unmatchedFreshVolume": 36,
+          "canvasCopyMs": {
+            "count": 6,
+            "median": 33.599999994039536,
+            "p95": 37.900000005960464,
+            "max": 37.900000005960464
+          },
+          "freshVolumeCopyMs": {
+            "count": 5,
+            "median": 33.69999998807907,
+            "p95": 37.900000005960464,
+            "max": 37.900000005960464
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 5,
+            "median": 68.59999999403954,
+            "p95": 71.7000000178814,
+            "max": 71.7000000178814
+          }
+        },
+        "controllerInput": {
+          "requested": 0,
+          "unmatchedCanvas": 0,
+          "unmatchedFreshVolume": 0,
+          "canvasCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "freshVolumeCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          }
+        }
+      }
+    },
+    {
+      "name": "label-density",
+      "before": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 3143,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 810
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 810
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 810
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 713
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 1.800000011920929,
+            "gpuMs": 6.356974,
+            "completionMs": 10
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 100,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 58,
+            "pageReferences": 58,
+            "nodes": 58,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 58,
+            "published": 58,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 2028.699999988079,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 58,
+            "queuedUploads": 0,
+            "ready": 58
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 175,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 28,
+                  "regions": 50,
+                  "capped": 0,
+                  "maxError": 9.15378803061653
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "after": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 4339,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 1117
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 1117
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 1117
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 988
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 1.5,
+            "gpuMs": 11.884369,
+            "completionMs": 76.5
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 120,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 70,
+            "pageReferences": 70,
+            "nodes": 74,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 70,
+            "published": 70,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 2412.5,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 70,
+            "queuedUploads": 0,
+            "ready": 70
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 237,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 45,
+                  "regions": 45,
+                  "capped": 4,
+                  "maxError": null
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "summary": {
+        "durationMs": 11016,
+        "preparationMsPerView": {
+          "count": 1224,
+          "median": 3.199999988079071,
+          "p95": 4.5999999940395355,
+          "max": 12.100000023841858
+        },
+        "renderCallCpuMs": {
+          "count": 1224,
+          "median": 4.299999982118607,
+          "p95": 7,
+          "max": 18.099999994039536
+        },
+        "volumeSubmissionCpuMs": {
+          "count": 62,
+          "median": 1.0999999940395355,
+          "p95": 1.800000011920929,
+          "max": 2.300000011920929
+        },
+        "volumeGpuMs": {
+          "count": 62,
+          "median": 8.886714,
+          "p95": 11.64462,
+          "max": 11.884369
+        },
+        "activeView": {
+          "volumeSubmissions": 51,
+          "distinctCameraImages": 50,
+          "distinctCameraImagesPerSecond": 4.538852578068265,
+          "submissionIntervalsMs": {
+            "count": 50,
+            "median": 197.2999999821186,
+            "p95": 223.2000000178814,
+            "max": 225.69999998807907
+          },
+          "canvasCopies": 274
+        },
+        "scriptedInput": {
+          "requested": 51,
+          "unmatchedCanvas": 31,
+          "unmatchedFreshVolume": 32,
+          "canvasCopyMs": {
+            "count": 20,
+            "median": 37.099999994039536,
+            "p95": 39.19999998807907,
+            "max": 42
+          },
+          "freshVolumeCopyMs": {
+            "count": 19,
+            "median": 37.599999994039536,
+            "p95": 73.2999999821186,
+            "max": 73.2999999821186
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 19,
+            "median": 74.19999998807907,
+            "p95": 108,
+            "max": 108
+          }
+        },
+        "controllerInput": {
+          "requested": 0,
+          "unmatchedCanvas": 0,
+          "unmatchedFreshVolume": 0,
+          "canvasCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "freshVolumeCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          }
+        }
+      }
+    },
+    {
+      "name": "controller-pan",
+      "after": {
+        "rendering": {
+          "showFps": false,
+          "contexts": 1,
+          "surfaces": 4,
+          "frames": 4669,
+          "lost": false,
+          "restorations": 0,
+          "pixelRatio": 1,
+          "windows": [
+            {
+              "area": "top",
+              "width": 749,
+              "height": 455,
+              "frames": 82
+            },
+            {
+              "area": "front",
+              "width": 749,
+              "height": 455,
+              "frames": 82
+            },
+            {
+              "area": "right",
+              "width": 749,
+              "height": 455,
+              "frames": 82
+            },
+            {
+              "area": "map",
+              "width": 749,
+              "height": 455,
+              "frames": 57
+            }
+          ]
+        },
+        "galaxy": {
+          "backend": "sparse",
+          "timing": {
+            "submissionMs": 1.9000000059604645,
+            "gpuMs": 11.462537,
+            "completionMs": 91.09999999403954
+          },
+          "lodFrozen": false,
+          "lodCameras": [],
+          "inFlightFrames": 0,
+          "revision": 120,
+          "sources": 2,
+          "worldGroups": 0,
+          "frozenRenders": [],
+          "prepared": true,
+          "failure": "",
+          "cache": {
+            "slots": 128,
+            "resident": 70,
+            "pageReferences": 70,
+            "nodes": 74,
+            "queued": 0,
+            "inFlight": 0,
+            "started": 70,
+            "published": 70,
+            "cancelled": 0,
+            "evicted": 0,
+            "producerMilliseconds": 2412.5,
+            "error": "",
+            "requestsPerView": 24
+          },
+          "atlas": {
+            "bytes": 21203968,
+            "uploads": 70,
+            "queuedUploads": 0,
+            "ready": 70
+          },
+          "pigment": {
+            "prepared": true,
+            "failure": "",
+            "draws": 257,
+            "images": 4,
+            "pixels": [
+              29748,
+              29748,
+              29748,
+              29748
+            ],
+            "bytes": 1903872,
+            "views": [
+              {
+                "area": "top",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "front",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.06499575191164
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "right",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 5,
+                  "regions": 37,
+                  "capped": 0,
+                  "maxError": 3.0649957519116406
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              },
+              {
+                "area": "map",
+                "width": 222,
+                "height": 134,
+                "lod": {
+                  "unmet": 45,
+                  "regions": 45,
+                  "capped": 4,
+                  "maxError": null
+                },
+                "resolved": 2,
+                "far": 0,
+                "degraded": 0,
+                "ready": true,
+                "voxelDebug": null,
+                "fullVoxels": null,
+                "nearestVoxels": null,
+                "rays": null,
+                "overlay": false,
+                "current": true
+              }
+            ]
+          },
+          "settings": {
+            "pixelBudget": 120000,
+            "pixelBudgetUnit": "pixels",
+            "maxLevel": 4,
+            "densityBlocks": 128,
+            "steps": 32,
+            "errorPixels": 3,
+            "exposure": 1,
+            "fade": false,
+            "symbols": false,
+            "pigment": 0.65,
+            "contours": 0.28,
+            "grain": 0.25,
+            "debugMode": 0,
+            "debugLayers": 0,
+            "debugRayCount": 25,
+            "debugCull": false,
+            "debugBackfaces": true,
+            "debugOpacity": 1,
+            "debugFirstHit": false,
+            "debugSlice": 0.5,
+            "debugDensity": 0.05,
+            "debugVoxelLimit": 30000,
+            "maxInFlight": 1
+          },
+          "galaxies": 2,
+          "instances": [
+            {
+              "id": "atlas-galaxy-0",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            },
+            {
+              "id": "atlas-galaxy-1",
+              "position": {
+                "x": 18000,
+                "y": 5000,
+                "z": -6000
+              }
+            }
+          ],
+          "definitions": 2,
+          "densityBytes": 21203968
+        },
+        "heap": {}
+      },
+      "summary": {
+        "durationMs": 3344,
+        "preparationMsPerView": {
+          "count": 240,
+          "median": 4.5999999940395355,
+          "p95": 7.5,
+          "max": 12.700000017881393
+        },
+        "renderCallCpuMs": {
+          "count": 240,
+          "median": 6.800000011920929,
+          "p95": 12.699999988079071,
+          "max": 14.600000023841858
+        },
+        "volumeSubmissionCpuMs": {
+          "count": 16,
+          "median": 1.399999976158142,
+          "p95": 2.0999999940395355,
+          "max": 2.0999999940395355
+        },
+        "volumeGpuMs": {
+          "count": 16,
+          "median": 11.641453,
+          "p95": 12.237701,
+          "max": 12.237701
+        },
+        "activeView": {
+          "volumeSubmissions": 16,
+          "distinctCameraImages": 16,
+          "distinctCameraImagesPerSecond": 4.784688995215311,
+          "submissionIntervalsMs": {
+            "count": 15,
+            "median": 136.89999997615814,
+            "p95": 206.69999998807907,
+            "max": 206.69999998807907
+          },
+          "canvasCopies": 52
+        },
+        "scriptedInput": {
+          "requested": 0,
+          "unmatchedCanvas": 0,
+          "unmatchedFreshVolume": 0,
+          "canvasCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "freshVolumeCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          }
+        },
+        "controllerInput": {
+          "requested": 16,
+          "unmatchedCanvas": 16,
+          "unmatchedFreshVolume": 16,
+          "canvasCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "freshVolumeCopyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          },
+          "gpuFenceCompletionProxyMs": {
+            "count": 0,
+            "median": null,
+            "p95": null,
+            "max": null
+          }
+        }
+      }
+    }
+  ],
+  "rawSamples": "samples.json.gz",
+  "screenshots": [
+    {
+      "file": "dark-exterior-dpr1.webp",
+      "theme": "dark",
+      "pose": "exterior",
+      "viewport": [
+        1500,
+        1000
+      ],
+      "dpr": 1,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 1.7999999821186066,
+          "gpuMs": 1.199828,
+          "completionMs": 12
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 262,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.0649957519116406
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 7,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 5.659205532430619
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    },
+    {
+      "file": "dark-interior-dpr1.webp",
+      "theme": "dark",
+      "pose": "interior",
+      "viewport": [
+        1500,
+        1000
+      ],
+      "dpr": 1,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 1.199999988079071,
+          "gpuMs": 10.835373,
+          "completionMs": 34.19999998807907
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 266,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.0649957519116406
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 33,
+                "regions": 33,
+                "capped": 6,
+                "maxError": null
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    },
+    {
+      "file": "dark-dense-dpr1.webp",
+      "theme": "dark",
+      "pose": "dense",
+      "viewport": [
+        1500,
+        1000
+      ],
+      "dpr": 1,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 1.199999988079071,
+          "gpuMs": 11.891535,
+          "completionMs": 35
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 270,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.0649957519116406
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 45,
+                "regions": 45,
+                "capped": 4,
+                "maxError": null
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    },
+    {
+      "file": "light-exterior-dpr1.webp",
+      "theme": "light",
+      "pose": "exterior",
+      "viewport": [
+        1500,
+        1000
+      ],
+      "dpr": 1,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 1,
+          "gpuMs": 1.159078,
+          "completionMs": 6.4000000059604645
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 275,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.0649957519116406
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 7,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 5.659205532430619
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    },
+    {
+      "file": "light-interior-dpr1.webp",
+      "theme": "light",
+      "pose": "interior",
+      "viewport": [
+        1500,
+        1000
+      ],
+      "dpr": 1,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 2,
+          "gpuMs": 10.824623,
+          "completionMs": 75.40000000596046
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 279,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.0649957519116406
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 33,
+                "regions": 33,
+                "capped": 6,
+                "maxError": null
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    },
+    {
+      "file": "light-dense-dpr1.webp",
+      "theme": "light",
+      "pose": "dense",
+      "viewport": [
+        1500,
+        1000
+      ],
+      "dpr": 1,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 1.5999999940395355,
+          "gpuMs": 11.924785,
+          "completionMs": 37.29999998211861
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 283,
+          "images": 4,
+          "pixels": [
+            29748,
+            29748,
+            29748,
+            29748
+          ],
+          "bytes": 1903872,
+          "views": [
+            {
+              "area": "top",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.06499575191164
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.0649957519116406
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 222,
+              "height": 134,
+              "lod": {
+                "unmet": 45,
+                "regions": 45,
+                "capped": 4,
+                "maxError": null
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    },
+    {
+      "file": "light-interior-dpr2-unselected.webp",
+      "theme": "light",
+      "pose": "interior",
+      "viewport": [
+        1000,
+        760
+      ],
+      "dpr": 2,
+      "selected": false,
+      "state": {
+        "backend": "sparse",
+        "timing": {
+          "submissionMs": 2,
+          "gpuMs": 10.755123,
+          "completionMs": 41.599999994039536
+        },
+        "lodFrozen": false,
+        "lodCameras": [],
+        "inFlightFrames": 0,
+        "revision": 120,
+        "sources": 2,
+        "worldGroups": 0,
+        "frozenRenders": [],
+        "prepared": true,
+        "failure": "",
+        "cache": {
+          "slots": 128,
+          "resident": 70,
+          "pageReferences": 70,
+          "nodes": 74,
+          "queued": 0,
+          "inFlight": 0,
+          "started": 70,
+          "published": 70,
+          "cancelled": 0,
+          "evicted": 0,
+          "producerMilliseconds": 2412.5,
+          "error": "",
+          "requestsPerView": 24
+        },
+        "atlas": {
+          "bytes": 21203968,
+          "uploads": 70,
+          "queuedUploads": 0,
+          "ready": 70
+        },
+        "pigment": {
+          "prepared": true,
+          "failure": "",
+          "draws": 288,
+          "images": 4,
+          "pixels": [
+            29751,
+            29751,
+            29751,
+            29751
+          ],
+          "bytes": 1904064,
+          "views": [
+            {
+              "area": "top",
+              "width": 211,
+              "height": 141,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.2193933321187833
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "front",
+              "width": 211,
+              "height": 141,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.2193933321187833
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "right",
+              "width": 211,
+              "height": 141,
+              "lod": {
+                "unmet": 5,
+                "regions": 37,
+                "capped": 0,
+                "maxError": 3.2193933321187838
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            },
+            {
+              "area": "map",
+              "width": 211,
+              "height": 141,
+              "lod": {
+                "unmet": 33,
+                "regions": 33,
+                "capped": 6,
+                "maxError": null
+              },
+              "resolved": 2,
+              "far": 0,
+              "degraded": 0,
+              "ready": true,
+              "voxelDebug": null,
+              "fullVoxels": null,
+              "nearestVoxels": null,
+              "rays": null,
+              "overlay": false,
+              "current": true
+            }
+          ]
+        },
+        "settings": {
+          "pixelBudget": 120000,
+          "pixelBudgetUnit": "pixels",
+          "maxLevel": 4,
+          "densityBlocks": 128,
+          "steps": 32,
+          "errorPixels": 3,
+          "exposure": 1,
+          "fade": false,
+          "symbols": false,
+          "pigment": 0.65,
+          "contours": 0.28,
+          "grain": 0.25,
+          "debugMode": 0,
+          "debugLayers": 0,
+          "debugRayCount": 25,
+          "debugCull": false,
+          "debugBackfaces": true,
+          "debugOpacity": 1,
+          "debugFirstHit": false,
+          "debugSlice": 0.5,
+          "debugDensity": 0.05,
+          "debugVoxelLimit": 30000,
+          "maxInFlight": 1
+        },
+        "galaxies": 2,
+        "instances": [
+          {
+            "id": "atlas-galaxy-0",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "atlas-galaxy-1",
+            "position": {
+              "x": 18000,
+              "y": 5000,
+              "z": -6000
+            }
+          }
+        ],
+        "definitions": 2,
+        "densityBytes": 21203968
+      }
+    }
+  ],
+  "errors": []
+}

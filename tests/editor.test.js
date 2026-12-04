@@ -73,6 +73,26 @@ test("far clipping includes the entire zoom-scaled grid at 500 ly and beyond", (
     controller.dispose();
 });
 
+test('free orthographic clipping retains the grid on both sides of the eye when zoomed out', () => {
+    const scene=new THREE.Scene(),grid=createMapGrid();grid.scale.setScalar(15000);scene.add(grid);
+    const camera=new THREE.OrthographicCamera(-15000,15000,15000,-15000,.1,1000);
+    const target=new THREE.Vector3(0,0,0);
+    for (const y of [-70,70]) {
+        camera.position.set(70,y,40);camera.lookAt(target);
+        const before=camera.position.clone();
+        updateCameraClipping(scene,camera,target);
+        assert.ok(camera.near<0,'the column extends behind the orthographic eye');
+        const forward=camera.getWorldDirection(new THREE.Vector3());
+        for (const x of [-1,1]) for (const z of [-1,1]) {
+            const point=new THREE.Vector3(x,0,z).applyMatrix4(grid.matrixWorld);
+            const depth=point.sub(camera.position).dot(forward);
+            assert.ok(depth>camera.near && depth<camera.far,'every grid corner stays in the depth range');
+        }
+        assert.deepEqual(camera.position,before,'fitting depth does not pan or zoom the camera');
+    }
+    grid.geometry.dispose();grid.material.dispose();
+});
+
 test("near/far planes retain a close moon and a remote system without changing camera navigation", () => {
     const scene = new THREE.Scene();
     const origin = new THREE.Vector3(3, 2, 1);

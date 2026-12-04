@@ -24,8 +24,9 @@ const sampleYAML = `Locations:
 `;
 const storageKey = "starmap.yaml-editor.previous";
 
+/** @typedef {{wrap?:boolean,onWrapChange?:(wrap:boolean)=>void}} YAMLEditorPresentation */
 /** Ace presentation and file tools. Scene synchronization is injected by yamlSceneController.
- * @param {{onChange?: (delta: import('ace-builds').Ace.Delta) => void, onBlur?: () => void, undo?: () => void, redo?: () => void, format?: () => void, fullscreen?: () => void}} [callbacks]
+ * @param {YAMLEditorPresentation & {onChange?: (delta: import('ace-builds').Ace.Delta) => void, onBlur?: () => void, undo?: () => void, redo?: () => void, format?: () => void, fullscreen?: () => void, validate?:()=>string, storageKey?:string, readOnly?:boolean, filename?:string}} [callbacks]
  * @param {Document | HTMLElement} [root]
  */
 export function createYAMLEditor(callbacks = {}, root = document) {
@@ -43,8 +44,10 @@ export function createYAMLEditor(callbacks = {}, root = document) {
     const parser = libraries.YAML;
     ace.config.set("basePath", new URL("../node_modules/ace-builds/src-noconflict/", import.meta.url).href);
     const editor = ace.edit(input);
+    editor.setReadOnly(callbacks.readOnly??false);
+    const previousKey=callbacks.storageKey??storageKey;
     let fontSize = 16;
-    let filename = "worldbuilding.yaml";
+    let filename = callbacks.filename??"worldbuilding.yaml";
     let toastTimer = 0;
     let disposed = false;
     /** @type {import('ace-builds').Ace.Editor | null} */
@@ -58,8 +61,9 @@ export function createYAMLEditor(callbacks = {}, root = document) {
     editor.session.setUseWorker(false);
     editor.setFontSize(fontSize);
     editor.setOptions({ showPrintMargin: false, placeholder: "Paste or type your data here....",
-        tabSize: 4, useSoftTabs: true, wrap: true, scrollSpeed: 2, scrollPastEnd: 0,
+        tabSize: 4, useSoftTabs: true, wrap: callbacks.wrap??true, scrollSpeed: 2, scrollPastEnd: 0,
         animatedScroll: false, customScrollbar: false });
+    panel.querySelector('[data-yaml-action="wrap"]')?.setAttribute('aria-pressed', String(editor.session.getUseWrapMode()));
     input.querySelector("textarea")?.setAttribute("aria-label", "YAML input");
     editor.setValue("", -1);
 
@@ -99,6 +103,7 @@ export function createYAMLEditor(callbacks = {}, root = document) {
         const text = editor.getValue();
         if (!text.trim()) return;
         try {
+            if(callbacks.validate){output.setValue(callbacks.validate(),1);return;}
             parser.parse(text);
             output.setValue("YAML is Valid", 1);
         } catch (error) {
@@ -152,7 +157,7 @@ export function createYAMLEditor(callbacks = {}, root = document) {
         try {
             switch (action) {
                 case "history": {
-                    const previous = localStorage.getItem(storageKey);
+                    const previous = localStorage.getItem(previousKey);
                     if (previous?.trim()) editor.setValue(previous, 1);
                     editor.focus(); break;
                 }
@@ -188,6 +193,7 @@ export function createYAMLEditor(callbacks = {}, root = document) {
                     const wrap = !editor.session.getUseWrapMode();
                     editor.session.setUseWrapMode(wrap); output?.session.setUseWrapMode(wrap);
                     panel.querySelector('[data-yaml-action="wrap"]')?.setAttribute('aria-pressed', String(wrap));
+                    callbacks.onWrapChange?.(wrap);
                     editor.resize(); output?.resize(); break;
                 }
             }
@@ -238,7 +244,7 @@ export function createYAMLEditor(callbacks = {}, root = document) {
         // Same Ace YAML worker as the original: gutter annotations and hover errors.
         if (editor.getValue().length) {
             editor.session.setUseWorker(true);
-            try { localStorage.setItem(storageKey, editor.getValue()); } catch { /* Storage can be disabled. */ }
+            if(!settingText)try { localStorage.setItem(previousKey, editor.getValue()); } catch { /* Storage can be disabled. */ }
         }
     }
     editor.on("change", onChange);
@@ -251,6 +257,7 @@ export function createYAMLEditor(callbacks = {}, root = document) {
     editor.focus();
 
     return {
+        /** @param {boolean} readOnly */setReadOnly(readOnly){editor.setReadOnly(readOnly);},
         getText: () => editor.getValue(),
         resize() { editor.resize(); output?.resize(); },
         /** Replace text without moving the caret to the beginning or creating a second undo history. @param {string} text */

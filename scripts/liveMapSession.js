@@ -1,6 +1,7 @@
 // @ts-check
 import {validateProject} from './projectData.js';
 import {unpackHistory} from './historyWire.js';
+import {validateAtlasDrafts} from './atlasDocuments.js';
 
 /** Popouts join this browser session, never an unrelated normally opened project. */
 export function mapSessionAddress() {
@@ -23,8 +24,9 @@ export function mapSessionAddress() {
  * @param {ReturnType<import('./mapTheme.js').createMapTheme>} theme
  * @param {ReturnType<typeof mapSessionAddress>} address
  * @param {(message:string)=>void} report
+ * @param {import('./atlasDocuments.js').AtlasDocuments} [atlasDocuments]
  */
-export function createLiveMapSession(session, document, theme, address, report) {
+export function createLiveMapSession(session, document, theme, address, report, atlasDocuments) {
     const prefix=`starmap.live/${address.id}/`;
     let receiving=false, disposed=false, queued=false, revision='', signature='', historyChanged=false;
     let available=true;
@@ -36,13 +38,14 @@ export function createLiveMapSession(session, document, theme, address, report) 
     function write(key,value) {localStorage.setItem(prefix+key,JSON.stringify(value));}
     /** @param {unknown} value */
     function decode(value) {
-        const wire=/** @type {{version:number,id:string,project:import('./projectData.js').Project,history:import('./historyWire.js').HistoryWire,draft:ReturnType<import('./yamlDocument.js').YAMLDocument['exportDraft']>}} */(value);
+        const wire=/** @type {{version:number,id:string,project:import('./projectData.js').Project,history:import('./historyWire.js').HistoryWire,draft:ReturnType<import('./yamlDocument.js').YAMLDocument['exportDraft']>,atlasDrafts?:unknown}} */(value);
         if(!wire||wire.version!==1||typeof wire.id!=='string')throw Error('Invalid live project checkpoint.');
         const project=validateProject(wire.project), history=unpackHistory(project,wire.history), d=wire.draft;
         if(!d||typeof d.text!=='string'||typeof d.status!=='string'||typeof d.dirty!=='boolean'||
             !Array.isArray(d.hints)||!d.hints.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<=d.text.length&&typeof p[1]==='string')||
             !Array.isArray(d.choices)||!d.choices.every(p=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&(p[1]===null||typeof p[1]==='string')))throw Error('Invalid live YAML draft.');
         if(!d.dirty&&d.text!==(project.sceneYAML??''))throw Error('Shared outline does not match the project.');
+        if(wire.atlasDrafts!==undefined)validateAtlasDrafts(wire.atlasDrafts);
         return {wire,project,history};
     }
     /** @param {unknown} value */
@@ -56,8 +59,9 @@ export function createLiveMapSession(session, document, theme, address, report) 
                 const ids=read('selection');
                 if(Array.isArray(ids)&&ids.every(id=>typeof id==='string'))session.selection.setIds(ids.filter(id=>session.store.getEntity(id)));
             },wire.draft);
+            if(wire.atlasDrafts!==undefined)atlasDocuments?.restoreDrafts(wire.atlasDrafts);
             revision=wire.id; historyChanged=false;
-            signature=JSON.stringify({project:session.store.getSnapshot(),history:session.history.exportState(),draft:document.exportDraft()});
+            signature=JSON.stringify({project:session.store.getSnapshot(),history:session.history.exportState(),draft:document.exportDraft(),...(atlasDocuments?{atlasDrafts:atlasDocuments.exportDrafts()}: {})});
         } finally {receiving=false;}
     }
     function flush() {
@@ -69,7 +73,7 @@ export function createLiveMapSession(session, document, theme, address, report) 
             if(signature&&!historyChanged&&JSON.stringify(session.store.getSnapshot())!==JSON.stringify(latest?.project)) {
                 receiving=true;try{session.history.clear();}finally{receiving=false;}
             }
-            const payload={project:session.store.getSnapshot(),history:session.history.exportState(),draft:document.exportDraft()};
+            const payload={project:session.store.getSnapshot(),history:session.history.exportState(),draft:document.exportDraft(),...(atlasDocuments?{atlasDrafts:atlasDocuments.exportDrafts()}: {})};
             const next=JSON.stringify(payload);
             if(next===signature)return;
             const id=crypto.randomUUID();write('document',{version:1,id,...payload});
@@ -85,6 +89,7 @@ export function createLiveMapSession(session, document, theme, address, report) 
         if(latest&&latest.id!==revision){receiveDocument(latest);throw Error('Project updated in another window. Please retry the action.');}
     }));
     subscriptions.push(session.store.subscribe(schedule),document.subscribe(schedule),session.history.subscribe(()=>{if(!receiving){historyChanged=true;schedule();}}));
+    if(atlasDocuments)subscriptions.push(atlasDocuments.subscribe(schedule));
     /** @type {Map<string,(value:any)=>void>} */const receivers=new Map();
     /** @template T @param {string} key @param {()=>T} get @param {(value:T)=>void} set @param {(listener:()=>void)=>()=>void} subscribe */
     function bind(key,get,set,subscribe) {
@@ -100,7 +105,9 @@ export function createLiveMapSession(session, document, theme, address, report) 
     },session.commands.subscribePlacement);
     bind('markers',session.renderSettings.get,session.renderSettings.update,session.renderSettings.subscribe);
     bind('galaxy',()=>({settings:session.galaxyScene.settings(),display:session.galaxyScene.debugDisplay()}),value=>{
-        session.galaxyScene.configure(value.settings);session.galaxyScene.configureDebugDisplay(value.display);
+        const savedSettings=/** @type {import('../libraries/galaxy/backend.js').Settings & {interpretation?:unknown}} */(value.settings);
+        const {pigment,contours,grain,exposure,color,interpretation,washOpacity,quantization,bandCount,...quality}=savedSettings;
+        session.galaxyScene.configure(quality);session.galaxyScene.configureDebugDisplay(value.display);
     },session.galaxyScene.subscribeSettings);
     bind('theme',()=>({ui:theme.get('ui'),atlas:theme.get('atlas')}),value=>{theme.set('ui',value.ui);theme.set('atlas',value.atlas);},listener=>theme.subscribe(()=>listener()));
     /** @param {StorageEvent} event */

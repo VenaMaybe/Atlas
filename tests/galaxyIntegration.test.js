@@ -45,10 +45,10 @@ test('distant galaxies retain local support and moving previews leave no old con
  assert.equal(sampleWorldDensity(moved,preview.get(a.id)),sampleWorldDensity([before.find(g=>g.id===a.id)],a.position));
  assert.deepEqual(store.getEntity(a.id).position,a.position);
 });
-test('version 4 validates recipes atomically, preserves old migrations and excludes transient resources',()=>{
- const {store,a}=fixture(),snapshot=store.getSnapshot();assert.equal(snapshot.version,4);
+test('current project version validates recipes atomically, preserves old migrations and excludes transient resources',()=>{
+ const {store,a}=fixture(),snapshot=store.getSnapshot();assert.equal(snapshot.version,5);
  assert.deepEqual(parseProject(serializeProject(snapshot)),snapshot);
- const old={...emptyProject(),version:3};assert.equal(validateProject(old).version,4);assert.equal(validateProject(old).celestialGroups.length,0);
+ const old={...emptyProject(),version:3};assert.equal(validateProject(old).version,5);assert.equal(validateProject(old).celestialGroups.length,0);
  const malformed=structuredClone(snapshot);malformed.celestialGroups[0].galaxy.fieldUnitLy=0;
  assert.throws(()=>store.replaceProject(malformed),/galaxy definition/);assert.deepEqual(store.getSnapshot(),snapshot);
  const definition=templateGalaxy();definition.field.components[0].density=-1;definition.gpuTexture='discard';

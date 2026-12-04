@@ -12,6 +12,7 @@ import { createMoveTool } from '../scripts/moveTool.js';
 import { createCelestialLayer } from '../scripts/celestialLayer.js';
 import { convertDistance } from '../scripts/units.js';
 import { createCursorController } from '../scripts/cursor.js';
+import { createRenderSettings } from '../scripts/renderSettings.js';
 
 test('moving a group carries root-space members and anchored dependents exactly once', () => {
     const store = createWorldStore();
@@ -91,8 +92,81 @@ function setup(t, plane = 'xz') {
             clientY: (1 - projected.y) * 250, ...extra });
     }
     t.after(() => { move.dispose(); cursor.dispose(); layer.dispose(); globalThis.window = previousWindow; });
-    return { store, selection, history, commands, body, move, view, pointer, messages, layer, scene, canvas, cursor };
+    return { store, selection, context, history, commands, body, move, view, pointer, messages, layer, scene, canvas, cursor };
 }
+
+test('distant expanded contents move as a group through a Main footprint, with one undo', t => {
+    const {store, selection, layer, body, pointer, commands, view} = setup(t);
+    store.removeEntities([body.id]);
+    const system = store.addCelestialGroup('System', {x:1,y:0,z:3});
+    const space = store.addSpace('AU', 'au', system.id);
+    const main = store.addCelestialObject('Sun', 'star', {x:0,y:0,z:0}, space.id, system.id);
+    store.updateEntity(main.id, {tags:['Star','Main']});
+    const planet = store.addCelestialObject('Planet', 'planet', {x:1,y:0,z:0}, space.id, system.id);
+    const original = store.getSnapshot();
+    assert.deepEqual(layer.getMoveTargets(view).map(target=>target.id), [system.id,system.id]);
+    assert.deepEqual(layer.getFootprints(view).map(target=>target.id), [system.id,system.id]);
+    pointer('pointerdown',system.position);
+    const end = {...system.position,x:3,z:4};
+    pointer('pointermove',end); pointer('pointerup',end);
+    assert.deepEqual(selection.getIds(),[system.id]);
+    const moved = store.getEntity(system.id).position;
+    assert.ok(Math.abs(moved.x-end.x)<1e-10 && Math.abs(moved.z-end.z)<1e-10);
+    assert.equal(moved.y,0);
+    assert.deepEqual(store.getEntity(planet.id).position,planet.position);
+    assert.deepEqual(store.getEntity(main.id).position,main.position);
+    commands.undo(); assert.deepEqual(store.getSnapshot(),original);
+});
+
+test('group picking resolves independently per view, honors entered scopes and primary display', t => {
+    const {store,selection,context,layer,body,view} = setup(t);
+    store.removeEntities([body.id]);
+    const group = store.addCelestialGroup('System',{x:0,y:0,z:0});
+    const local = store.addSpace('AU','au',group.id);
+    const planet = store.addCelestialObject('Planet','planet',{x:1,y:0,z:0},local.id,group.id);
+    const moons = store.addSpace('km','km',planet.id);
+    const moon = store.addCelestialObject('Moon','moon',{x:1000,y:0,z:0},moons.id,planet.id);
+    const closeCamera = view.camera.clone(); closeCamera.zoom=1e12; closeCamera.updateProjectionMatrix();
+    const closeView = {...view,camera:closeCamera};
+    assert.deepEqual(layer.getMoveTargets(view).map(t=>t.id),[group.id,group.id]);
+    assert.deepEqual(layer.getMoveTargets(closeView).map(t=>t.id),[planet.id,moon.id]);
+    context.setSpace(local);context.setOrigin({x:0,y:0,z:0});
+    assert.deepEqual(layer.getMoveTargets(view).map(t=>t.id),[planet.id,planet.id], 'nested planet remains a group until entered or resolved');
+    context.setSpace(moons);context.setOrigin(new THREE.Vector3());
+    assert.deepEqual(layer.getMoveTargets(view).map(t=>t.id),[planet.id,moon.id], 'entering exposes direct members even while overlapping');
+    const settings=createRenderSettings();settings.update({groupMode:'primary'});
+    store.updateEntity(group.id,{primaryObjectIds:[planet.id]});
+    const primary=createCelestialLayer(new THREE.Scene(),store,context,selection,settings);t.after(()=>primary.dispose());
+    context.setSpace(store.getSpace('galaxy'));context.setOrigin(new THREE.Vector3());
+    assert.deepEqual(primary.getMoveTargets(view).map(t=>t.id),[group.id]);
+});
+
+test('a coincident Free-orbit body does not steal its footprint for a height drag', t => {
+    const {store,body,pointer,view} = setup(t);
+    store.updateEntity(body.id,{position:{...body.position,y:0}});
+    view.camera.position.set(20,15,30);view.camera.up.set(0,1,0);view.camera.lookAt(0,0,0);view.camera.updateMatrixWorld();
+    view.camera.userData.mapDirection='free';
+    const start={...body.position,y:0},end={...start,x:3,z:4};
+    pointer('pointerdown',start);pointer('pointermove',end);pointer('pointerup',end);
+    const moved=store.getEntity(body.id).position;
+    assert.equal(moved.y,0);assert.ok(Math.abs(moved.x-end.x)<1e-10);assert.ok(Math.abs(moved.z-end.z)<1e-10);
+});
+
+test('an entered system keeps its Main star selectable for entry while moving its parent', t => {
+    const {store,context,layer,body,view} = setup(t);
+    store.removeEntities([body.id]);
+    const group=store.addCelestialGroup('System',{x:0,y:0,z:0});
+    const local=store.addSpace('AU','au',group.id);
+    const main=store.addCelestialObject('Sun','star',{x:0,y:0,z:0},local.id,group.id);
+    store.updateEntity(main.id,{tags:['Star','Main']});
+    store.addCelestialObject('Planet','planet',{x:1,y:0,z:0},local.id,main.id);
+    const starSpace=store.addSpace('Star AU','au',main.id);
+    context.setSpace(local);context.setOrigin(new THREE.Vector3());
+    assert.equal(layer.getFootprints(view)[0].id,main.id,'selection preserves Main identity so C can enter its children');
+    assert.equal(layer.getMoveTargets(view)[0].id,group.id,'movement resolves inherited position to its parent');
+    context.setSpace(starSpace);context.setOrigin(new THREE.Vector3());
+    assert.equal(layer.getFootprints(view)[0].id,main.id);
+});
 
 test('Free orbit body drags change only height, while footprint drags preserve height', t => {
     const { store, commands, body, pointer, view } = setup(t);
@@ -114,13 +188,12 @@ test('Free orbit body drags change only height, while footprint drags preserve h
     assert.ok(Math.abs(shifted.z - body.position.z - 1) < 1e-10);
 });
 
-test('Alt body movement uses a camera-facing 3D plane and commits one undoable edit', t => {
+test('Ctrl body movement uses a camera-facing 3D plane and commits one undoable edit', t => {
     const {store,commands,body,pointer,view,canvas}=setup(t);
     view.camera.position.set(20,15,30);view.camera.up.set(0,1,0);view.camera.lookAt(0,0,0);view.camera.updateMatrixWorld();view.camera.userData.mapDirection='free';
     const cameraBefore=view.camera.position.clone(),targetBefore=view.controls.target.clone();
-    const down=pointer('pointerdown',body.position,{altKey:true}),end={clientX:down.clientX+30,clientY:down.clientY-40,altKey:false};
+    const down=pointer('pointerdown',body.position,{ctrlKey:true}),end={clientX:down.clientX+30,clientY:down.clientY-40,ctrlKey:false};
     pointer('pointermove',body.position,end);
-    send(canvas,'wheel',{...end,deltaY:-20,deltaMode:0});
     pointer('pointerup',body.position,end);
     const moved=store.getEntity(body.id).position,projected=new THREE.Vector3(moved.x,moved.y,moved.z).project(view.camera);
     assert.ok(Math.abs((projected.x+1)*250-end.clientX)<1e-8);

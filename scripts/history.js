@@ -10,6 +10,8 @@ export function createHistory(store, selection) {
     const past = [];
     /** @type {Entry[]} */
     const future = [];
+    /** Domain describes the command, while guards also inspect the actual before/after snapshots. */
+    let domain='scene';
     /** @type {Set<() => void>} */
     const listeners = new Set();
 
@@ -23,8 +25,9 @@ export function createHistory(store, selection) {
     function notify() {
         for (const listener of listeners) listener();
     }
-    /** @param {string} label @param {() => void} edit @param {string} [mergeKey] */
-    function execute(label, edit, mergeKey) {
+    /** @param {string} label @param {() => void} edit @param {string} [mergeKey] @param {string} [editDomain] */
+    function execute(label, edit, mergeKey, editDomain='scene') {
+        domain=editDomain;
         checkAction();
         const before = store.getSnapshot();
         const beforeIds = selection.getIds();
@@ -49,6 +52,7 @@ export function createHistory(store, selection) {
         notify();
     }
     function undo() {
+        domain='undo';
         checkAction();
         const entry = past.at(-1);
         if (!entry) return;
@@ -59,6 +63,7 @@ export function createHistory(store, selection) {
         notify();
     }
     function redo() {
+        domain='redo';
         checkAction();
         const entry = future.at(-1);
         if (!entry) return;
@@ -69,6 +74,7 @@ export function createHistory(store, selection) {
         notify();
     }
     function clear() {
+        domain='clear';
         checkAction();
         past.length = 0;
         future.length = 0;
@@ -79,7 +85,7 @@ export function createHistory(store, selection) {
         listeners.add(listener);
         return () => { listeners.delete(listener); };
     }
-    return { execute, undo, redo, clear, subscribe, beforeCommit,beforeAction,
+    return { execute, undo, redo, clear, subscribe, beforeCommit,beforeAction,getDomain:()=>domain,
         exportState:()=>packHistory(past,future),
         /** @param {{past:Entry[],future:Entry[]}} state */restoreState(state){past.splice(0,past.length,...state.past);future.splice(0,future.length,...state.future);notify();},
         getState: () => ({ undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }) };

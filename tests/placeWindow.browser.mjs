@@ -109,7 +109,7 @@ try {
     await check(`document.querySelector('.yaml-unplaced-link').textContent==='There are unplaced items.'&&getComputedStyle(document.querySelector('.yaml-unplaced-link')).textDecorationLine.includes('underline')`, 'Unplaced YAML changes the editor status into an underlined Place link');
     await click('.yaml-unplaced-link');
     await check(`app.workspace.getLayout().floating.filter(area=>area.editor==='place').length===1&&document.querySelectorAll('.place-object').length===4`, 'The link opens a floating Place window with manual unplaced entries only');
-    await check(`await(async()=>{await document.fonts.load('16px "Material Icons"');const c=document.createElement('canvas').getContext('2d');c.font='16px "Material Icons"';return Math.abs(c.measureText('place').width-16)<.1&&Math.abs(c.measureText('wrap_text').width-16)<.1&&getComputedStyle(document.querySelector('.area-floating [data-icon="place"]'),'::before').fontFamily.includes('Material Icons');})()`, 'Place and wrapping use real glyphs from the bundled Material Icons library');
+    await check(`await(async()=>{await document.fonts.load('16px "Material Icons"');const c=document.createElement('canvas').getContext('2d');c.font='16px "Material Icons"';return Math.abs(c.measureText('move_to_inbox').width-16)<.1&&Math.abs(c.measureText('wrap_text').width-16)<.1&&getComputedStyle(document.querySelector('.area-floating [data-icon="move_to_inbox"]'),'::before').fontFamily.includes('Material Icons');})()`, 'Place uses the bundled move-to-inbox glyph and wrapping uses the bundled wrap glyph');
     await click('.yaml-unplaced-link');
     await check(`app.workspace.getLayout().floating.filter(area=>area.editor==='place').length===1`, 'Repeated link clicks reuse the floating Place window');
     await evaluate(`window.ids=Object.fromEntries(app.worldStore.getEntities().map(e=>[e.name,e.id]));window.tile=name=>'.place-object[data-place-id="'+ids[name]+'"]';true`);
@@ -132,7 +132,14 @@ try {
         const c=new THREE.OrthographicCamera(-h*r.width/r.height/2,h*r.width/r.height/2,h/2,-h/2,.001,1e9);c.position.fromArray(s.position);c.up.fromArray(s.up);c.zoom=s.zoom;c.lookAt(new THREE.Vector3(...s.target));c.updateProjectionMatrix();c.updateMatrixWorld();
         const p=createCoordinateResolver(app.worldStore.getSnapshot()).positionOf(ids.Sun),v=new THREE.Vector3(p.x,p.y,p.z).project(c);window.sunPoint={x:r.x+(v.x+1)*r.width/2,y:r.y+(1-v.y)*r.height/2};true`);
     await mouse('mouseMoved',await evaluate(`sunPoint`));await mouse('mousePressed',await evaluate(`sunPoint`),{button:'left',buttons:1,clickCount:1});await mouse('mouseReleased',await evaluate(`sunPoint`),{button:'left',buttons:0,clickCount:1});await wait(80);
-    await check(`app.selectionState.getIds()[0]===ids.Sun`, 'Clicking an expanded placed system selects its visible Main star');
+    await check(`app.selectionState.getIds()[0]===ids['Home system']`, 'Clicking a distant expanded system selects the group through its Main star');
+    await evaluate(`window.beforeGroupMove=structuredClone(app.worldStore.getEntity(ids['Home system']).position);window.beforeSunMove=JSON.stringify(app.worldStore.getEntity(ids.Sun).position);true`);
+    await key('m','KeyM');
+    const groupStart = await evaluate(`sunPoint`), groupEnd = {x:groupStart.x+35,y:groupStart.y+20};
+    await mouse('mouseMoved',groupStart);await mouse('mousePressed',groupStart,{button:'left',buttons:1,clickCount:1});
+    await mouse('mouseMoved',groupEnd,{button:'left',buttons:1});await mouse('mouseReleased',groupEnd,{button:'left',buttons:0,clickCount:1});await wait(100);
+    await check(`app.selectionState.getIds()[0]===ids['Home system']&&JSON.stringify(app.worldStore.getEntity(ids['Home system']).position)!==JSON.stringify(beforeGroupMove)&&JSON.stringify(app.worldStore.getEntity(ids.Sun).position)===beforeSunMove`, 'Native dragging the distant Main footprint moves the group and preserves its star local coordinates');
+    await evaluate(`app.commands.undo();true`);await key('v','KeyV');
     await key('c','KeyC');await wait(80);
     await check(`app.editingContext.focusGroupId===ids['Home system']`, 'C enters the containing system when its visible child is selected');
     await key('x','KeyX');await wait(80);

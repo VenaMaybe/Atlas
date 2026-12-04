@@ -8,6 +8,7 @@ import { worldUnitsPerPixel } from "./screenSize.js";
 import { footprintRadius, footprintPickRadius, footprintSizePixels, footprintPickSizePixels, nameLabelAppearance } from "./visualAssets.js";
 import { projectToView } from "./screenProjection.js";
 import { axesForPlane } from './viewPlane.js';
+import { groupPickTargets } from './groupPicking.js';
 
 /** Render the entire celestial scene. Focus is deliberately absent from visibility decisions.
  * @param {THREE.Scene} scene
@@ -17,12 +18,14 @@ import { axesForPlane } from './viewPlane.js';
  * @param {import('./renderSettings.js').RenderSettings} [settings]
  */
 export function createCelestialLayer(scene, store, context, selection, settings = createRenderSettings()) {
-    /** @type {Map<string, {visual: ReturnType<typeof createCelestialVisual>, entityId: string, selectionId: string, position: import('./projectData.js').Position, type: string, name: string}>} */
+    /** @type {Map<string, {visual: ReturnType<typeof createCelestialVisual>, entity: import('./projectData.js').CelestialEntity, entityId: string, selectionId: string, position: import('./projectData.js').Position, type: string, name: string}>} */
     const visuals = new Map();
     /** @type {WeakMap<import('./views.js').MapCamera, number>} */
     const cameraBounds = new WeakMap();
     let rootUnit = context.unit;
     let dirty = true;
+    /** @type {((context:import('../libraries/atlas/styles.js').Context)=>{visible:boolean,text:string,background:string})|null} */
+    let resolveNames=null;
     /** @type {Map<string, import('./projectData.js').Position> | null} */
     let movePreview = null;
 
@@ -59,12 +62,13 @@ export function createCelestialLayer(scene, store, context, selection, settings 
             }
             const position = resolver.positionOf(entity.id);
             if (!entry) {
-                entry = { visual: createCelestialVisual(entity), entityId: entity.id, selectionId, position, type: entity.type, name: entity.name };
+                entry = { visual: createCelestialVisual(entity), entity, entityId: entity.id, selectionId, position, type: entity.type, name: entity.name };
                 entry.visual.group.userData.selectionId = selectionId;
                 visuals.set(key, entry);
                 scene.add(entry.visual.group);
             }
             entry.position = position;
+            entry.entity = entity;
             entry.name = entity.name;
             entry.visual.update(entity, position, context.getOrigin().y);
         }
@@ -75,7 +79,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         updateSelection();
     }
 
-    const unsubscribeStore = store.subscribe(() => { dirty = true; });
+    const unsubscribeStore = store.subscribe(change => { if(change.type!=='atlas-updated')dirty = true; });
     const unsubscribeSettings = settings.subscribe(() => { dirty = true; });
     const unsubscribeContext = context.subscribe(() => {
         for (const entry of visuals.values()) entry.visual.setFloor(context.getOrigin().y);
@@ -88,13 +92,13 @@ export function createCelestialLayer(scene, store, context, selection, settings 
      */
     function getFootprints(view) {
         refresh();
-        return [...visuals.values()].flatMap(entry => {
+        return getMoveTargets(view, false).flatMap(entry => {
             const axes = axesForPlane(view?.plane);
             const position = new THREE.Vector3(entry.position.x, entry.position.y, entry.position.z);
             position[axes.normal] = context.getOrigin()[axes.normal];
             const units = view ? worldUnitsPerPixel(view.camera, getViewCanvas(view), position) : null;
             if (view && units === null) return [];
-            return [{ id: entry.selectionId, x: position[axes.u], z: position[axes.v],
+            return [{ id: entry.id, x: position[axes.u], z: position[axes.v],
                 radius: units === null ? footprintRadius : footprintSizePixels / 2 * units,
                 pickRadius: units === null ? footprintPickRadius : footprintPickSizePixels / 2 * units }];
         });
@@ -126,8 +130,9 @@ export function createCelestialLayer(scene, store, context, selection, settings 
             [{ x: point.x - 10, y: point.y - 10, width: 20, height: 20 }] : []);
         entries.sort((a, b) => Number(b.entry.visual.isSelected()) - Number(a.entry.visual.isSelected()));
         for (const { entry, point } of entries) {
-            let visible = point !== null;
-            if (point) {
+            const nameStyle=resolveNames?.({entity:entry.entity,selected:entry.visual.isSelected(),zoom:camera.zoom});
+            let visible = point !== null && nameStyle?.visible!==false;
+            if (point && visible) {
                 const width = Math.min(nameLabelAppearance.labelMaxWidthPixels, entry.name.length * 7 + 14);
                 const box = { x: point.x + entry.visual.getNameOffsetPixels(),
                     y: point.y - nameLabelAppearance.labelPixels / 2, width, height: nameLabelAppearance.labelPixels };
@@ -137,7 +142,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
                     box.y < other.y + other.height + 4 && box.y + box.height + 4 > other.y);
                 if (visible) occupied.push(box);
             }
-            entry.visual.showNameForView(view, visible);
+            entry.visual.showNameForView(view, visible, nameStyle);
         }
     }
 
@@ -146,16 +151,22 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         for (const entry of visuals.values()) entry.visual.dispose();
         visuals.clear();
     }
+    /** @param {import('./views.js').View} [view] @param {boolean} [movable] */
+    function getMoveTargets(view, movable = true) {
+        refresh();
+        const entries = [...visuals.values()];
+        return view ? groupPickTargets(store.getSnapshot(), entries, context.focusGroupId, view, movable) :
+            entries.map(entry => ({ id: entry.selectionId, position: { ...entry.position } }));
+    }
     return { getFootprints, refresh, prepareForView, dispose,
+        /** @param {(context:import('../libraries/atlas/styles.js').Context)=>{visible:boolean,text:string,background:string}} resolver */
+        setNameResolver(resolver) { resolveNames=resolver; },
         /** @param {Map<string, import('./projectData.js').Position> | null} positions */
         setMovePreview(positions) {
             movePreview = positions; refresh();
             for (const entry of visuals.values()) entry.visual.setWorldPosition(movePreview?.get(entry.entityId) ?? entry.position, context.getOrigin().y);
         },
-        getMoveTargets() {
-            refresh();
-            return [...visuals.values()].map(entry => ({ id: entry.selectionId, position: { ...entry.position } }));
-        }
+        getMoveTargets
     };
 }
 /** @typedef {ReturnType<typeof createCelestialLayer>} CelestialLayer */
