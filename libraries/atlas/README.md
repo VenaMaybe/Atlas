@@ -1,10 +1,16 @@
-# Atlas style assets and documents — P01/P02
+# Atlas style assets and documents ? P01?P03
 
 Pure validation, typed expressions and style resolution. No Three.js, DOM, workspace, world-store or controller dependency; no build step or additional packages. The main-map adapters live in `scripts/atlasPresentation.js`, the existing visual factories and celestial layer. Editing gestures continue to use `libraries/interaction`.
 
-P01 implements paper/grid/ruler/chart-text palette colors and ordinary object name-tag visibility/colors. Symbol geometry, size policies, label placement, designation content, volume materials and projection policies remain later stages. This is the shared presentation foundation, not the completed atlas appearance.
+P01 implements paper/grid/ruler/chart-text palette colors and ordinary object name-tag visibility/colors. P03 adds the renderer-independent nine-shape vocabulary and seven sizing policies in `symbols.js`, bounded numeric expressions in `expressions.js`, typography/designation content in `typography.js` and shared key records in `legend.js`. Style/category inheritance and object overrides use the same document/preview/history contracts. See [P03 usage, schemas and rendering boundaries](../../atlas-development/p03-delivery.md). Stable multi-anchor label placement, richer volume materials, nonlinear projections and page layout remain later stages.
 
 ## Using it in the editor
+
+P04 adds **Atlas Style → Label filters and placement** and **Object presentation → Label placement override**. Pure `labels.js` and `labelLayout.js` supply policies and retained candidate placement; the host owns per-view projection, fades, leaders and diagnostics. See [P04 usage, precedence and measured comparison](../../atlas-development/p04-delivery.md).
+
+**Atlas Style → Visibility** includes independent stems, footprints and reference-cube switches. **Stems and footprints** sets guide color/opacity and footprint diameter. `guides.js` validates/inherits these per-variant values, which share live YAML, history and persistence with the style. Missing values retain legacy art. See [guide controls and interaction behavior](../../atlas-development/guide-controls.md).
+
+For the reference-inspired starting look, open **Atlas Style → Create Leuven preset**. `presets.js` builds an ordinary editable light/dark style and coordinated blue-band material through the shared asset registry; the host publishes one history transaction. Previous assets remain available. See [initial art direction and limits](../../atlas-development/art-direction.md). This opt-in pair is separate from the older palette-only built-in Atlas style.
 
 Change a window's editor type to **Theme**, then choose **Atlas style → Atlas**. Compatibility retains the pre-atlas palettes. Both presets support the existing independent Light atlas switch; Light UI still controls the surrounding application. The chosen style is saved in the project and is undoable. Light/dark remains the existing session preference; future compositions can persist a per-composition variant. Device rendering quality remains independent.
 
@@ -92,3 +98,11 @@ Checks: `npm test`, `node tests/atlasStyles.browser.mjs`, `node tests/theme.brow
 P02 adds pure `documents.js` (bounded YAML parsing, comment-preserving AST patching, deterministic three-way value merge) and `materials.js` (validation of the existing renderer's artistic coefficients). Optional atlas `materials`, `activeMaterialId` and `sources` round-trip through the existing version 5 project/atlas v1 validation. `scripts/atlasDocuments.js` owns target sessions and guards; workspace forms and Ace views only bind to those sessions. Run `node tests/atlasDocuments.browser.mjs` for the cross-window acceptance checks.
 
 The pre-P03 follow-up uses `renderer: watercolor-wash` with `color`, `washOpacity`, `quantization` (0–1) and `bandCount` (2–256) alongside pigment, contours, grain and exposure. There is no interpretation selector. Contours at 1 match the old Density contours mode at maximum intensity; wash opacity/quantization are independent. Former `compatibility-watercolor` assets migrate with equivalent coefficients, and their removed selector's YAML comments move to quantization. Style variant values accept `visibility: {grid?: boolean | null, names?: boolean | null}`: missing inherits, null resets to true. The name layer gates final name visibility after rules/entity overrides. Grid visibility includes axes and all ruler labels. These settings use the existing shared documents, preview and history. `node tests/atlasFollowup.browser.mjs` checks framebuffer colors/quantization, exact legacy contour calibration, composite cache reuse, real visibility and persistence. See [usage and migration](../../atlas-development/p02-delivery.md#watercolor-and-visibility-follow-up).
+
+## Shared asset lifecycle
+
+`assets.js` owns the style/material storage adapters and shared creation, activation, import, delete-button policy and removal plan. The host documents hub patches dependent source ASTs, recovers affected drafts/previews and commits the complete operation once. Active custom assets fall back to their built-in default. Inherited styles are made independent before their parent is deleted, preserving appearance in both variants and contextual name expressions. Undo restores the saved graph and sources; unfinished source remains recoverable. Built-ins cannot be deleted.
+
+## Live editing
+
+All style/material/object settings forms use the shared `atlasDocuments` session through `scripts/liveDocumentForm.js`. Form edits commit immediately and patch authored YAML; valid YAML typing updates the same project and forms after validation. There is no ordinary form preview owner or Apply/Cancel step. Invalid YAML remains intact and blocks conflicting edits until corrected or explicitly reloaded. See [live-document behavior and verification](../../atlas-development/live-documents.md).

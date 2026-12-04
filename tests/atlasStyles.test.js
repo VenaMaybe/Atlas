@@ -32,13 +32,28 @@ test('watercolor controls migrate former modes without changing their numeric ap
     for(const quantization of [0,.25,.5,.75,1])assert.equal(patchBackendSettings(defaultBackendSettings,{quantization,bandCount:12}).quantization,quantization);
     assert.equal(compatibilityMaterial.color,defaultBackendSettings.color);
 });
+test('guide appearance validates, inherits and resets independently in each variant',()=>{
+ const atlas={...defaultAtlas(),activeStyleId:'child',styles:[
+  {id:'parent',name:'Parent',extends:null,variants:{dark:{guides:{stemColor:'#123456',stemOpacity:.25,footprintSizePixels:48},visibility:{stems:false,footprints:false,referenceCube:false}}}},
+  {id:'child',name:'Child',extends:'parent',variants:{dark:{guides:{stemColor:null},visibility:{stems:null}}}}
+ ]};
+ const dark=compileAtlas(atlas,'dark').resolve(),light=compileAtlas(atlas,'light').resolve();
+ assert.equal(dark.guides.stemColor,'#ffe36d');assert.equal(dark.guides.stemOpacity,.25);assert.equal(dark.guides.footprintSizePixels,48);
+ assert.equal(dark.visibility.stems,true);assert.equal(dark.visibility.footprints,false);assert.equal(dark.visibility.referenceCube,false);
+ assert.equal(light.guides.footprintSizePixels,24);assert.equal(light.visibility.referenceCube,true);
+ assert.equal(dark.origins['guides.stemColor'],'child');
+ for(const guides of [{stemOpacity:2},{footprintSizePixels:0},{footprintColor:'red'},{stemWidth:2}]){
+  const invalid=structuredClone(atlas);invalid.styles[0].variants.dark.guides=guides;assert.throws(()=>validateAtlas(invalid));
+ }
+});
+
 test('visibility inherits per variant, resets to visible and gates names after rules and entity overrides',()=>{
     const atlas={...defaultAtlas(),activeStyleId:'child',styles:[
         {id:'parent',name:'Parent',extends:null,variants:{dark:{visibility:{grid:false,names:false}}}},
         {id:'child',name:'Child',extends:'parent',variants:{dark:{visibility:{grid:null}}}}
     ],rules:[{id:'show',match:{type:'star'},names:{visible:true}}],entityOverrides:[{entityId:'star',names:{visible:true}}]};
-    const dark=compileAtlas(atlas,'dark').resolve({entity:star,selected:true});assert.deepEqual(dark.visibility,{grid:true,names:false});assert.equal(dark.names.visible,false);assert.equal(dark.origins['names.visible'],'parent');
-    assert.deepEqual(compileAtlas(atlas,'light').resolve().visibility,{grid:true,names:true});
+    const dark=compileAtlas(atlas,'dark').resolve({entity:star,selected:true});assert.deepEqual(dark.visibility,{grid:true,names:false,stems:true,footprints:true,referenceCube:true});assert.equal(dark.names.visible,false);assert.equal(dark.origins['names.visible'],'parent');
+    assert.deepEqual(compileAtlas(atlas,'light').resolve().visibility,{grid:true,names:true,stems:true,footprints:true,referenceCube:true});
     for(const visibility of [{grid:'false'},{names:1},{other:true}]){const invalid=structuredClone(atlas);invalid.styles[0].variants.dark.visibility=visibility;assert.throws(()=>validateAtlas(invalid));}
 });
 function custom() {

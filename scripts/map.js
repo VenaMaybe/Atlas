@@ -14,6 +14,8 @@ import { createRenderSettingsEditor } from './renderSettingsEditor.js';
 import { createGalaxyToolsTest } from './galaxyToolsTest.js';
 import { createAtlasDocuments } from './atlasDocuments.js';
 import { createAtlasOptionsEditor } from './atlasOptionsEditor.js';
+import {createObjectPresentationEditor} from './objectPresentationEditor.js';
+import {createAtlasKeyEditor} from './atlasKeyEditor.js';
 import {mapSessionAddress,createLiveMapSession} from './liveMapSession.js';
 
 // Composition root: one world and independent map cameras inside a movable workspace.
@@ -48,6 +50,8 @@ editors.galaxyTools = createGalaxyToolsTest(session);
 editors.renderSettings = createRenderSettingsEditor(session);
 editors.atlasStyle=createAtlasOptionsEditor('style',atlasDocuments,session,theme,actions);
 editors.material=createAtlasOptionsEditor('material',atlasDocuments,session,theme,actions);
+editors.objectPresentation=createObjectPresentationEditor(atlasDocuments,session);
+editors.atlasKey=createAtlasKeyEditor(session);
 editors.yaml = createYAMLWorkspaceEditor(yamlDocument, session.selection, actions, host => {
     const area = host.closest('.workspace-area');
     if (area instanceof HTMLElement && area.dataset.area) workspace.maximize(area.dataset.area);

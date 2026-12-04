@@ -16,6 +16,11 @@ import {unitsPerPixel} from '../libraries/interaction/spatial.js';
  */
 export function worldUnitsPerPixel(camera,canvas,worldPosition){return unitsPerPixel(camera,canvas.clientHeight,worldPosition);}
 
+/** Integer drawing buffers can differ slightly from the nominal DPR in split
+ * windows. Text must use the actual X/Y pixel grids to avoid another filter pass.
+ * @param {import('./views.js').View} view */
+export function viewPixelRatios(view){const canvas=getViewCanvas(view),fallback=view.renderer.getPixelRatio?.()??1,x=canvas.width/canvas.clientWidth,y=canvas.height/canvas.clientHeight;return {x:Number.isFinite(x)&&x>0?x:fallback,y:Number.isFinite(y)&&y>0?y:fallback};}
+
 /** How big should the obj be in worldspace to occupy desiredPixels
  * @param {THREE.Mesh} mesh
  * @param {import("./views.js").View} view

@@ -7,7 +7,7 @@ import {createHistory} from '../scripts/history.js';
 import {createSelectionState} from '../scripts/selectionState.js';
 import {createYAMLDocument} from '../scripts/yamlDocument.js';
 import {parseProject,serializeProject} from '../scripts/projectData.js';
-import {validateAtlas} from '../libraries/atlas/styles.js';
+import {validateAtlas,compileAtlas} from '../libraries/atlas/styles.js';
 
 function setup(){
  const store=createWorldStore(),selection=createSelectionState(),history=createHistory(store,selection);
@@ -18,6 +18,33 @@ function setup(){
  const docs=createAtlasDocuments({store,history,commands,atlasPresentation:{preview(value){preview=value;}}});
  return {store,history,scene,commands,docs,get preview(){return preview;},close(){docs.dispose();scene.dispose();}};
 }
+
+test('reference art direction creates an editable pair in one undo step, preserving old assets and world data',()=>{
+ const s=setup();try{
+  const old=s.docs.create('style');s.docs.get(old).patch(['variants','light','palette','grid'],'#123456');
+  const before=s.store.getSnapshot(),target=s.docs.createReferencePreset(),after=s.store.getSnapshot();
+  assert.equal(after.atlas.styles.length,before.atlas.styles.length+1);
+  assert.equal(after.atlas.materials.length,(before.atlas.materials?.length??0)+1);
+  assert.deepEqual(after.atlas.styles[0],before.atlas.styles[0]);
+  assert.deepEqual(after.celestialObjects,before.celestialObjects);
+  assert.deepEqual(after.celestialGroups,before.celestialGroups);
+  assert.equal(s.docs.get(target).getState().readOnly,false);
+  for(const variant of ['light','dark']){
+   const c=compileAtlas(after.atlas,variant);
+   assert.equal(c.resolveSymbol('star').shape,'circle');
+   assert.equal(c.resolveSymbol('star').sizing,'luminosity');
+   assert.equal(c.resolveSymbol('star').missing,'screen');
+   assert.equal(c.resolveSymbol('celestialGroup').shape,'ring');
+   assert.equal(c.typography.sizePixels,10);
+   assert.match(c.palette.nameBackground,/00$/);
+  }
+  s.commands.undo();assert.deepEqual(s.store.getSnapshot(),before);
+  s.commands.redo();assert.deepEqual(s.store.getSnapshot(),after);
+  assert.deepEqual(parseProject(serializeProject(after)).atlas,after.atlas);
+  s.docs.get(target).patch(['variants','light','typography','sizePixels'],13);
+  assert.equal(compileAtlas(s.store.getSnapshot().atlas,'light').typography.sizePixels,13);
+ }finally{s.close();}
+});
 test('AST patches keep authored comments, scalar quotes, unrelated lists; merge conflicts identify their path',()=>{
  const source='# Atlas\nname: "Night" # keep this\nvariants:\n  dark:\n    palette:\n      background: "#123456"\nlist: [a, b] # also keep\n';
  const value=parseSource(source),next=structuredClone(value);next.name='Day';next.variants.dark.palette.grid='#234567';
@@ -77,7 +104,7 @@ test('builtins are immutable; asset references, limits and object presentation v
  const s=setup();try{
   assert.throws(()=>s.docs.get('style:builtin:atlas').changeText('bad'),/Duplicate/);
   const key=s.docs.create('style','style:builtin:atlas',true),id=key.slice(6);const another=s.docs.create('style');
-  assert.throws(()=>s.docs.remove(key),/inherited/);s.docs.activate(key);assert.throws(()=>s.docs.remove(key),/active/);
+  s.docs.remove(key);assert.equal(s.docs.get(another).getState().value.extends,null);s.history.undo();s.docs.activate(key);s.docs.remove(key);assert.equal(s.store.getSnapshot().atlas.activeStyleId,'builtin:compatibility');s.history.undo();
   const object=s.store.addCelestialObject('Name','star',{x:0,y:0,z:0},'galaxy',null);
   const doc=s.docs.get('entity:'+object.id);assert.equal(doc.patch(['names','visible'],false),true);assert.equal(s.store.getSnapshot().atlas.entityOverrides[0].names.visible,false);
   const atlas=s.store.getSnapshot().atlas;atlas.activeMaterialId='nope';assert.throws(()=>validateAtlas(atlas),/material/);
@@ -132,5 +159,25 @@ test('deleting an active material restores default atomically and undo restores 
   const inactive=s.docs.create('material'),active=s.docs.create('material');s.docs.remove(inactive);assert.equal(s.store.getSnapshot().atlas.activeMaterialId,active.slice('material:'.length));
   const activeDoc=s.docs.get(active);activeDoc.preview('form',['pigment'],.2);const saved=s.store.getSnapshot();s.docs.remove(active);assert.equal(s.preview,null);assert.equal(activeDoc.getState().preview,false);assert.equal(s.docs.recovery().length,1);assert.match(s.docs.recovery()[0].text,/pigment: 0.2/);s.history.undo();assert.deepEqual(s.store.getSnapshot(),saved);
   activeDoc.changeText('schemaVersion: [');s.docs.remove(active);assert.equal(activeDoc.getState().dirty,false);assert.equal(s.docs.recovery()[1].text,'schemaVersion: [');s.history.undo();assert.deepEqual(s.store.getSnapshot(),saved);
+ }finally{s.close();}
+});
+
+test('shared style deletion recovers parent/child drafts, preserves child comments and is exactly undoable',()=>{
+ const s=setup();try{
+  const parent=s.docs.create('style'),parentDoc=s.docs.get(parent);parentDoc.patch(['variants','dark','palette','background'],'#123456');
+  const child=s.docs.create('style'),childDoc=s.docs.get(child);childDoc.changeText('# Keep dependent comments\n'+childDoc.getState().text);assert.equal(childDoc.flush(),true);
+  const before=s.store.getSnapshot();childDoc.changeText('schemaVersion: [');parentDoc.preview('form',['variants','dark','palette','grid'],'#ff0000');
+  assert.equal(s.docs.assetState(parent).canDelete,true);assert.equal(s.docs.remove(parent),child);
+  assert.equal(parentDoc.getState().missing,true);assert.equal(childDoc.getState().dirty,false);assert.equal(parentDoc.getState().preview,false);assert.equal(s.preview,null);assert.equal(s.docs.recovery().length,2);
+  assert.equal(childDoc.getState().value.extends,null);assert.equal(childDoc.getState().value.variants.dark.palette.background,'#123456');assert.match(childDoc.getState().text,/# Keep dependent comments/);
+  s.history.undo();assert.deepEqual(s.store.getSnapshot(),before);s.history.redo();assert.equal(childDoc.getState().value.extends,null);
+  assert.equal(s.docs.assetState('style:builtin:compatibility').canDelete,false);
+ }finally{s.close();}
+});
+test('failed asset removal leaves drafts, previews and recovery untouched',()=>{
+ const s=setup();try{
+  const key=s.docs.create('style'),doc=s.docs.get(key);doc.preview('form',['name'],'Unfinished name');const before=s.store.getSnapshot(),draft=doc.exportDraft(),preview=structuredClone(s.preview);
+  s.commands.editAtlas=()=>{throw Error('Rejected transaction');};assert.throws(()=>s.docs.remove(key),/Rejected/);
+  assert.deepEqual(s.store.getSnapshot(),before);assert.deepEqual(doc.exportDraft(),draft);assert.deepEqual(s.preview,preview);assert.equal(s.docs.recovery().length,0);
  }finally{s.close();}
 });

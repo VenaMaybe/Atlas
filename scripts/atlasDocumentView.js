@@ -11,12 +11,12 @@ export function createAtlasDocumentView(root,model,actions,fullscreen,commands,p
     tools.replaceChildren();
     /** @param {string} label @param {()=>void} action */
     function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>actions.run(action),{signal:events.signal});tools.append(b);return b;}
-    button('Apply',()=>{model.flush();});button('Reload committed',model.reload);
+    button('Reload committed',model.reload);
     button('Format',()=>{model.format();});
     const editor=createYAMLEditor({
         ...presentation,
         onChange:()=>actions.run(()=>model.changeText(editor.getText())),
-        undo:()=>actions.run(()=>{if(model.getState().dirty)model.reload();else commands.undo();}),redo:()=>actions.run(commands.redo),
+        undo:()=>actions.run(()=>{if(model.getState().dirty&&!model.flush()){model.reload();return;}commands.undo();}),redo:()=>actions.run(commands.redo),
         format:()=>actions.run(()=>{model.format();}),fullscreen,
         storageKey:'starmap.atlas-yaml/'+model.target,readOnly:model.getState().readOnly,filename:model.target.replace(/[^a-z0-9_-]/gi,'-')+'.yaml',
         validate:()=>model.flush()?'Schema is valid.':model.getState().status

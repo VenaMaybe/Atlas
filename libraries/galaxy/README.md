@@ -5,6 +5,14 @@ the design/research in [ARCHITECTURE.md](ARCHITECTURE.md). Start there for curre
 host APIs, recipe v2, sparse/world caching, LOD, multichannel operators, distant
 signal, temporary test controls and measured limits.
 
+During a window resize, `retainedProjection.js` maps the previous density image
+through the current camera lens instead of stretching it to fill the viewport.
+The same correction applies to retained debug overlays. Newly exposed rays stay
+transparent until the queued render completes. This adds no ray integrations or
+readbacks and keeps the existing GPU scheduling budget. The correction requires
+an unchanged camera pose and projection type; it does not reconstruct parallax
+from camera movement. Frozen-camera thumbnails retain their own projection.
+
 Map View and the galaxy lab share these JS/JSDoc modules, without a build step.
 The original lab module paths remain compatibility re-exports, including their type exports.
 

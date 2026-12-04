@@ -4,6 +4,35 @@ From `map2`, run `npm install` once, then `python -m http.server 8000` and open
 http://localhost:8000/. Three.js is loaded from the installed local modules; no build step.
 Run checks with `npm test`. See [dictionary.md](dictionary.md) for brief descriptions of each JS file.
 
+## Choosing tests
+
+During development, run the suite for the feature or library being changed. These
+commands include related app integration checks where available; some suites overlap
+deliberately. All existing unit tests remain available.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run test:interaction` | Controllers, map movement/placement/selection, tools, cameras and projection |
+| `npm run test:workspace` | Workspace layout, tabs, floating windows, gestures and shared state |
+| `npm run test:galaxy` | Galaxy fields, construction, caches, backend, diagnostics and render settings |
+| `npm run test:atlas` | Atlas documents, styles, symbols, fixtures and measurement helpers |
+| `npm run test:scene` | Scene hierarchy, persistence, commands, history and YAML-to-scene updates |
+| `npm run test:yaml` | YAML formatting, scene updates and document persistence |
+| `npm test` or `npm run test:all` | Every app and blender-workspace unit test |
+
+For a narrow edit, an individual file also works, for example
+`node --test tests/movement.test.js`. Before finishing, check both the changed library
+and the app features that use it. Shared coordinate math, project persistence, schema
+migrations and broadly used scene state warrant the complete unit suite. Run the complete
+suite before merging or releasing; focused suites do not replace that check. The full
+suite discovers new `*.test.js` files in `tests/` and `libraries/blender-workspace/tests/`;
+add tests in other library directories to `test:all` when introducing them.
+
+Browser acceptance tests (`tests/*.browser.mjs`) are separate: run the relevant scripts
+for UI or integration changes. Run GPU measurement scripts sequentially, and only when
+rendering or performance changes need measurement. Unit-suite commands do not launch
+browsers or GPU benchmarks.
+
 The separate [galaxy atlas material study](test/galaxy-atlas/README.md) is available at
 <http://localhost:8000/test/galaxy-atlas/>.
 It tests volumetric pigment, density painting and different map scales in our workspace

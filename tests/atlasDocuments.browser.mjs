@@ -16,17 +16,17 @@ try{
  assert.equal(await evaluate(`form().querySelector('[aria-label="Asset name"]').value`),'Evening sky');
  await evaluate(`(()=>{window.before=app.worldStore.getSnapshot();window.undoBefore=JSON.stringify(app.history.exportState());const input=form().querySelector('[aria-label="Palette background"]');input.value='#102030';input.dispatchEvent(new Event('input'));return true;})()`);
  assert.equal(await evaluate(`app.atlasPresentation.resolve().palette.background`),'#102030');
- assert.equal(await evaluate(`JSON.stringify(app.worldStore.getSnapshot())===JSON.stringify(before)`),true);
- assert.equal(await evaluate(`JSON.stringify(app.history.exportState())===undoBefore`),true);
+ assert.equal(await evaluate(`JSON.stringify(app.worldStore.getSnapshot())===JSON.stringify(before)`),false);
+ assert.equal(await evaluate(`JSON.stringify(app.history.exportState())===undoBefore`),false);
  assert.equal(await evaluate(`yamlEditors().every(e=>e.getValue().includes('#102030')&&e.getValue().includes('# retain'))`),true);
- await evaluate(`clickForm('Cancel');true`);
+ await evaluate(`app.commands.undo();true`);
  assert.equal(await evaluate(`doc.getState().preview`),false);assert.equal(await evaluate(`JSON.stringify(app.worldStore.getSnapshot())===JSON.stringify(before)`),true);
- await evaluate(`(()=>{const input=form().querySelector('[aria-label="Palette background"]');input.value='#102030';input.dispatchEvent(new Event('input'));clickForm('Apply');return true;})()`);
+ await evaluate(`(()=>{const input=form().querySelector('[aria-label="Palette background"]');input.value='#102030';input.dispatchEvent(new Event('input'));return true;})()`);
  assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.styles[0].variants.dark.palette.background`),'#102030');
  assert.match(await evaluate(`doc.getState().text`),/# retain/);
  await evaluate(`app.commands.undo();true`);assert.equal(await evaluate(`app.atlasPresentation.resolve().palette.background`),'#181a1b');
  await evaluate(`app.commands.redo();true`);assert.equal(await evaluate(`form().querySelector('[aria-label="Palette background"]').value`),'#102030');
- console.log('PASS two YAML windows and form share source, rendered previews, comments and one undo history');
+ console.log('PASS two YAML windows and form share source, live rendering, comments and one undo history');
 
  await evaluate(`(()=>{doc.changeText('schemaVersion: [');doc.flush();return true;})()`);
  assert.equal(await evaluate(`yamlEditors().every(e=>e.getValue()==='schemaVersion: [')`),true);
@@ -57,8 +57,7 @@ try{
  const revision=await evaluate(`app.galaxyScene.stats().revision`);
  await evaluate(`(()=>{const input=document.querySelector('[aria-label="Pigment"]');input.value='0.22';input.dispatchEvent(new Event('input'));return true;})()`);
  assert.equal(await evaluate(`app.galaxyScene.settings().pigment`),.22);
- assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials[0].pigment`),.65);
- await evaluate(`(()=>{const root=document.querySelector('[aria-label="Pigment"]').closest('.atlas-options');[...root.querySelectorAll('button')].find(b=>b.textContent==='Apply').click();return true;})()`);
+ assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials[0].pigment`),.22);
  assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials[0].pigment`),.22);
  assert.equal(await evaluate(`app.galaxyScene.stats().revision`),revision,'material change does not revise density');
  await evaluate(`app.commands.undo();true`);assert.equal(await evaluate(`app.galaxyScene.settings().pigment`),.65);
@@ -70,5 +69,5 @@ try{
  assert.equal(await evaluate(`app.atlasDocuments.recovery().length>0`),true);
  assert.equal(await evaluate(`app.atlasDocuments.get(key).getState().dirty`),false);
  assert.deepEqual(browser.errors,[]);
- console.log('PASS live material preview/commit/undo without density rebake, JSON comment roundtrip, project-switch draft recovery; no browser/WebGL errors');
+ console.log('PASS live material live edits/undo without density rebake, JSON comment roundtrip, project-switch draft recovery; no browser/WebGL errors');
 }finally{await browser.close();}

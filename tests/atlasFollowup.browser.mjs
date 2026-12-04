@@ -19,8 +19,9 @@ try{
  const color=async(value)=>{await evaluate(`(()=>{pixels=null;capture=true;const input=materialForm().querySelector('[aria-label="Pick pigment color"]');input.value=${JSON.stringify(value)};input.dispatchEvent(new Event('input'));return true;})()`);return frame();};
  const red=await color('#ff0000'),green=await color('#00ff00');
  assert.ok(red.sums[0]>green.sums[0]&&green.sums[1]>red.sums[1],'actual framebuffer responds to pigment color');
- assert.deepEqual(await evaluate(`app.worldStore.getSnapshot()`),before.project,'preview leaves project unchanged');
- await evaluate(`click(materialForm(),'Cancel');true`);assert.equal(await evaluate(`app.galaxyScene.settings().color`),'#7fa9b5');
+ assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials[0].color`),'#00ff00','pigment changes commit live');
+ assert.deepEqual(await evaluate(`app.worldStore.getSnapshot().celestialGroups`),before.project.celestialGroups,'presentation edits preserve world data');
+ await evaluate(`for(let i=0;i<2&&app.galaxyScene.settings().color!=='#7fa9b5';i++)app.commands.undo();true`);assert.equal(await evaluate(`app.galaxyScene.settings().color`),'#7fa9b5');
  await color('#cc9966');
  const control=async(label,value)=>{await evaluate(`(()=>{pixels=null;capture=true;const input=materialForm().querySelector('[aria-label="${label}"]');input.value='${value}';input.dispatchEvent(new Event('input'));return true;})()`);return frame();};
  assert.equal(await evaluate(`!!materialForm().querySelector('[aria-label="Watercolor interpretation"]')`),false);
@@ -35,7 +36,7 @@ try{
  await frame();
  assert.equal(await evaluate(`(()=>{let difference=0;for(let i=0;i<samplePixels.length;i++)difference=Math.max(difference,Math.abs(samplePixels[i]-calibratedPixels[i]));return difference;})()`),0,'contour strength 1 exactly matches the old Density contours shader at maximum intensity');
  await control('Wash opacity',1);await control('Contour strength',.4);await control('Band count',12);await control('Quantization',.6);
- await evaluate(`click(materialForm(),'Apply');true`);
+ await evaluate(`true`);
  assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials[0].quantization`),.6);
  assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials[0].color`),'#cc9966');
  assert.equal(await evaluate(`app.galaxyScene.stats().revision`),before.revision,'color/modes reuse integrated image');
@@ -49,10 +50,10 @@ try{
  await wait(200);
  const hidden=await evaluate(`(()=>{const grid=[],names=[];drawnScene.traverse(o=>{if(o.material?.uniforms?.gridColor)grid.push(o.visible);if(o.isSprite&&o.parent?.userData.selectionId==='landmark')names.push(o.visible);});return {grid,names};})()`);
  assert.ok(hidden.grid.length>0&&hidden.grid.every(v=>!v),'actual grid hidden');assert.ok(hidden.names.length>0&&hidden.names.every(v=>!v),'ordinary name sprites hidden despite entity override');
- assert.deepEqual(await evaluate(`app.worldStore.getSnapshot()`),await evaluate(`visibilityBefore`));
- await evaluate(`click(styleForm(),'Cancel');true`);await wait(100);
+ assert.notDeepEqual(await evaluate(`app.worldStore.getSnapshot()`),await evaluate(`visibilityBefore`));
+ await evaluate(`app.commands.undo();app.commands.undo();true`);await wait(100);
  assert.equal(await evaluate(`app.atlasPresentation.resolve().visibility.grid`),true);
- await evaluate(`(()=>{for(const label of ['Show grid','Show object names']){const input=styleForm().querySelector('[aria-label="'+label+'"]');input.checked=false;input.dispatchEvent(new Event('change'));}click(styleForm(),'Apply');return true;})()`);
+ await evaluate(`(()=>{for(const label of ['Show grid','Show object names']){const input=styleForm().querySelector('[aria-label="'+label+'"]');input.checked=false;input.dispatchEvent(new Event('change'));}return true;})()`);
  await evaluate(`app.commands.undo();true`);assert.equal(await evaluate(`app.atlasPresentation.resolve().visibility.names`),true);
  await evaluate(`app.commands.redo();true`);assert.equal(await evaluate(`app.atlasPresentation.resolve().visibility.names`),false);
  const saved=await evaluate(`(async()=>{const p=await import('/scripts/projectData.js');return p.serializeProject(app.worldStore.getSnapshot());})()`);

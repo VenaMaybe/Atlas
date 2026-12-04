@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {launchChrome,wait} from '../test/atlas-baseline/chrome.mjs';
+const browser=await launchChrome(fileURLToPath(new URL('../',import.meta.url)));
+try{
+ const {call,evaluate}=browser;
+ const until=async(expr)=>{for(let i=0;i<250;i++){if(await evaluate(expr))return;await wait(100);}throw Error('Timeout: '+expr);};
+ await call('Page.navigate',{url:browser.origin+'/test/atlas-baseline/'});
+ await until(`document.getElementById('fixture-state')?.textContent.includes('atlas-p00a-v1')`);
+ await evaluate(`(async()=>{window.api=await(await import('/test/atlas-baseline/browser.js')).ready;window.app=api.app;window.key=app.atlasDocuments.createReferencePreset();window.doc=app.atlasDocuments.get(key);window.beforeWorld=app.worldStore.getSnapshot().celestialObjects;api.setPose('dense');const layout=app.workspace.getLayout();layout.areas=layout.areas.filter(a=>['top','map'].includes(a.id));layout.areas[0].editor='atlasStyle';layout.areas[0].states={atlasStyle:{target:key,variant:'dark'}};layout.areas[0].x=.5;layout.areas[0].y=0;layout.areas[0].width=.5;layout.areas[0].height=1;layout.areas[1].x=0;layout.areas[1].y=0;layout.areas[1].width=.5;layout.areas[1].height=1;app.workspace.load(layout);const render=app.mapRendering.render;app.mapRendering.render=(view,scene,animated)=>{window.scene=scene;window.view=view;return render(view,scene,animated);};window.role=r=>{const found=[];scene?.traverse(o=>{if(o.userData.role===r)found.push(o);});return found;};window.change=(label,value)=>{const el=document.querySelector('[aria-label="'+label+'"]');if(el.type==='checkbox')el.checked=value;else el.value=String(value);el.dispatchEvent(new Event(el.type==='checkbox'?'change':'input'));};return true;})()`);
+ await until(`role('height-stem').some(o=>o.visible)&&role('ground-footprint').some(o=>o.visible)`);
+ await evaluate(`app.workspace.addTab('top','atlasStyle',{target:key,variant:'dark'});true`);
+ await until(`document.querySelector('[aria-label="Show stems"]')`);
+ await evaluate(`change('Show stems',false);true`);
+ await until(`role('height-stem').every(o=>!o.visible)`);
+ assert.equal(await evaluate(`role('ground-footprint').some(o=>o.visible)`),true,'stem switch does not hide footprints');
+ await evaluate(`change('Show footprints',false);change('Show reference cube',false);true`);
+ await until(`role('ground-footprint').every(o=>!o.visible)&&role('reference-cube').every(o=>!o.visible)`);
+ assert.equal(await evaluate(`role('atlas-symbol').some(o=>o.visible)`),true,'guide toggles preserve object markers');
+ assert.match(await evaluate(`doc.getState().text`),/referenceCube: false/);
+ await evaluate(`app.commands.undo();true`);await until(`role('reference-cube').some(o=>o.visible)`);
+ await evaluate(`app.commands.redo();change('Show stems',true);change('Show footprints',true);change('Stem color','#cc3344');change('Stem opacity',.3);change('Footprint color','#2266bb');change('Footprint opacity',.4);change('Footprint diameter (px)',60);true`);
+ await until(`role('height-stem').some(o=>o.visible&&o.material.color.getHexString()==='cc3344')&&role('ground-footprint').some(o=>o.visible&&o.material.opacity===.4)`);
+ const art=await evaluate(`({stem:role('height-stem')[0].material.opacity,footprint:role('ground-footprint')[0].material.color.getHexString(),metrics:app.celestialScene.getPresentationMetrics(view)[0],guides:app.atlasPresentation.resolve().guides})`);
+ assert.equal(art.stem,.3);assert.equal(art.footprint,'2266bb');assert.equal(art.guides.footprintSizePixels,60);
+ assert.ok(art.metrics.pickRadiusPixels>=30,'large footprint remains inside its pick area');
+ await evaluate(`(()=>{const text=doc.getState().text.replace('stemOpacity: 0.3','stemOpacity: 0.7');doc.changeText(text);return true;})()`);
+ await until(`document.querySelector('[aria-label="Stem opacity"]').value==='0.7'&&role('height-stem')[0].material.opacity===.7`);
+ await evaluate(`(()=>{const v=document.querySelector('[aria-label="Style variant"]');v.value='light';v.dispatchEvent(new Event('change'));return true;})()`);
+ await until(`app.atlasPresentation.getVariant()==='light'&&role('reference-cube').some(o=>o.visible)`);
+ assert.equal(await evaluate(`app.atlasPresentation.resolve().guides.footprintSizePixels`),24,'light mode independently inherits defaults');
+ assert.deepEqual(await evaluate(`app.worldStore.getSnapshot().celestialObjects`),await evaluate(`beforeWorld`));
+ const saved=await evaluate(`(async()=>{const p=await import('/scripts/projectData.js');return p.serializeProject(app.worldStore.getSnapshot());})()`);
+ await evaluate(`(async()=>{const p=await import('/scripts/projectData.js');app.commands.openProject(p.parseProject(${JSON.stringify(saved)}));return true;})()`);
+ assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.styles.find(s=>'style:'+s.id===key).variants.dark.guides.stemOpacity`),.7);
+ assert.deepEqual(browser.errors,[]);
+ console.log('PASS real stem/footprint/cube visibility, independent appearance, live form/YAML, undo/redo, variants, pick extent and project round-trip');
+}finally{await browser.close();}

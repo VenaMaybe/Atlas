@@ -3,6 +3,8 @@ import { compileAtlas, builtInStyleIds, validateAtlas } from '../libraries/atlas
 import { compatibilityMaterial, validateMaterial } from '../libraries/atlas/materials.js';
 import {parseDocument,isScalar,isMap} from 'yaml';
 import { same, parseSource, sourceFor, patchSource, mergeValues, formatSource } from '../libraries/atlas/documents.js';
+import {activeAssetKey,assetState,createAsset,insertAsset,activateAsset,removeAsset} from '../libraries/atlas/assets.js';
+import {addReferencePreset} from '../libraries/atlas/presets.js';
 
 /** @typedef {Record<string,unknown>} Value */
 /** @param {string} key */
@@ -20,6 +22,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     /** @type {Set<()=>void>} */const listeners=new Set();
     /** @type {{target:string,text:string,base:Value,baseSource:string}[]} */let recovered=[];
     let applying='',previewTarget='',receiving=false;
+    /** @type {Set<string>} */let applyingTargets=new Set();
     /** @type {import('./projectData.js').Project} */let committed=store.getSnapshot();
     function notify(){for(const listener of listeners)listener();}
     /** @param {string} key @param {import('./projectData.js').Project} [project] @returns {Value|null} */
@@ -30,7 +33,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
             const style=atlas.styles.find(s=>s.id===id);return style?{schemaVersion:1,...style}:null;
         }
         if(kind==='material'){const material=id===compatibilityMaterial.id?compatibilityMaterial:atlas.materials?.find(m=>m.id===id);return material?{schemaVersion:1,...material}:null;}
-        if(kind==='entity'&&[...project.celestialObjects,...project.celestialGroups].some(e=>e.id===id))return {schemaVersion:1,entityId:id,names:atlas.entityOverrides.find(e=>e.entityId===id)?.names??{}};
+        if(kind==='entity'&&[...project.celestialObjects,...project.celestialGroups].some(e=>e.id===id))return {schemaVersion:1,...(atlas.entityOverrides.find(e=>e.entityId===id)??{entityId:id,names:{}})};
         return null;
     }
     /** @param {string} key @param {Value} value @returns {import('../libraries/atlas/styles.js').Atlas} */
@@ -47,11 +50,12 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
             if(body.id!==id)throw Error('Material identity is immutable.');
             atlas.materials=atlas.materials?.map(m=>m.id===id?/** @type {import('../libraries/atlas/materials.js').Material} */(body):m);
         }else if(kind==='entity'){
-            if(body.entityId!==id||Object.keys(body).some(k=>!['entityId','names'].includes(k)))throw Error('Object presentation accepts entityId and names.');
+            if(body.entityId!==id||Object.keys(body).some(k=>!['entityId','names','label','symbol','typography','metadata'].includes(k)))throw Error('Object presentation accepts entityId, names, label, symbol, typography and metadata.');
             atlas.entityOverrides=atlas.entityOverrides.filter(e=>e.entityId!==id);
-            atlas.entityOverrides.push(/** @type {{entityId:string,names:import('../libraries/atlas/styles.js').NamePatch}} */(body));
+            atlas.entityOverrides.push(/** @type {import('../libraries/atlas/styles.js').EntityOverride} */(body));
         }else throw Error('Unsupported document target.');
-        return validateAtlas(atlas,new Set([...project.celestialGroups,...project.celestialObjects].map(e=>e.id)));
+        const entities=[...project.celestialGroups,...project.celestialObjects];
+        return validateAtlas(atlas,new Set(entities.map(e=>e.id)),new Map(entities.map(e=>[e.id,e.kind==='celestialGroup'?'celestialGroup':e.type])));
     }
     /** Authored sources are advisory; validated typed records remain authoritative.
      * @param {string} key @param {Value} value @param {import('./projectData.js').Project} [project] */
@@ -70,6 +74,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     function createDocument(target){
         let base=read(target),baseSource=base?source(target,base):'',text=baseSource,dirty=false,status=base?'Document is up to date.':'Target was deleted.',revision=0;
         let timer=/** @type {ReturnType<typeof setTimeout>|undefined} */(undefined),owner='',previewBase='';
+        let editBatch=0,lastEdit=0,pendingMergeKey=/** @type {string|undefined} */(undefined);
         /** @type {{message:string}[]} */let diagnostics=[];
         /** @type {Set<()=>void>} */const subscribers=new Set();
         function emit(){for(const listener of subscribers)listener();notify();}
@@ -82,10 +87,11 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
         }
         function cancelPreview(){if(!owner)return;owner='';text=previewBase;previewBase='';previewTarget='';status='Document is up to date.';atlasPresentation.preview(null);refresh();emit();}
         function reload(){clearTimeout(timer);cancelPreview();base=read(target);baseSource=base?source(target,base):'';text=baseSource;dirty=false;diagnostics=[];status=base?'Document is up to date.':'Target was deleted.';emit();}
-        /** @param {string} next */
-        function changeText(next){
+        /** @param {string} next @param {string} [mergeKey] */
+        function changeText(next,mergeKey){
             if(owner)throw Error('Apply or cancel the options preview before typing YAML for this target.');
             if(identity(target).id.startsWith('builtin:'))throw Error('Duplicate this built-in asset to edit it.');
+            if(Date.now()-lastEdit>1500)editBatch++;lastEdit=Date.now();pendingMergeKey=mergeKey??`atlas-yaml:${target}:${editBatch}`;
             text=next;dirty=true;diagnostics=[];status='Editing…';clearTimeout(timer);timer=setTimeout(flush,350);emit();
         }
         function flush(){
@@ -106,7 +112,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
                 }
                 const atlas=withValue(target,merged);atlas.sources={...atlas.sources,[target]:nextText};
                 applying=target;
-                try{commands.editAtlas(atlas);}finally{applying='';}
+                try{commands.editAtlas(atlas,pendingMergeKey);}finally{applying='';}
                 dirty=false;base=read(target);baseSource=base?source(target,base):'';text=baseSource;revision++;status='Document is up to date.';emit();return true;
             }catch(error){status=error instanceof Error?error.message:String(error);diagnostics=[{message:status}];emit();return false;}
         }
@@ -123,8 +129,8 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
             target,refresh,flush,reload,cancelPreview,
             getState:()=>({target,schemaVersion:1,baseRevision:revision,text,status,diagnostics:structuredClone(diagnostics),dirty,preview:!!owner,previewOwner:owner,missing:!read(target),readOnly:identity(target).id.startsWith('builtin:'),value:base?structuredClone(base):null}),
             changeText,
-            /** @param {string[]} path @param {unknown} value */
-            patch(path,value){if(dirty||owner)throw Error('Apply or discard this target’s draft before changing its options.');changeText(patched(path,value));return flush();},
+            /** @param {string[]} path @param {unknown} value @param {string} [mergeKey] */
+            patch(path,value,mergeKey){if(owner)throw Error('Finish the existing preview before editing this document.');if(dirty&&!flush())throw Error('Fix or reload the invalid YAML draft before editing its settings.');changeText(patched(path,value),mergeKey??`atlas-patch:${target}:${crypto.randomUUID()}`);return flush();},
             /** @param {string} token @param {string[]} path @param {unknown} value */
             preview(token,path,value){
                 if(dirty||owner&&owner!==token)throw Error('Apply or discard this target’s draft before previewing options.');
@@ -134,12 +140,12 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
                 owner=token;previewTarget=target;text=next;status='Preview — Apply to save, or Cancel.';atlasPresentation.preview(atlas);emit();
             },
             /** @param {string} token */
-            commitPreview(token){if(owner!==token)throw Error('This preview belongs to another options window.');owner='';previewTarget='';atlasPresentation.preview(null);dirty=true;return flush();},
+            commitPreview(token){if(owner!==token)throw Error('This preview belongs to another options window.');owner='';previewTarget='';atlasPresentation.preview(null);dirty=true;pendingMergeKey=undefined;return flush();},
             /** @param {string} token */cancelOwnedPreview(token){if(owner===token)cancelPreview();},
             rebasePreview(){if(owner)try{atlasPresentation.preview(withValue(target,parseSource(text)));}catch(error){owner='';previewTarget='';dirty=true;status=String(error);atlasPresentation.preview(null);emit();}},
             format(){if(dirty&&!flush())return false;if(owner)throw Error('Apply or cancel the preview first.');changeText(formatSource(text));return flush();},
             exportDraft:()=>(dirty||owner)&&base?{target,text,base:structuredClone(base),baseSource}:null,
-            /** @param {{text:string,base:Value,baseSource:string}} draft */restoreDraft(draft){clearTimeout(timer);cancelPreview();text=draft.text;base=draft.base;baseSource=draft.baseSource;dirty=true;status='Recovered draft — review and Apply, or reload committed.';emit();},
+            /** @param {{text:string,base:Value,baseSource:string}} draft */restoreDraft(draft){clearTimeout(timer);cancelPreview();text=draft.text;base=draft.base;baseSource=draft.baseSource;dirty=true;diagnostics=[];status='Recovered YAML draft — syncing.';try{withValue(target,parseSource(text));timer=setTimeout(flush,350);}catch(error){status='Recovered YAML draft — '+String(error);diagnostics=[{message:status}];}emit();},
             /** @param {()=>void} listener */subscribe(listener){subscribers.add(listener);return ()=>{subscribers.delete(listener);};},
             dispose(){clearTimeout(timer);cancelPreview();subscribers.clear();}
         };
@@ -148,11 +154,11 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     function get(target){let doc=documents.get(target);if(!doc){doc=createDocument(target);documents.set(target,doc);}return doc;}
     function checkpoint(){return [...documents.values()].flatMap(doc=>{const draft=doc.exportDraft();return draft?[draft]:[];});}
     const unsubscribeCommit=history.beforeCommit(()=>{
-        for(const [key,doc]of documents){const state=doc.getState();if(key===applying||(!state.dirty&&!state.preview))continue;
+        for(const [key,doc]of documents){const state=doc.getState();if(key===applying||applyingTargets.has(key)||(!state.dirty&&!state.preview))continue;
             if(!same(read(key,committed),read(key))||committed.atlas.sources?.[key]!==store.getSnapshot().atlas.sources?.[key])throw Error(`Finish the draft for ${key} before overwriting that target.`);
         }
     });
-    const unsubscribeHistory=history.subscribe(()=>{committed=store.getSnapshot();for(const doc of documents.values()){doc.refresh();doc.rebasePreview();}notify();});
+    const unsubscribeHistory=history.subscribe(()=>{committed=store.getSnapshot();for(const [key,doc]of documents){if(applyingTargets.has(key))continue;doc.refresh();doc.rebasePreview();}notify();});
     const unsubscribeAction=history.beforeAction(()=>{if(receiving)return;if(['undo','redo'].includes(history.getDomain())&&[...documents.values()].some(d=>d.getState().dirty||d.getState().preview))throw Error('Apply or reload atlas drafts before undo/redo.');});
     const unsubscribeStore=store.subscribe(change=>{
         if(change.type==='project-replaced'){
@@ -162,34 +168,41 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     return {
         get,read,
         list(){const p=store.getSnapshot();return [{key:'scene',name:'Scene outline'},...builtInStyleIds.map(id=>({key:'style:'+id,name:id==='builtin:atlas'?'Atlas (built-in)':'Compatibility (built-in)'})),...p.atlas.styles.map(s=>({key:'style:'+s.id,name:s.name})),{key:'material:'+compatibilityMaterial.id,name:compatibilityMaterial.name+' (built-in)'},...(p.atlas.materials??[]).map(m=>({key:'material:'+m.id,name:m.name})),...([...p.celestialObjects,...p.celestialGroups].map(e=>({key:'entity:'+e.id,name:e.name+' — presentation'})))];},
+        /** Shared asset lifecycle; storage and dependency policy live in the atlas library. */
+        /** @param {string} key */
+        assetState(key){return assetState(store.getSnapshot().atlas,key);},
+        /** Explicit opt-in art direction: retain old assets and publish the pair atomically. */
+        createReferencePreset(){
+            const result=addReferencePreset(store.getSnapshot().atlas,crypto.randomUUID(),crypto.randomUUID());
+            commands.editAtlas(result.atlas);return result.target;
+        },
         /** Create an independent asset and deliberately reference it as active. @param {'style'|'material'} kind @param {string} [from] @param {boolean} [duplicate] */
-        create(kind,from,duplicate=false){const origin=read(from??(kind==='style'?'style:'+store.getSnapshot().atlas.activeStyleId:'material:'+(store.getSnapshot().atlas.activeMaterialId??compatibilityMaterial.id)));if(!origin)throw Error('Missing source asset.');
-            const atlas=store.getSnapshot().atlas,id=crypto.randomUUID();const {schemaVersion,...value}=origin;
-            if(kind==='style'){atlas.styles.push(duplicate?/** @type {import('../libraries/atlas/styles.js').Style} */({...value,id,name:'Copied atlas style'}):{id,name:'New atlas style',extends:/** @type {string} */(origin.id),variants:{}});atlas.activeStyleId=id;}
-            else{atlas.materials??=[];atlas.materials.push(/** @type {import('../libraries/atlas/materials.js').Material} */({...value,id,name:'New watercolor material'}));atlas.activeMaterialId=id;}
-            if(duplicate&&from){const next=kind==='style'?atlas.styles.at(-1):atlas.materials?.at(-1);atlas.sources={...atlas.sources,[`${kind}:${id}`]:patchSource(source(from,origin),origin,{schemaVersion:1,...next})};}
+        create(kind,from,duplicate=false){
+            const atlas=store.getSnapshot().atlas,originKey=from??activeAssetKey(atlas,kind),origin=read(originKey);if(!origin)throw Error('Missing source asset.');
+            const {schemaVersion,...value}=origin,id=crypto.randomUUID(),next=createAsset(atlas,kind,/** @type {import('../libraries/atlas/assets.js').Asset} */(value),id,duplicate);
+            if(duplicate&&from)atlas.sources={...atlas.sources,[`${kind}:${id}`]:patchSource(source(from,origin),origin,{schemaVersion:1,...next})};
             commands.editAtlas(atlas);return `${kind}:${id}`;
         },
-        /** @param {string} key */activate(key){const {kind,id}=identity(key),atlas=store.getSnapshot().atlas;if(kind==='style')atlas.activeStyleId=id;else if(kind==='material')atlas.activeMaterialId=id;else throw Error('Only style/material assets can be active.');commands.editAtlas(atlas);},
-        /** Delete only unreferenced assets; dangling references are never silently redirected. @param {string} key */
-        remove(key){const doc=get(key),state=doc.getState(),{kind,id}=identity(key),atlas=store.getSnapshot().atlas;if(kind!=='material'&&(state.dirty||state.preview))throw Error('Export or reload the draft before deleting this asset.');if(id.startsWith('builtin:'))throw Error('Built-in assets cannot be deleted.');
-            if(state.missing)throw Error('This asset has already been deleted.');
-            // Material deletion deliberately restores the default, in the same undo transaction.
-            if(kind==='material'&&atlas.activeMaterialId===id)atlas.activeMaterialId=compatibilityMaterial.id;
-            if(kind==='style')atlas.styles=atlas.styles.filter(s=>s.id!==id);else if(kind==='material')atlas.materials=atlas.materials?.filter(m=>m.id!==id);else atlas.entityOverrides=atlas.entityOverrides.filter(e=>e.entityId!==id);
-            if(atlas.sources)delete atlas.sources[key];
-            // Deleting a material also ends its preview; keep unfinished source recoverable.
-            const draft=doc.exportDraft();applying=key;
-            try{commands.editAtlas(atlas);}finally{applying='';}
-            if(draft){recovered.push(draft);doc.reload();notify();}
-            return kind==='material'?'material:'+(atlas.activeMaterialId??compatibilityMaterial.id):'style:'+atlas.activeStyleId;
+        /** @param {string} key */activate(key){const atlas=store.getSnapshot().atlas;activateAsset(atlas,key);commands.editAtlas(atlas);},
+        /** References are repaired explicitly; dangling references are never silently redirected. @param {string} key */
+        remove(key){
+            const before=store.getSnapshot(),plan=removeAsset(before.atlas,key);
+            for(const target of plan.affectedKeys.slice(1)){
+                const old=read(target,before),next=read(target,{...before,atlas:plan.atlas});
+                if(old&&next)plan.atlas.sources={...plan.atlas.sources,[target]:patchSource(source(target,old,before),old,next)};
+            }
+            const affected=plan.affectedKeys.map(get),drafts=affected.flatMap(doc=>{const draft=doc.exportDraft();return draft?[draft]:[];});
+            // Deletion ends affected previews and preserves unfinished source in recovery.
+            applyingTargets=new Set(plan.affectedKeys);
+            try{commands.editAtlas(plan.atlas);}finally{applyingTargets.clear();}
+            recovered.push(...drafts);for(const doc of affected)doc.reload();notify();
+            return plan.nextTarget;
         },
         /** Import by duplication, never by stealing another target's identity. @param {'style'|'material'} kind @param {string} text */
         importAsset(kind,text){const value=parseSource(text);if(value.schemaVersion!==1)throw Error('schemaVersion must be 1.');const {schemaVersion,...body}=value;
             const id=crypto.randomUUID(),atlas=store.getSnapshot().atlas,next={...value,id};
-            if(kind==='style'){atlas.styles.push(/** @type {import('../libraries/atlas/styles.js').Style} */({...body,id}));atlas.activeStyleId=id;}
-            else{atlas.materials??=[];atlas.materials.push(/** @type {import('../libraries/atlas/materials.js').Material} */({...body,id}));atlas.activeMaterialId=id;}
-            atlas.sources={...atlas.sources,[`${kind}:${id}`]:patchSource(text,value,next)};commands.editAtlas(atlas);return `${kind}:${id}`;
+            const target=insertAsset(atlas,kind,/** @type {import('../libraries/atlas/assets.js').Asset} */({...body,id}));
+            atlas.sources={...atlas.sources,[target]:patchSource(text,value,next)};commands.editAtlas(atlas);return target;
         },
         flush(){for(const doc of documents.values())if(!doc.flush())return false;return true;},
         hasDraft:()=>[...documents.values()].some(d=>d.getState().dirty||d.getState().preview),

@@ -128,6 +128,18 @@ html[data-map-theme="light"], html[data-map-theme="light"] :is(.blender-workspac
 html[data-map-theme="light"] body { color-scheme: light; }
 html[data-map-theme="light"] .active .area-editor-tab,
 html[data-map-theme="light"] .map-tool-button[aria-pressed="true"] { color: #fff; }
+html[data-map-theme="light"] .blender-workspace[data-workspace-theme="visual-studio"] .active > .area-header .area-tab[aria-selected="true"] {
+    background: var(--workspace-dropdown-selection);
+    color: var(--workspace-tab-text);
+}
+/* Joining, docking and swapping all use the light UI's drop highlight. */
+html[data-map-theme="light"] .blender-workspace .operation-preview,
+html[data-map-theme="light"] .blender-workspace .operation-preview[data-kind] {
+    background: var(--workspace-drop);
+    border-color: var(--workspace-active-tab);
+    color: var(--workspace-text);
+    text-shadow: none;
+}
 html[data-map-theme="light"] .area-menu[data-workspace-theme="visual-studio"] { color: var(--workspace-text); background: var(--workspace-dropdown-background); }
 html[data-map-theme="light"] .workspace-dropdown-menu[data-workspace-theme="visual-studio"] .workspace-dropdown-option.highlighted { color: var(--workspace-text); }
 html[data-map-theme="light"] .blender-workspace .area-edge::after { background: var(--workspace-border); }
@@ -159,6 +171,10 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm :is(.ace_meta.ace_ta
 html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_comment { color: #6e807b; }
 html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_cursor { color: #344b4e; }
 html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_marker-layer .ace_selection { background: #c6dfdf; }
+/* A subtle blue-gray edge indicates horizontally hidden text without a dark band. */
+html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_scroll-left::after {
+    box-shadow: 10px 0 12px -10px #46677033 inset;
+}
 
 /* Galaxy placement and preparation reuse the map controls' existing visual language. */
 .add-galaxy-preview { border: 2px solid #7fa9b5; border-radius: 50%; transform: rotate(-28deg) scaleY(.65); box-shadow: inset 0 0 0 4px #7fa9b533; }

@@ -53,11 +53,12 @@ export function replaceMapCamera(view, camera, target) {
 export function resizeMapViews(views, orthographicHeight = 20) {
     for (const view of views) {
         const { element, renderer, camera, rendering } = view;
-        const width = element.clientWidth;
-        const height = element.clientHeight;
-        if (width === 0 || height === 0) continue;
-        if (rendering) rendering.resize(getViewCanvas(view), width, height);
-        else renderer.setSize(width, height, false);
+        if (element.clientWidth === 0 || element.clientHeight === 0) continue;
+        if (rendering) rendering.resize(getViewCanvas(view), element.clientWidth, element.clientHeight);
+        const width=rendering?getViewCanvas(view).clientWidth:element.clientWidth;
+        const height=rendering?getViewCanvas(view).clientHeight:element.clientHeight;
+        if(!width||!height)continue;
+        if(!rendering)renderer.setSize(width,height,false);
         if (camera instanceof THREE.PerspectiveCamera) {
             camera.aspect = width / height;
         } else {

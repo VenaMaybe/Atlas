@@ -273,7 +273,7 @@ export function validateProject(value) {
         unique(sceneBindings, "outline binding");
         if (new Set(sceneBindings.map(binding => binding.path.join('.'))).size !== sceneBindings.length) throw new Error("Duplicate outline paths.");
     }
-    return { version: 5, atlas: validateAtlas(data.atlas, new Set(entities.map(entity=>entity.id))), project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
+    return { version: 5, atlas: validateAtlas(data.atlas, new Set(entities.map(entity=>entity.id)),new Map(entities.map(entity=>[entity.id,entity.kind==='celestialGroup'?'celestialGroup':entity.type]))), project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
         spaces, celestialGroups, celestialObjects, sources,
         ...(sceneBindings === undefined ? {} : { sceneBindings }),
         ...(data.sceneYAML === undefined ? {} : { sceneYAML: string(data.sceneYAML, "Scene YAML") }) };

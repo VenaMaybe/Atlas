@@ -42,7 +42,15 @@ export function createMapRendering(onRestore = () => {}) {
     function resize(canvas, width, height) {
         const ratio = Math.min(window.devicePixelRatio, 2);
         if (renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); invalidate(); }
-        const w = Math.max(1, Math.floor(width * ratio)), h = Math.max(1, Math.floor(height * ratio));
+        // Workspace borders/splits can land between physical pixels. A correct
+        // glyph texture still blurs if CSS stretches or half-shifts the canvas.
+        // Inset the surface to whole device pixels; keep the workspace unchanged.
+        const rect=canvas.parentElement?.getBoundingClientRect();
+        const x=rect?Math.ceil(rect.left*ratio-1e-6):0,y=rect?Math.ceil(rect.top*ratio-1e-6):0;
+        const w = Math.max(1,rect?Math.floor(rect.right*ratio+1e-6)-x:Math.floor(width*ratio));
+        const h = Math.max(1,rect?Math.floor(rect.bottom*ratio+1e-6)-y:Math.floor(height*ratio));
+        if(rect){canvas.style.left=(x/ratio-rect.left)+'px';canvas.style.top=(y/ratio-rect.top)+'px';}
+        canvas.style.width=(w/ratio)+'px';canvas.style.height=(h/ratio)+'px';
         if (canvas.width !== w || canvas.height !== h) {
             canvas.width = w; canvas.height = h;
             const surface = surfaces.get(canvas);
@@ -59,6 +67,10 @@ export function createMapRendering(onRestore = () => {}) {
         createSurface(host) {
             if (disposed) throw Error('Map rendering service is disposed.');
             const canvas = document.createElement('canvas');
+            canvas.style.position='absolute';
+            // Glyph/geometry AA is already baked into this frame. Preserve those
+            // samples when Chrome composites fractional-DPI canvas layers.
+            canvas.style.imageRendering='pixelated';
             canvas.tabIndex = 0; canvas.dataset.mapSurface = 'shared-webgl';
             const image = canvas.getContext('2d', { alpha: false });
             if (!image) throw Error('Canvas 2D is unavailable.');
@@ -77,9 +89,10 @@ export function createMapRendering(onRestore = () => {}) {
             const canvas = /** @type {HTMLCanvasElement} */ (view.canvas), surface = surfaces.get(canvas);
             if (!surface) throw Error('Map surface does not belong to this renderer.');
             if(showFps)updateFps(canvas,performance.now());
-            const width = view.element.clientWidth, height = view.element.clientHeight;
-            if (!width || !height) return false;
-            resize(canvas, width, height);
+            if (!view.element.clientWidth || !view.element.clientHeight) return false;
+            resize(canvas, view.element.clientWidth, view.element.clientHeight);
+            const ratio=renderer.getPixelRatio(),width=canvas.width/ratio,height=canvas.height/ratio;
+            if(scene.background instanceof THREE.Color)view.element.style.backgroundColor=scene.background.getStyle();
             if (!animated && surface.revision === revision && performance.now() >= redrawUntil) return false;
             renderer.getSize(size);
             if (size.x !== width || size.y !== height) renderer.setSize(width, height, false);

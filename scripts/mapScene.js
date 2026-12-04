@@ -18,9 +18,11 @@ import { scaleMeshToPixels } from './screenSize.js';
 import { updateCameraClipping } from './cameraClipping.js';
 import { createCameraVisibility } from './cameraVisibility.js';
 import { createAtlasPresentation } from './atlasPresentation.js';
+import {subscribeFonts} from './atlasText.js';
 import { setMapVisualPalette } from './visualAssets.js';
 import { createMapRendering } from './mapRendering.js';
 import { getViewCanvas } from './viewSurface.js';
+import {resizeMapViews} from './views.js';
 import { createMapToolState } from './mapToolState.js';
 import { createMoveTool } from './moveTool.js';
 import { createGalaxyLayer } from './galaxyLayer.js';
@@ -40,17 +42,22 @@ export function createMapScene(report) {
     const selection = createSelectionState();
     const history = createHistory(store, selection);
     const renderSettings = createRenderSettings();
-    const celestialScene = createCelestialLayer(scene, store, context, selection, renderSettings);
+    const celestialScene = createCelestialLayer(scene, store, context, selection, renderSettings,duration=>rendering.invalidate(duration));
     const galaxyScene = createGalaxyLayer(rendering,store);
     const grid = createMapGrid(); context.frame.add(grid); scene.add(context.frame);
     const gridController = createGridController(grid, context);
-    const cube = createDemoCube(); scene.add(cube);
+    const cube = createDemoCube();cube.userData.role='reference-cube'; scene.add(cube);
     /** Only visible editors participate in tools, navigation and rendering. */
     /** @type {import('./views.js').View[]} */
     const views = [];
     const repaint = () => rendering.invalidate(gridAppearance.unitTransitionMs + 34);
     const atlasPresentation=createAtlasPresentation(store,palette=>{setMapVisualPalette(palette);background.set(palette.background);repaint();},material=>galaxyScene.setMaterial(material),visibility=>gridController.setVisible(visibility.grid));
     celestialScene.setNameResolver(context=>atlasPresentation.resolveNames(context));
+    celestialScene.setGuideResolver(()=>atlasPresentation.resolve());
+    celestialScene.setLabelResolver(id=>atlasPresentation.resolveLabels(id));
+    celestialScene.setSymbolResolver((type,id)=>atlasPresentation.resolveSymbol(type,id));
+    celestialScene.setTextResolvers(id=>atlasPresentation.resolveTypography(id),id=>atlasPresentation.metadata(id));
+    const unsubscribeFonts=subscribeFonts(repaint);
     const events = new AbortController();
     for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'keydown', 'keyup', 'blur']) {
         window.addEventListener(type, () => rendering.invalidate(), { capture: true, signal: events.signal });
@@ -113,6 +120,7 @@ export function createMapScene(report) {
         move.removeView(view); placement.removeView(view); selectionTool.removeView(view); cursor.removeView(view);
         gridController.removeView(view);
         galaxyScene.removeView(view);
+        celestialScene.removeView(view);
         const index = views.indexOf(view);
         if (index !== -1) views.splice(index, 1);
     }
@@ -154,10 +162,10 @@ export function createMapScene(report) {
         for (const view of views) {
             if (!view.element.clientWidth || !view.element.clientHeight) continue;
             // Sync display density before preparing pixel-sized text and markers.
-            rendering.resize(getViewCanvas(view), view.element.clientWidth, view.element.clientHeight);
+            resizeMapViews([view]);
             celestialScene.prepareForView(view); gridController.prepareForView(view);
             cursor.scaleForView(view); placement.scaleForView(view);
-            cube.visible = scaleMeshToPixels(cube, view, originSizePixels, 1);
+            cube.visible = atlasPresentation.resolve().visibility.referenceCube&&scaleMeshToPixels(cube, view, originSizePixels, 1);
             updateCameraClipping(scene, view.camera, view.controls.target);
             // Keep the existing rotating origin marker animated when it is on screen.
             // A stationary view without visible animation can retain its complete image.
@@ -190,7 +198,7 @@ export function createMapScene(report) {
         cancelAnimationFrame(frame);
         events.abort(); for (const unsubscribe of repaintSubscriptions) unsubscribe();
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
-        atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
+        unsubscribeFonts();atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
     return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
 }

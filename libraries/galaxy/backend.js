@@ -17,6 +17,7 @@ import { createVoxelDebug,selectVoxelRegions } from './voxelDebug.js';
 import { createRayDebug } from './rayDebug.js';
 import { debugOverlay, lodColor } from './debug.js';
 import { worldCacheSources, changedWorldRegion } from './worldCache.js';
+import { captureProjection, retainedImageTransform, retainedImageSampling, retainedImageClip } from './retainedProjection.js';
 
 const vertex='varying vec2 screen;void main(){screen=position.xy;gl_Position=vec4(position.xy,0.,1.);}';
 const sharedWorldThreshold=8;
@@ -67,9 +68,10 @@ export function createGalaxyBackend(renderer,changed){
         atlasSide:{value:atlas.side},atlasSize:{value:atlas.size},lodError:{value:1.5},exposure:{value:1},basis:{value:new THREE.Matrix3()},cameraFrame:{value:new THREE.Vector3()},lodCameraFrame:{value:new THREE.Vector3()},lodOrthographic:{value:true},lens:{value:new THREE.Vector4()},orthographic:{value:true},steps:{value:64},maxLevel:{value:-1}};
     const material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:sparseShader,uniforms,depthTest:false,depthWrite:false,blending:THREE.NoBlending});
     const scene=new THREE.Scene(),quad=new THREE.Mesh(geometry,material);quad.frustumCulled=false;scene.add(quad);
-    const composite=new THREE.ShaderMaterial({vertexShader:vertex,depthTest:false,depthWrite:false,transparent:true,uniforms:{map:{value:/** @type {THREE.Texture|null} */(null)},ink:{value:new THREE.Color('#7fa9b5')},pigment:{value:.65},contour:{value:.28},washOpacity:{value:1},quantization:{value:0},bandCount:{value:7},grain:{value:.25},fade:{value:1},debugMode:{value:0}},
+    const composite=new THREE.ShaderMaterial({vertexShader:vertex,depthTest:false,depthWrite:false,transparent:true,uniforms:{imageTransform:{value:new THREE.Vector4(1,1,0,0)},map:{value:/** @type {THREE.Texture|null} */(null)},ink:{value:new THREE.Color('#7fa9b5')},pigment:{value:.65},contour:{value:.28},washOpacity:{value:1},quantization:{value:0},bandCount:{value:7},grain:{value:.25},fade:{value:1},debugMode:{value:0}},
         fragmentShader:`varying vec2 screen;uniform sampler2D map;uniform vec3 ink;uniform float pigment,contour,grain,fade,washOpacity,quantization,bandCount;uniform int debugMode;
-        void main(){vec4 field=texture2D(map,screen*.5+.5);if(debugMode==1){gl_FragColor=vec4(field.rgb,1.);}else if(debugMode>=5){gl_FragColor=field;}else{float optical=max(0.,field.r+field.b),peak=field.a;
+        ${retainedImageSampling}
+        void main(){${retainedImageClip}vec4 field=texture2D(map,uv);if(debugMode==1){gl_FragColor=vec4(field.rgb,1.);}else if(debugMode>=5){gl_FragColor=field;}else{float optical=max(0.,field.r+field.b),peak=field.a;
             ${watercolorAlphaBody}
             alpha=1.-(1.-alpha)*exp(-field.g);float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
             gl_FragColor=vec4(ink,clamp(alpha*fade*(1.-grain*.35*n),0.,.98));}
@@ -77,7 +79,8 @@ export function createGalaxyBackend(renderer,changed){
         }`});
     // Three shader chunks must start on a fresh line.
     composite.fragmentShader=composite.fragmentShader.replace(';#include',';\n#include');
-    const overlayMaterial=new THREE.ShaderMaterial({vertexShader:vertex,depthTest:false,depthWrite:false,transparent:true,uniforms:{map:{value:/** @type {THREE.Texture|null} */(null)}},fragmentShader:`varying vec2 screen;uniform sampler2D map;void main(){gl_FragColor=texture2D(map,screen*.5+.5);
+    const overlayMaterial=new THREE.ShaderMaterial({vertexShader:vertex,depthTest:false,depthWrite:false,transparent:true,uniforms:{imageTransform:{value:new THREE.Vector4(1,1,0,0)},map:{value:/** @type {THREE.Texture|null} */(null)}},fragmentShader:`varying vec2 screen;uniform sampler2D map;${retainedImageSampling}
+void main(){${retainedImageClip}gl_FragColor=texture2D(map,uv);
 #include <colorspace_fragment>
 }`});
     const overlayScene=new THREE.Scene(),overlayQuad=new THREE.Mesh(geometry,overlayMaterial);overlayQuad.frustumCulled=false;overlayScene.add(overlayQuad);
@@ -92,7 +95,7 @@ export function createGalaxyBackend(renderer,changed){
             void main(){float q=inv.x*delta.x*delta.x+2.*inv.y*delta.x*delta.y+inv.z*delta.y*delta.y;if(q>9.)discard;
                 gl_FragColor=vec4(energy*exposure*exp(-.5*q)/.988891,0.);}`});
     const farScene=new THREE.Scene(),farMesh=new THREE.Mesh(farGeometry,farMaterial);farMesh.frustumCulled=false;farScene.add(farMesh);
-    /** @typedef {{target:THREE.WebGLRenderTarget,lod:{unmet:number,regions:number,capped:number,maxError:number},key:string,tables:THREE.DataTexture[],draws:number,pixels:number,resolved:number,far:number,degraded:number,ready:boolean,symbol:SVGSVGElement|null,debug:ReturnType<typeof debugOverlay>|null,overlay:THREE.WebGLRenderTarget|null,rays:ReturnType<typeof createRayDebug>|null,rayStats:ReturnType<ReturnType<typeof createRayDebug>['update']>|null,previewLabel:HTMLDivElement|null,nearest:ReturnType<typeof createVoxelDebug>|null,nearestKey:string,nearestBudget:number,nearestStats:ReturnType<ReturnType<typeof createVoxelDebug>['update']>|null,voxels:ReturnType<typeof createVoxelDebug>|null,voxelPolicy:string,voxelKey:string,voxelStats:ReturnType<ReturnType<typeof createVoxelDebug>['update']>|null,cameraKey:string}} Image */
+    /** @typedef {{target:THREE.WebGLRenderTarget,lod:{unmet:number,regions:number,capped:number,maxError:number},key:string,tables:THREE.DataTexture[],draws:number,pixels:number,resolved:number,far:number,degraded:number,ready:boolean,symbol:SVGSVGElement|null,debug:ReturnType<typeof debugOverlay>|null,overlay:THREE.WebGLRenderTarget|null,rays:ReturnType<typeof createRayDebug>|null,rayStats:ReturnType<ReturnType<typeof createRayDebug>['update']>|null,previewLabel:HTMLDivElement|null,nearest:ReturnType<typeof createVoxelDebug>|null,nearestKey:string,nearestBudget:number,nearestStats:ReturnType<ReturnType<typeof createVoxelDebug>['update']>|null,voxels:ReturnType<typeof createVoxelDebug>|null,voxelPolicy:string,voxelKey:string,voxelStats:ReturnType<ReturnType<typeof createVoxelDebug>['update']>|null,cameraKey:string,projection:ReturnType<typeof captureProjection>|null}} Image */
     /** @type {Map<View,Image>} */const images=new Map();
     /** FIFO completion prevents a stream of page publications from starving the
      * later windows. The active view receives every other available turn. */
@@ -259,7 +262,7 @@ export function createGalaxyBackend(renderer,changed){
             const spec=virtualSpecs.get(view),flags=virtualPass?0:settings.debugLayers;
             const buffer=renderer.getDrawingBufferSize(new THREE.Vector2()),size=galaxyImageSize(settings,buffer.x,buffer.y,visibleCount),width=virtualPass&&spec?spec.width:size.width,height=virtualPass&&spec?spec.height:size.height;
             let image=images.get(view);
-            if(!image){image={target:new THREE.WebGLRenderTarget(width,height,{type:THREE.FloatType,depthBuffer:false,stencilBuffer:false}),lod:{unmet:0,regions:0,capped:0,maxError:0},key:'',tables:[],draws:0,pixels:width*height,resolved:0,far:0,degraded:0,ready:false,symbol:null,debug:null,overlay:null,rays:null,rayStats:null,previewLabel:null,nearest:null,nearestKey:'',nearestBudget:0,nearestStats:null,voxels:null,voxelPolicy:'',voxelKey:'',voxelStats:null,cameraKey:''};images.set(view,image);}
+            if(!image){image={target:new THREE.WebGLRenderTarget(width,height,{type:THREE.FloatType,depthBuffer:false,stencilBuffer:false}),lod:{unmet:0,regions:0,capped:0,maxError:0},key:'',tables:[],draws:0,pixels:width*height,resolved:0,far:0,degraded:0,ready:false,symbol:null,debug:null,overlay:null,rays:null,rayStats:null,previewLabel:null,nearest:null,nearestKey:'',nearestBudget:0,nearestStats:null,voxels:null,voxelPolicy:'',voxelKey:'',voxelStats:null,cameraKey:'',projection:null};images.set(view,image);}
             view.camera.updateMatrixWorld();const p=view.camera.projectionMatrix.elements;
             const key=JSON.stringify([revision,width,height,(flags&28)?[buffer.x,buffer.y]:null,view.camera.matrixWorld.elements.map((n,i)=>Math.round(n/(i>=12&&i<=14?frameUnit:1)*1e8)/1e8),[p[0],p[5],p[8],p[9],p[12],p[13]]]);
             if(image.key!==key||atlas.stats().queuedUploads>0)requests.add(view);else requests.delete(view);
@@ -293,16 +296,18 @@ export function createGalaxyBackend(renderer,changed){
                 });}finally{if(query&&timer)gl.endQuery(timer.TIME_ELAPSED_EXT);}
                 const row={cameraKey:cameraKey(view),area:view.element.closest('[data-area]')?.getAttribute('data-area')??'',revision,pixels:outputWidth*outputHeight,submittedAt:start,submissionMs:performance.now()-start,gpuMs:/** @type {number|null} */(null),completionMs:/** @type {number|null} */(null),resolved:bound.resolved,far:bound.far};
                 if(recording){measurements.push(row);if(measurements.length>2048)measurements.shift();}inFlight.push({query,row,fence:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)});gl.flush();
-                image.key=key;image.cameraKey=cameraKey(view);image.draws++;image.pixels=outputWidth*outputHeight;draws++;requests.delete(view);sequence++;
+                image.projection=captureProjection(view.camera);image.key=key;image.cameraKey=cameraKey(view);image.draws++;image.pixels=outputWidth*outputHeight;draws++;requests.delete(view);sequence++;
                 }else{requests.delete(view);sequence++;changed();}
                 if(!bound.ready||atlas.stats().queuedUploads)changed();
             }
             if(!virtualPass){
+                const transform=retainedImageTransform(image.projection,view.camera);
+                composite.uniforms.imageTransform.value.fromArray(transform);overlayMaterial.uniforms.imageTransform.value.fromArray(transform);
                 composite.uniforms.ink.value.set(settings.color);composite.uniforms.washOpacity.value=settings.washOpacity;composite.uniforms.quantization.value=settings.quantization;composite.uniforms.bandCount.value=settings.bandCount;composite.uniforms.debugMode.value=flags&1?1:0;composite.uniforms.map.value=image.target.texture;composite.uniforms.pigment.value=settings.pigment;composite.uniforms.contour.value=settings.contours;composite.uniforms.grain.value=settings.grain;composite.uniforms.fade.value=settings.fade?THREE.MathUtils.smoothstep(spanLy,400,18000):1;renderer.render(compositeScene,camera);
                 if(image.overlay){overlayMaterial.uniforms.map.value=image.overlay.texture;renderer.render(overlayScene,camera);}
                 const frozen=lodFrozen?lodCameras.get(view):null,frozenImage=frozen?images.get(frozen.view):null;
                 if(frozenImage?.draws){const factor=Math.min(240/frozenImage.target.width,160/frozenImage.target.height,.4*buffer.x/frozenImage.target.width),w=Math.max(1,Math.floor(frozenImage.target.width*factor)),h=Math.max(1,Math.floor(frozenImage.target.height*factor));
-                    withRenderState(renderer,()=>{renderer.setViewport(buffer.x-w-10,10,w,h);renderer.setScissor(buffer.x-w-10,10,w,h);renderer.setScissorTest(true);renderer.setClearColor(0x17191a,1);renderer.clear();composite.uniforms.debugMode.value=0;composite.uniforms.map.value=frozenImage.target.texture;composite.uniforms.fade.value=settings.fade?THREE.MathUtils.smoothstep(frozen?.spanLy??0,400,18000):1;renderer.render(compositeScene,camera);});
+                    withRenderState(renderer,()=>{renderer.setViewport(buffer.x-w-10,10,w,h);renderer.setScissor(buffer.x-w-10,10,w,h);renderer.setScissorTest(true);renderer.setClearColor(0x17191a,1);renderer.clear();composite.uniforms.debugMode.value=0;composite.uniforms.imageTransform.value.set(1,1,0,0);composite.uniforms.map.value=frozenImage.target.texture;composite.uniforms.fade.value=settings.fade?THREE.MathUtils.smoothstep(frozen?.spanLy??0,400,18000):1;renderer.render(compositeScene,camera);});
                     if(!image.previewLabel){image.previewLabel=document.createElement('div');image.previewLabel.dataset.galaxyFrozenPreview='';image.previewLabel.style.cssText='position:absolute;right:10px;color:white;background:#111b;font:11px sans-serif;pointer-events:none';view.element.append(image.previewLabel);}image.previewLabel.style.bottom=(h+12)+'px';image.previewLabel.textContent=`Frozen density render (live) | ${frozenImage.target.width} x ${frozenImage.target.height}`;
                 }
             }

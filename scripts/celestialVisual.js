@@ -3,11 +3,15 @@ import { getViewCanvas } from "./viewSurface.js";
 import { createSpatialMarker } from "./spatialMarker.js";
 import * as THREE from "three";
 import { createAtlasLabel, createObjectNameLabel, nameLabelAppearance, celestialMarkerRadius, createSelectionIndicator, footprintRadius, footprintSizePixels, getCelestialMarkerStyle, markerStyles } from "./visualAssets.js";
-import { worldUnitsPerPixel } from "./screenSize.js";
+import { worldUnitsPerPixel,viewPixelRatios } from "./screenSize.js";
 import { markerDiameter } from "./renderSettings.js";
 import { convertDistance } from "./units.js";
 import { isGroundVisible } from './viewPlane.js';
 import { projectToView } from './screenProjection.js';
+import {createAtlasSymbolVisual} from './atlasSymbolVisual.js';
+import {defaultTypography} from '../libraries/atlas/typography.js';
+import {fontRevision} from './atlasText.js';
+import {defaultGuides} from '../libraries/atlas/guides.js';
 
 /**
  * Bind a reusable spatial marker to a saved star-system record.
@@ -16,6 +20,10 @@ import { projectToView } from './screenProjection.js';
  */
 export function createCelestialVisual(entity, floorHeight = 0) {
     const visual = createSpatialMarker({ markerType: entity.kind === "celestialGroup" ? "celestialGroup" : entity.type });
+    // Guide art is per visual; placement previews retain their shared legacy materials.
+    visual.stem.material=visual.stem.material.clone();
+    visual.footprint.material=visual.footprint.material.clone();
+    visual.stem.userData.role='height-stem';visual.footprint.userData.role='ground-footprint';
     visual.group.userData.entityId = entity.id;
     const selectionIndicator = createSelectionIndicator();
     visual.group.add(selectionIndicator);
@@ -23,6 +31,9 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     let currentPosition = new THREE.Vector3();
     let selected = false;
     let nameOffsetPixels = nameLabelAppearance.labelGapPixels + 8;
+    let symbolRadiusPixels=8;
+    let nameText=entity.name,typography=defaultTypography('dark'),nameSignature='',textRevision=fontRevision(),labelRevision=fontRevision();
+    /** @type {ReturnType<typeof createAtlasSymbolVisual>|null} */let atlasSymbol=null;
     /** @type {ReturnType<typeof createObjectNameLabel> | null} */
     let nameLabel = null;
     let label = entity.type === "label" ? createAtlasLabel(entity.name) : null;
@@ -55,39 +66,42 @@ export function createCelestialVisual(entity, floorHeight = 0) {
     function setSelected(value) { selected = value; selectionIndicator.visible = value; }
 
     /** Position a camera-facing name without changing the body's saved location.
-     * @param {import('./views.js').View} view @param {boolean} visible @param {{text:string,background:string}} [colors]
+     * @param {import('./views.js').View} view @param {boolean} visible @param {{text:string,background:string}} [colors] @param {{x:number,y:number}} [placement] @param {number} [opacity]
      */
-    function showNameForView(view, visible, colors) {
+    function showNameForView(view, visible, colors,placement,opacity=1) {
         if (label || typeof document === "undefined") return;
+        if(!nameText)visible=false;
         if (!visible) { if (nameLabel) nameLabel.sprite.visible = false; return; }
         const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), currentPosition);
         if (units === null) { if (nameLabel) nameLabel.sprite.visible = false; return; }
-        const pixelRatio = view.renderer.getPixelRatio();
-        if (!nameLabel || nameLabel.pixelRatio !== pixelRatio) {
-            nameLabel?.dispose(); nameLabel = createObjectNameLabel(current.name, pixelRatio);
-            visual.group.add(nameLabel.sprite);
-        }
+        ensureName(view);if(!nameLabel)return;
+        const pixels=viewPixelRatios(view),size={width:nameLabel.textureWidth/pixels.x,height:nameLabel.textureHeight/pixels.y};
         if(colors)nameLabel.setColors(colors);
         const point = projectToView(currentPosition, view);
         if (!point) { nameLabel.sprite.visible = false; return; }
         // Align the label's top-left corner to drawing-buffer pixels without moving the body.
-        const left = Math.round((point.x + nameOffsetPixels) * pixelRatio) / pixelRatio;
-        const top = Math.round((point.y - nameLabelAppearance.labelPixels / 2) * pixelRatio) / pixelRatio;
-        const offset = new THREE.Vector3(left - point.x, point.y - top - nameLabelAppearance.labelPixels / 2, 0)
+        const left = Math.round((placement?.x??point.x + nameOffsetPixels) * pixels.x) / pixels.x;
+        const top = Math.round((placement?.y??point.y - size.height / 2) * pixels.y) / pixels.y;
+        const offset = new THREE.Vector3(left - point.x, point.y - top - size.height / 2, 0)
             .applyQuaternion(view.camera.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(units);
         nameLabel.sprite.position.copy(visual.marker.position).add(offset);
-        nameLabel.sprite.scale.set(nameLabelAppearance.labelPixels * units * nameLabel.aspect,
-            nameLabelAppearance.labelPixels * units, 1);
-        nameLabel.sprite.material.opacity = selected ? 1 : 0.75;
+        nameLabel.sprite.scale.set(size.width * units,size.height * units, 1);
+        nameLabel.sprite.material.opacity = (selected ? 1 : 0.75)*opacity;
         nameLabel.sprite.visible = true;
     }
+    /** @param {import('./views.js').View} view */
+    function ensureName(view){if(label||typeof document==='undefined')return;const pixelRatio=view.renderer.getPixelRatio();if(!nameLabel||nameLabel.pixelRatio!==pixelRatio||textRevision!==fontRevision()){nameLabel?.dispose();nameLabel=createObjectNameLabel(nameText,pixelRatio,typography);visual.group.add(nameLabel.sprite);textRevision=fontRevision();}}
 
-    /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit */
-    function scaleForView(view, settings, rootUnit) {
+    /** @param {import('./views.js').View} view @param {import('./renderSettings.js').RenderSettings} settings @param {string} rootUnit @param {import('../libraries/atlas/symbols.js').SymbolStyle|null} [symbol] @param {import('../libraries/atlas/symbols.js').SizeInputs} [inputs] @param {import('../libraries/atlas/guides.js').Guides} [guides] @param {{stems:boolean,footprints:boolean}} [visibility] */
+    function scaleForView(view, settings, rootUnit, symbol=null,inputs={},guides=defaultGuides,visibility={stems:true,footprints:true}) {
+        visual.stem.material.color.set(guides.stemColor);visual.stem.material.opacity=guides.stemOpacity;
+        visual.footprint.material.color.set(guides.footprintColor);visual.footprint.material.opacity=guides.footprintOpacity;
+        if(visual.footprint.material.transparent!==(guides.footprintOpacity<1)){visual.footprint.material.transparent=guides.footprintOpacity<1;visual.footprint.material.needsUpdate=true;}
         const units = worldUnitsPerPixel(view.camera, getViewCanvas(view), currentPosition);
         const pixelRatio = view.renderer.getPixelRatio?.() ?? 1;
-        if (label && label.pixelRatio !== pixelRatio) {
+        if (label && (label.pixelRatio !== pixelRatio||labelRevision!==fontRevision())) {
             label.dispose(); label = createAtlasLabel(current.name,pixelRatio); visual.group.add(label.sprite);
+            labelRevision=fontRevision();
         }
         if (label) {
             visual.marker.visible = false; visual.stem.visible = false;
@@ -119,28 +133,40 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             const radiusPixels = style.shape !== 'sphere' ? style.sizePixels / 2 :
                 visual.marker.scale.x * celestialMarkerRadius / units;
             nameOffsetPixels = nameLabelAppearance.labelGapPixels + radiusPixels;
+            symbolRadiusPixels=radiusPixels;
         }
+        if(symbol&&!label){
+            atlasSymbol??=createAtlasSymbolVisual();if(!atlasSymbol.mesh.parent)visual.group.add(atlasSymbol.mesh);
+            atlasSymbol.mesh.position.copy(visual.marker.position);atlasSymbol.prepare(view,symbol,inputs);visual.marker.visible=false;
+            symbolRadiusPixels=atlasSymbol.getRadiusPixels();nameOffsetPixels=nameLabelAppearance.labelGapPixels+symbolRadiusPixels;
+        }else if(atlasSymbol){atlasSymbol.dispose();atlasSymbol=null;}
 
         // Imprints remain selectable even when physical planets are smaller than one pixel.
-        if (!label) visual.stem.visible = true;
+        if (!label) visual.stem.visible = visibility.stems&&guides.stemOpacity>0;
         const floor = new THREE.Vector3(currentPosition.x, floorHeight, currentPosition.z);
         const floorUnits = worldUnitsPerPixel(view.camera, getViewCanvas(view), floor);
         const groundVisible = isGroundVisible(view.camera);
-        visual.footprint.visible = groundVisible && floorUnits !== null && (!label || selected);
+        visual.footprint.visible = visibility.footprints&&guides.footprintOpacity>0&&groundVisible && floorUnits !== null && (!label || selected);
         selectionIndicator.visible = selected && groundVisible && floorUnits !== null;
         if (floorUnits === null) return;
-        const footprintScale = footprintSizePixels * floorUnits / (2 * footprintRadius);
+        const footprintScale = guides.footprintSizePixels * floorUnits / (2 * footprintRadius);
         visual.footprint.scale.setScalar(footprintScale);
         visual.footprint.rotation.set(-Math.PI / 2, 0, 0);
         visual.footprint.position.set(0, floorUnits * 0.5, 0);
-        selectionIndicator.scale.setScalar(footprintScale);
+        const selectionScale=footprintSizePixels*floorUnits/(2*footprintRadius);
+        selectionIndicator.scale.setScalar(selectionScale);
         selectionIndicator.rotation.copy(visual.footprint.rotation);
-        selectionIndicator.position.set(footprintRadius * footprintScale, floorUnits, footprintRadius * footprintScale);
+        selectionIndicator.position.set(footprintRadius * selectionScale, floorUnits, footprintRadius * selectionScale);
     }
 
     return { ...visual, update, setWorldPosition, setSelected, showNameForView, scaleForView,
+        /** @param {string} text @param {import('../libraries/atlas/typography.js').Typography} style */
+        setNamePresentation(text,style){const signature=JSON.stringify([text,style]);if(nameSignature!==signature){nameSignature=signature;nameText=text;typography=style;nameLabel?.dispose();nameLabel=null;}},
+        /** @param {import('./views.js').View} view */
+        getNameBounds(view){if(label)return {width:label.heightPixels*label.aspect,height:label.heightPixels};if(!nameText)return {width:0,height:0};ensureName(view);const pixels=viewPixelRatios(view);return {width:(nameLabel?.textureWidth??0)/pixels.x,height:(nameLabel?.textureHeight??0)/pixels.y};},
         getNameOffsetPixels: () => nameOffsetPixels,
+        getSymbolRadiusPixels:()=>symbolRadiusPixels,
         isSelected: () => selected,
-        dispose() { label?.dispose(); nameLabel?.dispose(); visual.dispose(); },
+        dispose() { atlasSymbol?.dispose();label?.dispose(); nameLabel?.dispose();visual.stem.material.dispose();visual.footprint.material.dispose(); visual.dispose(); },
         setFloor: (/** @type {number} */ floor) => update(current, currentPosition, floor) };
 }

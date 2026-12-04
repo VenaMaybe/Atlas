@@ -1,5 +1,7 @@
 // @ts-check
 import * as THREE from "three";
+import {measureLabelText,fontString} from './atlasText.js';
+import {defaultTypography} from '../libraries/atlas/typography.js';
 import { mapThemeColors } from './mapTheme.js';
 
 /**
@@ -484,21 +486,24 @@ export function createDemoCube() {
 /** A compact billboard name tag, independent of the object's physical radius.
  * @param {string} text
  * @param {number} [pixelRatio] Match the view's drawing buffer rather than downsampling text.
+ * @param {import('../libraries/atlas/typography.js').Typography} [typography]
  */
-export function createObjectNameLabel(text, pixelRatio = 1) {
+export function createObjectNameLabel(text, pixelRatio = 1, typography=defaultTypography('dark')) {
     const canvas = document.createElement("canvas");
     const drawing = (()=>{const context=canvas.getContext('2d');if(!context)throw new Error('Cannot draw object name.');return context;})();
-    const font = '12px sans-serif';
-    const height = nameLabelAppearance.labelPixels;
-    const padding = 5;
+    const metrics=measureLabelText(text,typography,nameLabelAppearance.labelMaxWidthPixels);
+    const font = fontString(typography);
+    const rasterWidth=Math.ceil(metrics.width*pixelRatio),rasterHeight=Math.ceil(metrics.height*pixelRatio);
+    // Display whole texture pixels, including fractional halo padding. Resizing
+    // this rectangle back to the unrounded metrics would blur the glyphs again.
+    const height = rasterHeight/pixelRatio;
+    const padding = metrics.padding+metrics.left;
     drawing.font = font;
     const maxWidth = nameLabelAppearance.labelMaxWidthPixels - padding * 2;
-    let name = text;
-    while (name.length > 1 && drawing.measureText(name).width > maxWidth) name = name.slice(0, -1);
-    if (name !== text) name = name.slice(0, -1) + "…";
-    const width = Math.ceil(drawing.measureText(name).width) + padding * 2;
-    canvas.width = Math.ceil(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
+    const name = metrics.text;
+    const width = rasterWidth/pixelRatio;
+    canvas.width = rasterWidth;
+    canvas.height = rasterHeight;
     drawing.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     drawing.font = font;
     drawing.textBaseline = "middle";
@@ -507,6 +512,7 @@ export function createObjectNameLabel(text, pixelRatio = 1) {
     function drawName() {
         drawing.clearRect(0,0,width,height); drawing.fillStyle = colors?.background??themeColors.nameBackground;
         drawing.fillRect(0,0,width,height); drawing.fillStyle = colors?.text??themeColors.nameText;
+        if(typography.haloPixels){drawing.strokeStyle=typography.haloColor;drawing.lineWidth=2*typography.haloPixels;drawing.lineJoin='round';drawing.strokeText(name,padding,height/2);}
         drawing.fillText(name,padding,height/2); texture.needsUpdate = true;
     }
     followTheme(texture, drawName);
@@ -519,8 +525,9 @@ export function createObjectNameLabel(text, pixelRatio = 1) {
         depthTest: false, depthWrite: false, toneMapped: false });
     const sprite = new THREE.Sprite(material);
     sprite.center.set(0, 0.5);
+    sprite.userData.labelText=metrics.text;
     sprite.renderOrder = 6;
-    return { sprite, aspect: width / height, pixelRatio,
+    return { sprite, aspect: width / height, pixelRatio, widthPixels:width,heightPixels:height,textureWidth:rasterWidth,textureHeight:rasterHeight,
         /** @param {{text:string,background:string}} next */
         setColors(next) { if(colors?.text===next.text&&colors?.background===next.background)return;colors={...next};drawName(); },
         dispose() { sprite.removeFromParent(); material.dispose(); texture.dispose(); } };
@@ -534,9 +541,10 @@ export function createAtlasLabel(text, pixelRatio = 1) {
     const canvas = document.createElement("canvas");
     const drawing = canvas.getContext("2d");
     if (!drawing) throw new Error("Cannot draw scene label.");
-    const font = '16px sans-serif', height = 24;
+    const style={...defaultTypography('dark'),sizePixels:16},metrics=measureLabelText(text,style,1e6);
+    const font = metrics.font, height = metrics.height;
     drawing.font = font;
-    const width = Math.ceil(drawing.measureText(text).width) + 8;
+    const width = metrics.width;
     canvas.width = Math.ceil(width*pixelRatio); canvas.height = Math.ceil(height*pixelRatio);
     drawing.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
     drawing.font = font;
@@ -545,7 +553,7 @@ export function createAtlasLabel(text, pixelRatio = 1) {
     const texture = new THREE.CanvasTexture(canvas);
     followTheme(texture, () => {
         drawing.clearRect(0,0,width,height); drawing.fillStyle = themeColors.label;
-        drawing.fillText(text,4,height/2); texture.needsUpdate = true;
+        drawing.fillText(text,metrics.padding+metrics.left,height/2); texture.needsUpdate = true;
     });
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;

@@ -34,10 +34,18 @@ try{
  assert.equal(await evaluate(`form().querySelector('[aria-label="Base style"]').value`),'','base preset can be chosen by name');
  await evaluate(`(()=>{const el=form().querySelector('[aria-label="Palette background"]');el.value='#aabbcc';el.dispatchEvent(new Event('input'));return true;})()`);
  assert.equal(await evaluate(`app.atlasPresentation.resolve().palette.background`),'#aabbcc','first edit is visible in current Light map');
- await evaluate(`clickForm('Apply');true`);
+ await evaluate(`true`);
  assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.styles.at(-1).variants.light.palette.background`),'#aabbcc');
  await evaluate(`(()=>{const el=form().querySelector('[aria-label="Style variant"]');el.value='dark';el.dispatchEvent(new Event('change'));return true;})()`);
  assert.equal(await evaluate(`app.atlasPresentation.getVariant()`),'dark','choosing Dark colors shows Dark map');
+ await evaluate(`(()=>{const input=form().querySelector('[aria-label="Palette grid"]');input.value='#abcdef';input.dispatchEvent(new Event('input'));})();window.styleBeforeDelete=app.worldStore.getSnapshot();true`);
+ assert.equal(await evaluate(`[...form().querySelectorAll('button')].find(b=>b.textContent==='Delete and use default').disabled`),false,'custom style remains deletable after a live edit');
+ await evaluate(`clickForm('Delete and use default');true`);
+ assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.styles.length`),0);
+ assert.equal(await evaluate(`form().querySelector('[aria-label="Style asset"]').value`),'style:builtin:compatibility');
+ assert.equal(await evaluate(`[...form().querySelectorAll('button')].find(b=>b.textContent==='Delete').disabled`),true,'built-in style remains protected');
+ await evaluate(`app.commands.undo();true`);
+ assert.deepEqual(await evaluate(`app.worldStore.getSnapshot()`),await evaluate(`styleBeforeDelete`));
  await evaluate(`app.workspace.addTab('editor','material');window.form=()=>document.querySelector('[aria-label="Pigment"]').closest('.atlas-options');true`);
  assert.equal(await evaluate(`form().querySelector('h3').textContent`),'Galaxy appearance');
  assert.match(await evaluate(`form().textContent`),/Add a Galaxy/);
@@ -47,8 +55,8 @@ try{
  assert.equal(await evaluate(`!!document.querySelector('[data-icon="water_drop"]')`),false);
  await evaluate(`clickForm('Make an editable copy');true`);
  assert.equal(await evaluate(`form().querySelector('[aria-label="Pigment"]').disabled`),false);
- await evaluate(`window.materialBeforeDelete=app.worldStore.getSnapshot();(()=>{const input=form().querySelector('[aria-label="Pigment"]');input.value='0.2';input.dispatchEvent(new Event('input'));})();true`);
- assert.equal(await evaluate(`[...form().querySelectorAll('button')].find(b=>b.textContent==='Delete and use default').disabled`),false,'custom material remains deletable during preview');
+ await evaluate(`(()=>{const input=form().querySelector('[aria-label="Pigment"]');input.value='0.2';input.dispatchEvent(new Event('input'));})();window.materialBeforeDelete=app.worldStore.getSnapshot();true`);
+ assert.equal(await evaluate(`[...form().querySelectorAll('button')].find(b=>b.textContent==='Delete and use default').disabled`),false,'custom material remains deletable after a live edit');
  await evaluate(`clickForm('Delete and use default');true`);
  assert.equal(await evaluate(`app.worldStore.getSnapshot().atlas.materials.length`),0);
  assert.equal(await evaluate(`form().querySelector('[aria-label="Material asset"]').value`),'material:builtin:watercolor');
@@ -56,5 +64,5 @@ try{
  await evaluate(`app.commands.undo();true`);
  assert.deepEqual(await evaluate(`app.worldStore.getSnapshot()`),await evaluate(`materialBeforeDelete`));
  assert.deepEqual(browser.errors,[]);
- console.log('PASS Light-mode onboarding, copy/edit/apply, variant visibility, named base selector, galaxy help and bundled icon glyph; no browser errors');
+ console.log('PASS Light-mode onboarding, copy/live edits, variant visibility, named base selector, galaxy help and bundled icon glyph; no browser errors');
 }finally{await browser.close();}
