@@ -3,7 +3,7 @@ import { parseSource } from '../libraries/atlas/documents.js';
 import { compileAtlas, compatibilityPalettes } from '../libraries/atlas/styles.js';
 import {createAtlasSymbolControls} from './atlasSymbolControls.js';
 import {createTypographyControls} from './atlasTypographyControls.js';
-import {createLiveDocumentForm} from './liveDocumentForm.js';
+import {createLiveDocumentForm,shouldSyncDocumentInput} from './liveDocumentForm.js';
 import {createGuideControls} from './atlasGuideControls.js';
 import {createLabelControls} from './atlasLabelControls.js';
 /** Common form controls patch the same source document as every YAML window.
@@ -14,7 +14,7 @@ import {createLabelControls} from './atlasLabelControls.js';
  * @param {import('./editorUI.js').PanelActions} actions
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
 export function createAtlasOptionsEditor(kind,documents,session,theme,actions){
- return {label:kind==='style'?'Atlas Style':'Galaxy appearance',icon:'',symbol:kind==='style'?'palette':'tune',create(host,saved,context){
+ return {label:kind==='style'?'Atlas Style':'Galaxy appearance',icon:'',symbol:kind==='style'?'brush':'texture',create(host,saved,context){
     host.classList.add('atlas-options');host.dataset.editorUi='';
     const state=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
     const current=session.store.getSnapshot().atlas;
@@ -38,7 +38,7 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions){
     /** @param {HTMLElement} parent @param {string} label @param {()=>void} action */
     function button(parent,label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{formError='';try{action();}catch(error){formError=error instanceof Error?error.message:String(error);}render();},{signal:events.signal});parent.append(b);return b;}
     /** @type {import('./atlasDocuments.js').AtlasDocument} */let model=documents.get(target);
-    const live=createLiveDocumentForm(()=>model);
+    const live=createLiveDocumentForm(()=>model,host);
     /** @type {()=>void} */let unsubscribe=()=>{};
     /** @param {string} next */function choose(next){unsubscribe();target=next;model=documents.get(target);unsubscribe=model.subscribe(render);render();context.changed();}
     button(controls,'New',()=>choose(documents.create(kind)));
@@ -120,7 +120,7 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions){
         appearanceState.textContent=(active?'Currently used in the map.':'This preset is not currently used. Choose “Use in atlas” to see it in the map.')+(kind==='style'?` Editing ${variant} colors; the map is in ${theme.get('atlas')} mode.`:'');
         start.hidden=!doc.readOnly;startText.textContent='This is a built-in preset. Make an editable copy to start changing '+(kind==='style'?'its colors.':'the galaxy wash.');
         const liveState=live.getState(),blocked=liveState.blocked;
-        for(const {input,path}of inputs){let v=/** @type {unknown} */(value);for(const key of path)v=v&&typeof v==='object'?/** @type {Record<string,unknown>} */(v)[key]:undefined;if(document.activeElement!==input)input.value=v===undefined?'':v===null?'null':typeof v==='object'?JSON.stringify(v):String(v);input.disabled=blocked;}
+        for(const {input,path}of inputs){let v=/** @type {unknown} */(value);for(const key of path)v=v&&typeof v==='object'?/** @type {Record<string,unknown>} */(v)[key]:undefined;if(shouldSyncDocumentInput(input))input.value=v===undefined?'':v===null?'null':typeof v==='object'?JSON.stringify(v):String(v);input.disabled=blocked;}
         for(const input of visibilityInputs.values())input.disabled=blocked;
         const picker=fields.querySelector('[data-pigment-color]');if(picker instanceof HTMLInputElement){picker.value=typeof value?.color==='string'?value.color:'#7fa9b5';picker.disabled=blocked;const text=inputs.find(({path})=>path[0]==='color')?.input;if(text)text.placeholder='#7fa9b5';}
         const baseSelect=fields.querySelector('[data-base-style]');if(baseSelect instanceof HTMLSelectElement){baseSelect.replaceChildren(new Option('None — Compatibility defaults',''));for(const item of documents.list().filter(item=>item.key.startsWith('style:')&&item.key!==target))baseSelect.add(new Option(item.name,identityId(item.key)));baseSelect.value=typeof value?.extends==='string'?value.extends:'';baseSelect.disabled=blocked;}

@@ -6,6 +6,7 @@ import { voxelScreenTest,createVoxelVisibility } from './voxelVisibility.js';
 import { createLodMetric } from './lod.js';
 import { projectBounds } from './planner.js';
 import { transformedBounds, intersects } from './spatial.js';
+import {brickOffset} from './producer.js';
 /** @typedef {{source:import('./spatial.js').Source,page:import('./pageCache.js').Page,bounds:import('./spatial.js').Bounds}} Region */
 /** A complete view-dependent cut. Missing children retain ancestor coverage.
  * No parent cells are removed merely because some other camera cached a child.
@@ -28,10 +29,10 @@ export function selectVoxelRegions(view,resolved,nodes,ready,settings){const reg
         visit(root,null);
     }return regions;}
 
-/** Extract stored voxel centers, excluding the 18-cubed filtering border.
+/** Extract stored voxel centers, excluding the filtering border.
  * @param {import('./pageCache.js').Page} page @param {number} threshold */
 export function occupiedCells(page,threshold){const cells=/** @type {{center:[number,number,number],size:number[],density:number}[]} */([]);if(!page.data)return cells;const size=page.bounds.max.map((n,i)=>(n-page.bounds.min[i])/16);
-    for(let z=0;z<16;z++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){const offset=((x+1)+18*((y+1)+18*(z+1)))*4,density=page.data.data[offset];if(density<threshold||density<=0)continue;
+    for(let z=0;z<16;z++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){const density=page.data.data[brickOffset(x,y,z)];if(density<threshold||density<=0)continue;
         cells.push({center:/** @type {[number,number,number]} */([x,y,z].map((n,i)=>page.bounds.min[i]+(n+.5)*size[i])),size,density});}return cells;}
 
 /** Shared per-page threshold prefix counts avoid rescanning every candidate region. */
@@ -39,7 +40,7 @@ const counts=new WeakMap();
 /** @param {Region} region @param {number} threshold */
 function regionCount(region,threshold){const {page,bounds}=region;if(!page.data)return 0;let entry=counts.get(page.data);
     if(!entry||entry.threshold!==threshold){const prefix=new Int32Array(17**3),data=page.data.data;
-        for(let z=1;z<=16;z++)for(let y=1;y<=16;y++)for(let x=1;x<=16;x++){const i=x+17*(y+17*z),density=data[(x+18*(y+18*z))*4];prefix[i]=(density>0&&density>=threshold?1:0)+prefix[i-1]+prefix[i-17]+prefix[i-289]-prefix[i-18]-prefix[i-290]-prefix[i-306]+prefix[i-307];}
+        for(let z=1;z<=16;z++)for(let y=1;y<=16;y++)for(let x=1;x<=16;x++){const i=x+17*(y+17*z),density=data[brickOffset(x-1,y-1,z-1)];prefix[i]=(density>0&&density>=threshold?1:0)+prefix[i-1]+prefix[i-17]+prefix[i-289]-prefix[i-18]-prefix[i-290]-prefix[i-306]+prefix[i-307];}
         entry={threshold,prefix};counts.set(page.data,entry);}
     const size=page.bounds.max.map((n,i)=>(n-page.bounds.min[i])/16),lo=bounds.min.map((n,i)=>Math.max(0,Math.min(16,Math.floor((n-page.bounds.min[i])/size[i]+1e-8)))),hi=bounds.max.map((n,i)=>Math.max(0,Math.min(16,Math.ceil((n-page.bounds.min[i])/size[i]-1e-8))));let count=0;
     for(let mask=0;mask<8;mask++){const p=lo.map((n,i)=>mask&(1<<i)?n:hi[i]),sign=((mask&1)+((mask>>1)&1)+((mask>>2)&1))%2?-1:1;count+=sign*entry.prefix[p[0]+17*(p[1]+17*p[2])];}return count;}
@@ -90,7 +91,7 @@ export function createVoxelDebug(budget=Infinity){const geometry=new THREE.BoxGe
         const seen=new Set();for(const {source} of regions)if(!seen.has(source.id)){seen.add(source.id);const bounds=transformedBounds(source.bounds,p=>sourcePoint(source,p));worldBounds.expandByPoint(new THREE.Vector3(...bounds.min).sub(origin));worldBounds.expandByPoint(new THREE.Vector3(...bounds.max).sub(origin));}
         for(const region of drawCount===0?[]:selected?groups.keys():regions){const {source,page,bounds}=region;if(!page.data)continue;let base=transforms.get(source.id);if(!base){rotation.setFromEuler(new THREE.Euler(...source.rotation));matrix.compose(new THREE.Vector3(...source.position).sub(origin),rotation,new THREE.Vector3().setScalar(source.scale));base=matrix.elements.slice();transforms.set(source.id,base);}
             const size=page.bounds.max.map((n,i)=>(n-page.bounds.min[i])/16),lo=bounds.min.map((n,i)=>Math.max(0,Math.floor((n-page.bounds.min[i])/size[i]+1e-8))),hi=bounds.max.map((n,i)=>Math.min(16,Math.ceil((n-page.bounds.min[i])/size[i]-1e-8))),data=page.data.data,color=palette[Math.min(20,page.level)];if(!sizes.has(page.level))sizes.set(page.level,size.map(n=>n*source.scale*50000/frameUnit));
-            for(const index of groups.get(region)??gridIndices(lo,hi)){const x=index%16,y=Math.floor(index/16)%16,z=Math.floor(index/256);const density=data[(x+1+18*(y+1+18*(z+1)))*4];if(density<=0||density<threshold)continue;
+            for(const index of groups.get(region)??gridIndices(lo,hi)){const x=index%16,y=Math.floor(index/16)%16,z=Math.floor(index/256);const density=data[brickOffset(x,y,z)];if(density<=0||density<threshold)continue;
                 const ax=Math.max(page.bounds.min[0]+x*size[0],bounds.min[0]),ay=Math.max(page.bounds.min[1]+y*size[1],bounds.min[1]),az=Math.max(page.bounds.min[2]+z*size[2],bounds.min[2]),bx=Math.min(page.bounds.min[0]+(x+1)*size[0],bounds.max[0]),by=Math.min(page.bounds.min[1]+(y+1)*size[1],bounds.max[1]),bz=Math.min(page.bounds.min[2]+(z+1)*size[2],bounds.max[2]),cx=(ax+bx)/2,cy=(ay+by)/2,cz=(az+bz)/2,offset=count*16;
                 if(display.cull&&!screenTests.get(source.id)?.([ax,ay,az],[bx,by,bz])){culled++;continue;}
                 for(let row=0;row<3;row++){matrices[offset+row]=base[row]*(bx-ax)*.96;matrices[offset+4+row]=base[4+row]*(by-ay)*.96;matrices[offset+8+row]=base[8+row]*(bz-az)*.96;matrices[offset+12+row]=base[12+row]+base[row]*cx+base[4+row]*cy+base[8+row]*cz;}matrices[offset+3]=matrices[offset+7]=matrices[offset+11]=0;matrices[offset+15]=1;

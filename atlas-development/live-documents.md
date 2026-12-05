@@ -16,3 +16,12 @@ Scene outline, atlas styles, galaxy materials and object presentation all follow
 `scripts/liveDocumentForm.js` is the common form adapter for all three atlas settings editors. It delegates to the existing shared `atlasDocuments` session's `patch`, `changeText`, `flush` and subscription contract, rather than owning a second editable state. Scene YAML retains its existing shared document implementation and outline identity handling. The transient preview API remains for programmatic compatibility/tests; ordinary YAML and settings windows do not create or own previews.
 
 Verification includes two actual Ace windows beside each of the style, material and object forms (`tests/atlasLiveSync.browser.mjs`). It covers YAML → form, form → both writable YAML views, immediate project changes, undo batching, comment preservation and automatic recovery after correcting invalid YAML. Existing document recovery, symbol, typography/key, material rendering and editor-layout browser suites exercise the updated live workflow.
+
+
+Undo/redo draft guards inspect the prospective history snapshot. An unfinished
+style, material, object-presentation or galaxy YAML draft protects changes to its
+own typed value and source text; it does not disable unrelated history actions
+such as adding/removing a star. Its draft remains intact through those actions.
+An overlapping action reports the affected document in the status bar. Covered
+by `tests/starHistory.browser.mjs` using actual Add/right-click placement and
+separate Control and Z/Y key presses.

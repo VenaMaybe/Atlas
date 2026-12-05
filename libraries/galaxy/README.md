@@ -2,8 +2,15 @@
 
 Map View now uses the scalable backend described in [BACKEND.md](BACKEND.md), with
 the design/research in [ARCHITECTURE.md](ARCHITECTURE.md). Start there for current
-host APIs, recipe v2, sparse/world caching, LOD, multichannel operators, distant
+host APIs, recipe v2/v3, sparse/world caching, LOD, multichannel operators, distant
 signal, temporary test controls and measured limits.
+
+[P05a](../../atlas-development/p05a-delivery.md) defines channel semantics and the
+CPU oracle. [P05b](../../atlas-development/p05b-delivery.md) connects recipe v3 to
+project persistence, independent normalized/calibrated sources, local masks,
+metadata, invalidation, worker pages and raw GPU probes. The current wash displays
+new fields as an explicit source-strength preview; physical transport is P06.
+Legacy recipes preserve their existing interpretation. Galaxy authoring UI is P05c.
 
 During a window resize, `retainedProjection.js` maps the previous density image
 through the current camera lens instead of stretching it to fill the viewport.
@@ -44,3 +51,37 @@ backend; the lab's historical Direct/Auto/CPU Reference modes remain available t
 `probeDensity` is an explicit synchronous numerical diagnostic; it is never used by map
 input or rendering. Opt-in traces distinguish CPU submission from asynchronous GPU timing.
 Read [the integration contract](../../test/galaxy-atlas/INTEGRATION.md) for limits and checks.
+
+## Main-map authoring
+
+The [Galaxy editor](../../atlas-development/p05c-delivery.md) exposes recipe-backed
+children through shared map selection, Add ownership, live YAML/forms and
+interaction-library handles. Pure recipe operations live in `authoring.js`; the
+host owns physical coordinate conversion and history. Template profiles have
+parameter-derived support; legacy paint ordering is retained.
+
+
+Fractional spiral arm counts use a smooth blend between the neighboring whole-arm
+patterns, rather than multiplying a polar angle by a fractional count. Whole
+counts keep their original Gaussian arm profiles; decimals remain editable and
+stored unchanged. `spiral.js` shares the CPU/GLSL definition.
+
+The sparse renderer separates optical quadrature from contour peak searches.
+Bracketed local maxima use a bounded search over cubic density reconstruction;
+two border samples per face and neighbor-aware ancestor blending avoid voxel
+lattice ripples and sharp sparse fallback boundaries. Searches are skipped when
+contours are off. Bricks retain 16-cubed interiors in 20-cubed storage; memory
+budgets still control residency. Contours depict the camera-projected peak field,
+not world-space curves. See the cause, acceptance and quality limits in the
+[renderer investigation](../../atlas-development/renderer-investigation.md#final-repair-separate-quadrature-from-contour-reconstruction).
+
+Galaxy dimensions have no artistic upper caps. Disk/ring/Gaussian bounds follow
+their profile parameters, and a spiral's optional `radius` sets its outer edge
+(default 1 for older recipes). Positions, scales, curve widths, stamps and operation
+radii accept finite values beyond the former form/validation limits. Numerical
+positivity and resource-count checks remain. See [dimension/support semantics](../../atlas-development/size-support.md).
+
+Render Settings also offers **Procedural reference**: cache-free direct projection
+through the canonical CPU sampler in a cancellable background worker. The same
+material composite displays the result; density LOD and voxel diagnostics apply
+only to Cached volume. See [usage, scheduling and verification](../../atlas-development/procedural-reference.md).

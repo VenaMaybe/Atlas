@@ -4,6 +4,8 @@ import { maxGalaxies } from '../libraries/galaxy/definition.js';
 import { sampleChannels, operatorBounds } from '../libraries/galaxy/operators.js';
 import { createCoordinateResolver, isEntityPlaced } from './celestialScene.js';
 import { convertDistance } from './units.js';
+import {channelMode} from '../libraries/galaxy/channelLayout.js';
+import {channelUnits} from '../libraries/galaxy/channelModel.js';
 
 /** @typedef {import('./projectData.js').Position} Position */
 /** @typedef {{id:string, definition:import('../libraries/galaxy/definition.js').GalaxyDefinition,
@@ -52,10 +54,22 @@ export function resolveGalaxies(project, previews = null) {
  * a world sum and clamp BEFORE integration/contours. Ownership order is irrelevant.
  * @param {WorldGalaxy[]} galaxies @param {Position} p @param {number} [footprintRoot] */
 export function sampleWorldDensity(galaxies, p, footprintRoot = 0) {
+    if(galaxies.some(g=>channelMode(g.definition)!=='legacy'))throw Error('Use sampleWorldChannels with an explicit mode for nonlegacy fields.');
     let sum = 0;
     for (const galaxy of galaxies) sum += sampleChannels(galaxy.definition,
         /** @type {[number,number,number]} */ (worldToGalaxy(galaxy,p)), footprintRoot / galaxy.fieldUnitRoot).stellar;
     return clampDensity(sum);
+}
+
+/** Unit-preserving canonical query for mixed scenes. Unlike the scalar legacy
+ * convenience API, this query never adds watts or extinction to relative strength.
+ * @param {WorldGalaxy[]} galaxies @param {Position} p
+ * @param {import('../libraries/galaxy/channelModel.js').ChannelMode} mode @param {number} [footprintRoot] */
+export function sampleWorldChannels(galaxies,p,mode,footprintRoot=0){
+    channelUnits(mode);if(![p.x,p.y,p.z,footprintRoot].every(Number.isFinite)||footprintRoot<0)throw Error('Finite coordinates and a nonnegative footprint are required.');
+    const value={stellar:0,emission:0,dust:0};
+    for(const galaxy of galaxies)if(channelMode(galaxy.definition)===mode){const sample=sampleChannels(galaxy.definition,/** @type {[number,number,number]} */(worldToGalaxy(galaxy,p)),footprintRoot/galaxy.fieldUnitRoot);value.stellar+=sample.stellar;value.emission+=sample.emission;value.dust+=sample.dust;}
+    if(mode==='legacy')value.stellar=clampDensity(value.stellar);return value;
 }
 
 /** Physical support, independent of current grid/camera scale.

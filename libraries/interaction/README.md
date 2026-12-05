@@ -203,7 +203,7 @@ framing; Enter/Leave retains the current group/body-container rules and unit cha
   including ring dimensions and point channels, retaining the existing commit behavior.
 
 No project or study schema changed. Existing density recipes and Catmull–Rom
-definitions remain unchanged. Main-map galaxy-building UI has not been introduced.
+definitions remain unchanged. Main-map galaxy-building UI was added subsequently in P05c (see below).
 
 ## Extension points
 
@@ -219,7 +219,7 @@ schema is imposed. Bézier tangent handles can use the same point bindings if ad
 From map2:
 
 ```text
-node --test tests/interaction.test.js tests/movement.test.js tests/selection.test.js tests/commands.test.js
+node --test tests/interaction.test.js tests/parameterDrag.test.js tests/movement.test.js tests/selection.test.js tests/commands.test.js
 node tests/interaction.browser.mjs
 node tests/moveTool.browser.mjs
 node tests/mapWorkspace.browser.mjs
@@ -230,3 +230,74 @@ The browser suites exercise real pointer gestures. New interaction tests cover
 transactions, failed/cancelled gestures, transformed constraints, scalar channels,
 2D graph evaluation, control restoration and precision. Existing movement and lab
 tests retain their assertions. `jsconfig.json` checks this library and its demo strictly.
+
+## Main-map galaxy authoring (P05c)
+
+`profiles.js` adds `createProfileController`, `createEllipsoidController`,
+`createDiskProfileController` and `createSpiralProfileController`. They bind named,
+range-checked scalar handles to one parameter vector and enforce exclusive gesture
+ownership. The host still supplies equations, units, validation and history.
+
+The main-map Galaxy editor now uses these alongside the existing point, scalar,
+composite, curve, ring and shared pointer/plane tools. Placement releases capture
+and camera locks before calling the host commit callback, allowing that callback
+to use normal idle-guarded commands. See
+[Galaxy editor usage and ownership contract](../../atlas-development/p05c-delivery.md).
+
+## Galaxy controller refinement gallery
+
+Open [the standalone demo](demo/index.html), served at
+`/libraries/interaction/demo/`. The Controller menu includes Gaussian ellipsoid,
+bar, void, disk, spiral, field-group movement, operation support, paint stamps,
+and stellar/emission/dust channel weights, alongside points, rings and curves.
+These are abstract geometry guides using the production interaction controllers;
+they do not evaluate or render a galaxy. Operation and paint examples share scalar
+and position controls; individual operation equations remain in the galaxy library.
+Group children illustrate movement together, not hierarchy navigation.
+
+Choose top/front/right/perspective and optionally Transform component. Drag a
+body or footer for spatial movement. Ring width/thickness extend from its rim
+and drag along their projected local axes; handles stay at their actual projected positions throughout camera orbit.
+For an axis pointing into the camera, orbit slightly or switch views to edit. Density strength uses the same attached vertical
+channel rail as point density/gas, with a signed range of -4 to 4. All dimension
+handles follow their displayed axes, including component rotation and scale.
+Density, weights, spiral arm count/winding and operation amounts use attached
+vertical channel rails. Horizontal motion on these rails contributes zero.
+Shift gives 1/10 speed, Escape cancels, and Undo/Redo replays whole gestures.
+There is one curve example; the rejected diagonal mapping has been removed.
+The separate graph edits a 2D profile.
+Spiral guides show up to 64 arms; width/thickness appear as a center cross-section.
+
+For refinement feedback, include the example, view, transform state and handle
+name. Expand Live authored data to inspect the changed values. The demo's history
+is local and never changes a map2 project.
+
+Verify the new gallery with `node tests/interactionGallery.browser.mjs` and the
+existing gestures with `node tests/interaction.browser.mjs`. Both use the installed
+browser and remove their disposable profiles afterward; no browser download is needed.
+
+Channel point `.channel(name, range)` handles delegate to `createScalarController`
+and own the point's atomic transaction. Linked channels can still be previewed
+inside that transaction. Point density/gas and ring density strength share this
+parameter adapter and `createSvgOverlay.channel` presentation; the latter accepts
+an explicit range and rail length rather than assuming every channel is 0?1.
+
+Interaction rule: every editable parameter needs an accessible visual handle.
+Projected axes must not jump to screen-space substitutes when viewed end-on; a value hidden
+in data or a form alone does not satisfy the spatial controller presentation.
+
+`parameterDrag.js` supplies `projectParameterAxis`, `createParameterDrag` and
+`parameterDragFromHandle`. The main atlas and demo share these plus
+`createSvgOverlay.parameter`/`.channel`. Guide metadata determines both display
+and dragging, so hosts cannot accidentally show a spatial axis while interpreting
+the drag diagonally. Perpendicular motion contributes zero; end-on dimensions
+keep their actual projected positions. Orbit or switch views to edit a collapsed axis. Do not implement arbitrary right/up scalar
+mapping for any controller. Keep geometric dimensions on geometric guides and
+nonspatial parameters on explicit channel rails.
+
+The demo menu separates fundamental controllers (point, curve, ring, ellipsoid,
+disk, spiral and group movement), shape presets (bar and void, both using the
+ellipsoid controller), and parameter examples (operation support, paint stamp,
+channel weights). These categories describe reuse rather than separate engines.
+Spiral arm count starts at 1 in the shared profile controller, demo/atlas rails,
+inspector and validated galaxy recipe; use a disk profile for an unarmed base.

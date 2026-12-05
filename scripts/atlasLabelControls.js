@@ -1,4 +1,5 @@
 // @ts-check
+import {shouldSyncDocumentInput} from './liveDocumentForm.js';
 import {labelAnchors} from '../libraries/atlas/labels.js';
 /** @param {HTMLElement} host @param {AbortSignal} signal @param {(key:string,value:unknown)=>void} change @param {boolean} [entity] */
 export function createLabelControls(host,signal,change,entity=false){
@@ -16,5 +17,5 @@ export function createLabelControls(host,signal,change,entity=false){
  const help=document.createElement('p');help.className='atlas-field-help';help.textContent='Class filter: comma-separated object types (star, planet, celestialGroup…); empty means all. Content filter: name, properName, bayer, flamsteed, catalogIds. Typography chooses which allowed fields are actually drawn. Hidden classes/content and the names layer always win over selection or Always. Pins are CSS-pixel offsets from the object, shared across cameras; clipped pins stay hidden. Always/selected labels can overlap when no clear position fits.';group.append(help);
  const reset=document.createElement('button');reset.type='button';reset.textContent='Inherit label settings';reset.addEventListener('click',()=>change('',undefined),{signal});group.append(reset);
  return {
-  /** @param {import('../libraries/atlas/labels.js').LabelPolicy} policy @param {boolean} blocked */sync(policy,blocked){for(const [key,input]of fields){const v=policy[/** @type {keyof typeof policy} */(key)];if(input instanceof HTMLInputElement&&input.type==='checkbox')input.checked=!!v;else if(document.activeElement!==input)input.value=Array.isArray(v)?v.join(', '):String(v);input.disabled=blocked;}reset.disabled=blocked;}};
+  /** @param {import('../libraries/atlas/labels.js').LabelPolicy} policy @param {boolean} blocked */sync(policy,blocked){for(const [key,input]of fields){const v=policy[/** @type {keyof typeof policy} */(key)];if(input instanceof HTMLInputElement&&input.type==='checkbox')input.checked=!!v;else if(shouldSyncDocumentInput(input))input.value=Array.isArray(v)?v.join(', '):String(v);input.disabled=blocked;}reset.disabled=blocked;}};
 }

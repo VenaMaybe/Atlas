@@ -9,7 +9,7 @@ export function makeComponent(kind,id=crypto.randomUUID()){
     if(kind==='bar'){base.parameters=[0.3,0.035,0.05,0];return {...base,envelope:'support'};}
     if(kind==='gaussian'||kind==='subtract')return {...base,envelope:'support'};
     if(kind==='disk'){base.parameters=[0.5,0.045,0,0];base.density=0.06;}
-    if(kind==='spiral')base.parameters=[2,1.5,0.08,0.045];
+    if(kind==='spiral')return {...base,parameters:[2,1.5,.08,.045],radius:1};
     if(kind==='ring')base.parameters=[0.57,0.08,0.04,0];
     if(kind==='curve')return {...base,curve:{closed:false,points:[curvePoint([-0.4,0,-0.2]),curvePoint([0,0,0]),curvePoint([0.4,0,0.2])]}};
     return base;
@@ -23,7 +23,7 @@ export function spiralCurves(source){
     const [arms,winding,width,height]=source.parameters,curves=[];
     for(let arm=0;arm<Math.round(arms);arm++){
         const c=makeComponent('curve');c.name=`${source.name} ${arm+1}`;c.center=[...source.center];c.rotation=[...source.rotation];c.scale=[...source.scale];c.density=source.density;c.textured=source.textured;
-        const points=Array.from({length:12},(_,i)=>{const r=0.09+i/11*0.8,angle=Math.log(r)*winding+arm*Math.PI*2/arms;return {position:/** @type {[number,number,number]} */([r*Math.cos(angle),0,r*Math.sin(angle)]),width:width*(0.45+0.65*r),thickness:height,strength:0.65+0.35*r};});
+        const points=Array.from({length:12},(_,i)=>{const q=.09+i/11*.8,r=q*(source.radius??1),angle=Math.log(q)*winding+arm*Math.PI*2/arms;return {position:/** @type {[number,number,number]} */([r*Math.cos(angle),0,r*Math.sin(angle)]),width:width*(.45+.65*q),thickness:height,strength:.65+.35*q};});
         c.curve={closed:false,points};curves.push(c);
     }return curves;
 }

@@ -1,7 +1,16 @@
 // @ts-check
+/** Live forms share project history even while an input keeps keyboard focus.
+ * @type {WeakMap<HTMLElement,()=>import('./atlasDocuments.js').AtlasDocument|null>} */
+const forms=new WeakMap();
+/** Preserve an unfinished input during ordinary rendering, but display replayed values.
+ * @param {HTMLInputElement|HTMLSelectElement} input */
+export function shouldSyncDocumentInput(input){const host=input.closest('[data-live-document-form]');return globalThis.document.activeElement!==input||host instanceof HTMLElement&&!!forms.get(host)?.()?.isHistoryReplay();}
+
 /** A form is another view of the shared live document, not a separate preview owner.
- * @param {()=>import('./atlasDocuments.js').AtlasDocument|null} document */
-export function createLiveDocumentForm(document){
+ * @param {()=>import('./atlasDocuments.js').AtlasDocument|null} document
+ * @param {HTMLElement} [host] */
+export function createLiveDocumentForm(document,host){
+ if(host){host.dataset.liveDocumentForm='';forms.set(host,document);}
  let lastPath='',lastEdit=0,batch=0;const id=crypto.randomUUID();
  return {
   /** Continuous edits to one control share an undo batch, as scene YAML typing does.

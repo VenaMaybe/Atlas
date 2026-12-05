@@ -24,7 +24,7 @@ function setup() {
             enterSpace: (space, position) => { context.setSpace(space); context.setOrigin(position); navigated.push("home"); },
             reset: () => navigated.push("reset")
         },
-        cancelTools: () => selection.clear(),
+        cancelTools: ({preserveSelection=false}={}) => {if(!preserveSelection)selection.clear();},
         isBusy: () => busy
     });
     return { store, selection, context, history, commands, navigated, setBusy: value => { busy = value; } };
@@ -202,4 +202,12 @@ test("deleting a celestialGroup removes its local space and undo restores the co
     commands.undo();
     assert.deepEqual(store.getSnapshot(), original);
     assert.deepEqual(selection.getIds(), [first.id, parent.id]);
+});
+
+
+test('undo/redo cleanup preserves selection and an absent placement emits no palette change',()=>{
+ const {store,selection,commands,history}=setup();commands.setPlacementType('galaxy');commands.placeEntity({x:0,y:0,z:0});const id=selection.getIds()[0];commands.editEntity(id,{name:'Edited'});
+ const selections=[],palette=[];const us=selection.subscribe(ids=>selections.push(ids)),up=commands.subscribePlacement(()=>palette.push(true));
+ commands.undo();assert.equal(store.getEntity(id).name,'Unnamed galaxy');commands.redo();assert.equal(store.getEntity(id).name,'Edited');assert.deepEqual(selection.getIds(),[id]);assert.deepEqual(selections,[]);assert.deepEqual(palette,[]);
+ const guard=history.beforeAction(()=>{if(history.getDomain()==='undo')throw Error('Draft guard');});assert.throws(commands.undo,/Draft guard/);assert.deepEqual(selection.getIds(),[id]);assert.deepEqual(selections,[]);guard();us();up();
 });

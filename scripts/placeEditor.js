@@ -1,5 +1,7 @@
 // @ts-check
 import { getUnplacedItems } from './unplacedItems.js';
+import {createTileShelf,createTileOption} from '../libraries/ui/tilePalette.js';
+import {objectPalettePreview} from './palettePreviews.js';
 export const existingEntityDragType = 'application/x-starmap-unplaced';
 
 /** Place existing YAML records using shared commands and history.
@@ -10,7 +12,7 @@ export function createPlaceEditor(session) {
         create(host) {
             host.classList.add('add-editor', 'place-editor'); host.dataset.editorUi = '';
             const events = new AbortController();
-            const shelf = document.createElement('div'); shelf.className = 'add-shelf place-shelf'; shelf.setAttribute('aria-label', 'Unplaced YAML items');
+            const shelf = createTileShelf('Unplaced YAML items', 'add-shelf place-shelf');
             const empty = document.createElement('p'); empty.className = 'place-empty';
             const hint = document.createElement('p'); hint.className = 'add-hint'; hint.setAttribute('role', 'status');
             const instructions = document.createElement('p'); instructions.className = 'add-instructions';
@@ -34,14 +36,11 @@ export function createPlaceEditor(session) {
                 empty.textContent = session.store.getEntities().length ? 'All items are placed.' : 'Write or open a Locations outline in YAML to begin.';
                 for (const { entity, parent, path, blocked, blocker } of items) {
                     const type = entity.kind === 'celestialGroup' ? entity.type === 'galaxy' ? 'galaxy' : 'celestialGroup' : entity.type;
-                    const button = document.createElement('button'); button.type = 'button'; button.className = 'add-object place-object';
+                    const location = document.createElement('span'); location.className = 'place-parent'; location.textContent = blocked ? `Place ${(blocker ?? parent)?.name} first` : path || 'Scene';
+                    const button = createTileOption({label:entity.name,preview:objectPalettePreview(type),className:'add-object place-object',detail:location});
                     button.dataset.placeId = entity.id; button.disabled = blocked; button.draggable = !blocked;
                     button.title = blocked ? `Place ${(blocker ?? parent)?.name} first.` : `Place ${entity.name}${path ? ` in ${path}` : ' in the scene'}`;
-                    const preview = document.createElement('span'); preview.className = `add-object-preview add-${type}-preview`; preview.setAttribute('aria-hidden', 'true');
-                    if (type === 'label') preview.textContent = 'Aa'; if (type === 'other') preview.textContent = '?';
-                    const name = document.createElement('span'); name.textContent = entity.name;
-                    const location = document.createElement('span'); location.className = 'place-parent'; location.textContent = blocked ? `Place ${(blocker ?? parent)?.name} first` : path || 'Scene';
-                    button.append(preview, name, location); shelf.append(button);
+                    shelf.append(button);
                     // Listeners belong to each tile and are released when the tile is removed.
                     button.addEventListener('click', () => choose(entity.id, true));
                     button.addEventListener('dragstart', event => {

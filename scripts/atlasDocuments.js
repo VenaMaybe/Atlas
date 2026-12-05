@@ -5,6 +5,8 @@ import {parseDocument,isScalar,isMap} from 'yaml';
 import { same, parseSource, sourceFor, patchSource, mergeValues, formatSource } from '../libraries/atlas/documents.js';
 import {activeAssetKey,assetState,createAsset,insertAsset,activateAsset,removeAsset} from '../libraries/atlas/assets.js';
 import {addReferencePreset} from '../libraries/atlas/presets.js';
+import {isGalaxyDocument,readGalaxyDocument,patchGalaxyDocument} from './galaxyDocumentData.js';
+import {galaxyChildren,parseGalaxyTarget} from './galaxyTargets.js';
 
 /** @typedef {Record<string,unknown>} Value */
 /** @param {string} key */
@@ -12,7 +14,7 @@ function identity(key){const split=key.indexOf(':');return {kind:key.slice(0,spl
 /** Validate the entire checkpoint before changing any document or project. @param {unknown} value */
 export function validateAtlasDrafts(value){
     if(!Array.isArray(value)||value.length>2048)throw Error('Invalid atlas draft checkpoint.');
-    for(const draft of value)if(!draft||typeof draft.target!=='string'||draft.target.length>512||!/^(style|material|entity):.+/.test(draft.target)||typeof draft.text!=='string'||draft.text.length>1000000||typeof draft.baseSource!=='string'||draft.baseSource.length>1000000||!draft.base||typeof draft.base!=='object'||Array.isArray(draft.base))throw Error('Invalid atlas draft.');
+    for(const draft of value)if(!draft||typeof draft.target!=='string'||draft.target.length>512||!/^(style|material|entity|galaxy|galaxyPart):.+/.test(draft.target)||typeof draft.text!=='string'||draft.text.length>1000000||typeof draft.baseSource!=='string'||draft.baseSource.length>1000000||!draft.base||typeof draft.base!=='object'||Array.isArray(draft.base))throw Error('Invalid atlas draft.');
     return /** @type {{target:string,text:string,base:Value,baseSource:string}[]} */(value);
 }
 /** Shared target documents. Windows own only a target key and a follow-selection flag.
@@ -21,12 +23,13 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     /** @type {Map<string,ReturnType<typeof createDocument>>} */const documents=new Map();
     /** @type {Set<()=>void>} */const listeners=new Set();
     /** @type {{target:string,text:string,base:Value,baseSource:string}[]} */let recovered=[];
-    let applying='',previewTarget='',receiving=false;
+    let applying='',previewTarget='',receiving=false,replaying=false;
     /** @type {Set<string>} */let applyingTargets=new Set();
     /** @type {import('./projectData.js').Project} */let committed=store.getSnapshot();
     function notify(){for(const listener of listeners)listener();}
     /** @param {string} key @param {import('./projectData.js').Project} [project] @returns {Value|null} */
     function read(key,project=store.getSnapshot()){
+        if(isGalaxyDocument(key))return readGalaxyDocument(project,key);
         const {kind,id}=identity(key),atlas=project.atlas;
         if(kind==='style'){
             if(builtInStyleIds.includes(id))return {schemaVersion:1,id,name:id==='builtin:atlas'?'Atlas':'Compatibility',extends:null,variants:{dark:{palette:compileAtlas({...atlas,activeStyleId:id},'dark').palette},light:{palette:compileAtlas({...atlas,activeStyleId:id},'light').palette}}};
@@ -39,6 +42,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     /** @param {string} key @param {Value} value @returns {import('../libraries/atlas/styles.js').Atlas} */
     function withValue(key,value){
         const project=store.getSnapshot(),atlas=project.atlas,{kind,id}=identity(key);
+        if(isGalaxyDocument(key)){patchGalaxyDocument(project,key,value);return atlas;}
         if(!read(key,project))throw Error('Target was deleted. Export the draft or create a new asset from it.');
         if(id.startsWith('builtin:'))throw Error('Built-in assets are read-only. Duplicate to edit.');
         if(value.schemaVersion!==1)throw Error('schemaVersion must be 1.');
@@ -63,6 +67,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
         const text=project.atlas.sources?.[key];
         if(text)try{
             const authored=parseSource(text);if(same(authored,value))return text;
+            if(isGalaxyDocument(key))return patchSource(text,authored,value);
             if(identity(key).kind==='material'){
                 const {schemaVersion,...body}=authored;
                 if(schemaVersion===1&&same({schemaVersion:1,...validateMaterial(body)},value))return materialSource(text,authored,value);
@@ -112,7 +117,7 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
                 }
                 const atlas=withValue(target,merged);atlas.sources={...atlas.sources,[target]:nextText};
                 applying=target;
-                try{commands.editAtlas(atlas,pendingMergeKey);}finally{applying='';}
+                try{if(isGalaxyDocument(target)){const project=patchGalaxyDocument(store.getSnapshot(),target,merged);project.atlas=atlas;commands.editDocumentProject(project,pendingMergeKey);}else commands.editAtlas(atlas,pendingMergeKey);}finally{applying='';}
                 dirty=false;base=read(target);baseSource=base?source(target,base):'';text=baseSource;revision++;status='Document is up to date.';emit();return true;
             }catch(error){status=error instanceof Error?error.message:String(error);diagnostics=[{message:status}];emit();return false;}
         }
@@ -127,12 +132,14 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
         }
         return {
             target,refresh,flush,reload,cancelPreview,
+            isHistoryReplay:()=>replaying,
             getState:()=>({target,schemaVersion:1,baseRevision:revision,text,status,diagnostics:structuredClone(diagnostics),dirty,preview:!!owner,previewOwner:owner,missing:!read(target),readOnly:identity(target).id.startsWith('builtin:'),value:base?structuredClone(base):null}),
             changeText,
             /** @param {string[]} path @param {unknown} value @param {string} [mergeKey] */
             patch(path,value,mergeKey){if(owner)throw Error('Finish the existing preview before editing this document.');if(dirty&&!flush())throw Error('Fix or reload the invalid YAML draft before editing its settings.');changeText(patched(path,value),mergeKey??`atlas-patch:${target}:${crypto.randomUUID()}`);return flush();},
             /** @param {string} token @param {string[]} path @param {unknown} value */
             preview(token,path,value){
+                if(isGalaxyDocument(target))throw Error('Galaxy gestures preview through the shared interaction controllers. Form and YAML edits are live.');
                 if(dirty||owner&&owner!==token)throw Error('Apply or discard this target’s draft before previewing options.');
                 if(previewTarget&&previewTarget!==target)throw Error('Apply or cancel the other material/style preview first.');
                 const next=patched(path,value),atlas=withValue(target,parseSource(next));
@@ -158,8 +165,15 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
             if(!same(read(key,committed),read(key))||committed.atlas.sources?.[key]!==store.getSnapshot().atlas.sources?.[key])throw Error(`Finish the draft for ${key} before overwriting that target.`);
         }
     });
-    const unsubscribeHistory=history.subscribe(()=>{committed=store.getSnapshot();for(const [key,doc]of documents){if(applyingTargets.has(key))continue;doc.refresh();doc.rebasePreview();}notify();});
-    const unsubscribeAction=history.beforeAction(()=>{if(receiving)return;if(['undo','redo'].includes(history.getDomain())&&[...documents.values()].some(d=>d.getState().dirty||d.getState().preview))throw Error('Apply or reload atlas drafts before undo/redo.');});
+    const unsubscribeHistory=history.subscribe(()=>{replaying=['undo','redo'].includes(history.getDomain());try{committed=store.getSnapshot();for(const [key,doc]of documents){if(applyingTargets.has(key))continue;doc.refresh();doc.rebasePreview();}notify();}finally{replaying=false;}});
+    const unsubscribeAction=history.beforeAction(()=>{
+        if(receiving||!['undo','redo'].includes(history.getDomain()))return;
+        const pending=[...documents].filter(([,doc])=>doc.getState().dirty||doc.getState().preview);
+        if(!pending.length)return;const next=history.getReplaySnapshot();if(!next)return;
+        const current=store.getSnapshot();
+        for(const [key]of pending)if(!same(read(key,current),read(key,next))||current.atlas.sources?.[key]!==next.atlas.sources?.[key])
+            throw Error(`Finish or reload the draft for ${key} before ${history.getDomain()}; that action changes this document.`);
+    });
     const unsubscribeStore=store.subscribe(change=>{
         if(change.type==='project-replaced'){
             recovered.push(...checkpoint());for(const doc of documents.values())doc.reload();previewTarget='';atlasPresentation.preview(null);committed=store.getSnapshot();notify();
@@ -167,7 +181,8 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     });
     return {
         get,read,
-        list(){const p=store.getSnapshot();return [{key:'scene',name:'Scene outline'},...builtInStyleIds.map(id=>({key:'style:'+id,name:id==='builtin:atlas'?'Atlas (built-in)':'Compatibility (built-in)'})),...p.atlas.styles.map(s=>({key:'style:'+s.id,name:s.name})),{key:'material:'+compatibilityMaterial.id,name:compatibilityMaterial.name+' (built-in)'},...(p.atlas.materials??[]).map(m=>({key:'material:'+m.id,name:m.name})),...([...p.celestialObjects,...p.celestialGroups].map(e=>({key:'entity:'+e.id,name:e.name+' — presentation'})))];},
+        list(){const p=store.getSnapshot();return [{key:'scene',name:'Scene outline'},...builtInStyleIds.map(id=>({key:'style:'+id,name:id==='builtin:atlas'?'Atlas (built-in)':'Compatibility (built-in)'})),...p.atlas.styles.map(s=>({key:'style:'+s.id,name:s.name})),{key:'material:'+compatibilityMaterial.id,name:compatibilityMaterial.name+' (built-in)'},...(p.atlas.materials??[]).map(m=>({key:'material:'+m.id,name:m.name})),...([...p.celestialObjects,...p.celestialGroups].map(e=>({key:'entity:'+e.id,name:e.name+' — presentation'}))),...p.celestialGroups.filter(g=>g.galaxy).flatMap(g=>[{key:'galaxy:'+g.id,name:g.name+' — galaxy definition'},...galaxyChildren(p,g.id).map(c=>({key:'galaxyPart:'+c.id,name:g.name+' / '+c.name}))])];},
+        /** @param {string} id */selectionTarget:id=>parseGalaxyTarget(id)?'galaxyPart:'+id:'entity:'+id,
         /** Shared asset lifecycle; storage and dependency policy live in the atlas library. */
         /** @param {string} key */
         assetState(key){return assetState(store.getSnapshot().atlas,key);},

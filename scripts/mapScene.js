@@ -26,11 +26,14 @@ import {resizeMapViews} from './views.js';
 import { createMapToolState } from './mapToolState.js';
 import { createMoveTool } from './moveTool.js';
 import { createGalaxyLayer } from './galaxyLayer.js';
+import {createGalaxyAuthoring} from './galaxyAuthoring.js';
+import {createGalaxyHandles} from './galaxyHandles.js';
 
 /** One world and editing session, independent of how many map windows are open.
  * @param {(message: string) => void} report
+ * @param {(message:string)=>void} [reportError]
  */
-export function createMapScene(report) {
+export function createMapScene(report,reportError=report) {
     const rendering = createMapRendering();
     const scene = new THREE.Scene();
     const background = new THREE.Color(sceneBackground);
@@ -64,36 +67,38 @@ export function createMapScene(report) {
     }
     const navigation = createMapNavigation(views, context);
     const cursor = createCursorController(scene, views, context);
-    const toolState = createMapToolState(() => { move.cancel(); placement.cancel(); commands.cancelPendingPlacement(); });
+    const toolState = createMapToolState(() => { galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel(); placement.cancel(); commands.cancelPendingPlacement(); });
     const commands = createEditorCommands({
         store, selection, history, context, navigation,
-        cancelTools() { move.cancel(); placement.cancel(); selectionTool.clear(); },
-        isBusy: () => move.isActive() || placement.isActive() || selectionTool.isActive(),
-        onPlacementChosen: () => toolState.set('interact')
+        cancelTools({preserveSelection=false}={}) { galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel(); placement.cancel();if(preserveSelection)selectionTool.cancel();else selectionTool.clear(); },
+        isBusy: () => galaxyAuthoring.active||move.isActive() || placement.isActive() || selectionTool.isActive(),
+        onPlacementChosen: () => {galaxyAuthoring.cancelPlacement();toolState.set('interact');}
     });
+    const galaxyAuthoring=createGalaxyAuthoring({store,selection,history,commands,galaxyScene,invalidate:()=>rendering.invalidate()});
+    const galaxyHandles=createGalaxyHandles(galaxyAuthoring,selection,context,reportError);
     const moveTargets = { ...celestialScene,
         /** @param {Map<string,import('./projectData.js').Position>|null} positions */
-        setMovePreview(positions) { celestialScene.setMovePreview(positions);galaxyScene.setMovePreview(positions); }
+        setMovePreview(positions) { celestialScene.setMovePreview(positions);galaxyScene.setMovePreview(positions);galaxyAuthoring.setMovePreview(positions); }
     };
     const move = createMoveTool({ views, store, context, selection, targets: moveTargets, cursor, commands,
         isEnabled: () => toolState.get() === 'move',
         isBlocked: () => placement.isActive() || selectionTool.isActive(),
-        onStart: () => selectionTool.hideBox(), report });
+        onStart: () => selectionTool.hideBox(), report:reportError });
     const placement = createPositionPlacementTool({ scene, views, cursor, context,
         isEnabled: () => toolState.get() === 'interact',
         onConfirm(position) {
-            try { commands.placeEntity(position); }
-            catch (error) { report(error instanceof Error ? error.message : String(error)); }
+            try { if(!galaxyAuthoring.place(position))commands.placeEntity(position); }
+            catch (error) { reportError(error instanceof Error ? error.message : String(error)); }
         }
     });
     const selectionTool = createSelectionTool({ scene, views, context, targets: celestialScene, selection,
         onFocus: commands.focusEntity, isBlocked: () => move.isActive() || placement.isActive() });
     window.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !commands.getPendingPlacementId()) return;
+        if (event.key !== 'Escape' || (!commands.getPendingPlacementId()&&!galaxyAuthoring.pending())) return;
         if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
-        placement.cancel(); commands.cancelPendingPlacement();
+        placement.cancel(); commands.cancelPendingPlacement();galaxyAuthoring.cancelPlacement();
     }, { capture: true, signal: events.signal });
-    const repaintSubscriptions = [store.subscribe(repaint), context.subscribe(repaint), selection.subscribe(repaint),
+    const repaintSubscriptions = [store.subscribe(repaint), context.subscribe(()=>{galaxyHandles.cancel();repaint();}), selection.subscribe(repaint),
         renderSettings.subscribe(repaint), toolState.subscribe(repaint)];
     const unsubscribeSpace = store.subscribe(change => {
         if (change.type !== 'project-replaced' && change.type !== 'project-updated') return;
@@ -112,7 +117,7 @@ export function createMapScene(report) {
         if (views.includes(view)) return;
         views.push(view);
         view.controls.addEventListener('change', repaint); repaint();
-        cursor.addView(view); move.addView(view); placement.addView(view); selectionTool.addView(view);
+        galaxyHandles.addView(view);cursor.addView(view); move.addView(view); placement.addView(view); selectionTool.addView(view);
     }
     /** @param {import('./views.js').View} view */
     function removeView(view) {
@@ -121,6 +126,7 @@ export function createMapScene(report) {
         gridController.removeView(view);
         galaxyScene.removeView(view);
         celestialScene.removeView(view);
+        galaxyHandles.removeView(view);
         const index = views.indexOf(view);
         if (index !== -1) views.splice(index, 1);
     }
@@ -138,7 +144,7 @@ export function createMapScene(report) {
             commands.setPlacementType(type);
             commands.placeEntity(position);
             report('Object placed.');
-        } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+        } catch (error) { reportError(error instanceof Error ? error.message : String(error)); }
     }
     /** @param {import('./views.js').View} view @param {{clientX:number,clientY:number}} event @param {string} id */
     function placeExistingItemAt(view, event, id) {
@@ -150,8 +156,10 @@ export function createMapScene(report) {
             const position = cursor.readPosition(view, event);
             if (!position) throw new Error('Drop on a map where the editing plane is visible.');
             commands.placeEntity(position); report('Object placed.');
-        } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+        } catch (error) { reportError(error instanceof Error ? error.message : String(error)); }
     }
+    /** @param {import('./views.js').View} view @param {{clientX:number,clientY:number}} event @param {string} data */
+    function placeGalaxyPartAt(view,event,data){try{const item=JSON.parse(data),position=cursor.readPosition(view,event);if(!position)throw Error('Drop on a visible editing plane.');commands.cancelPendingPlacement();galaxyAuthoring.cancelPlacement();galaxyAuthoring.add(item.kind,item.owner,position);report('Galaxy child placed.');}catch(error){reportError(String(error));}}
     let frame = 0;
     function animate(/** @type {number} */ time) {
         frame = requestAnimationFrame(animate);
@@ -164,6 +172,7 @@ export function createMapScene(report) {
             // Sync display density before preparing pixel-sized text and markers.
             resizeMapViews([view]);
             celestialScene.prepareForView(view); gridController.prepareForView(view);
+            galaxyHandles.update(view);
             cursor.scaleForView(view); placement.scaleForView(view);
             cube.visible = atlasPresentation.resolve().visibility.referenceCube&&scaleMeshToPixels(cube, view, originSizePixels, 1);
             updateCameraClipping(scene, view.camera, view.controls.target);
@@ -180,12 +189,12 @@ export function createMapScene(report) {
     }
     function frameSelected() {
         try {commands.frameSelected();}
-        catch(error){report(error instanceof Error?error.message:String(error));}
+        catch(error){reportError(error instanceof Error?error.message:String(error));}
     }
     /** @param {boolean} enter */
     function navigateGroup(enter) {
         try { if (enter) commands.enterSelectedGroup(); else commands.leaveCelestialGroup(); }
-        catch (error) { report(error instanceof Error ? error.message : String(error)); }
+        catch (error) { reportError(error instanceof Error ? error.message : String(error)); }
     }
     /** Camera shortcuts never change the shared editing frame or another window.
      * @param {boolean} home @param {Element|null} target */
@@ -198,7 +207,7 @@ export function createMapScene(report) {
         cancelAnimationFrame(frame);
         events.abort(); for (const unsubscribe of repaintSubscriptions) unsubscribe();
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
-        unsubscribeFonts();atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
+        unsubscribeFonts();galaxyHandles.dispose();galaxyAuthoring.dispose();atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return {cancelInteractions(){move.cancel();placement.cancel();selectionTool.clear();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
+    return {cancelInteractions(){galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel();placement.cancel();selectionTool.cancel();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, placeGalaxyPartAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
 }

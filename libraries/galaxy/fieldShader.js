@@ -1,12 +1,14 @@
 // @ts-check
+import {spiralProfileShader} from './spiral.js';
 // The CPU counterpart is field.js. Keep formulas aligned; GPU probes test their agreement.
 export const fieldShader = /* glsl */`
+${spiralProfileShader}
     uniform uint fieldSeed;
     uniform float irregularity, detailStrength;
     uniform int componentCount, detailOctaves, editCount;
     uniform mat4 componentLocal[16];
     uniform vec4 componentShape[16], componentMeta[16];
-    uniform float componentEnvelope[16];
+    uniform float componentRadius[16];
     uniform sampler2D curveData,curveCells,curveIndices;
     uniform ivec2 curveDataSize,curveIndexSize;
     uniform sampler2D brushData, brushCells, brushIndices;
@@ -71,25 +73,24 @@ export const fieldShader = /* glsl */`
             if(meta.y==0.0) continue;
             vec3 q=(componentLocal[i]*vec4(p,1.0)).xyz;
             float r=length(q.xz);
-            bool supported=componentEnvelope[i]>0.5&&meta.x==0.0;
-            if(meta.x!=4.0&&!supported&&(r>=0.98 || abs(q.y)>=meta.w)) continue;
-            float value, kind=meta.x;
+            if(meta.x!=4.0&&meta.x!=0.0&&(r>=componentRadius[i] || abs(q.y)>=meta.w)) continue;
+            float value,edge=1.0,kind=meta.x;
             if((kind==2.0 || kind==3.0) && !coarseReady){coarse=(noiseValue(p*vec3(5.0,10.0,5.0),fieldSeed)-0.5)*coarseWeight;coarseReady=true;}
             if(kind==4.0)value=curveDensity(p,q,i);
-            else if(kind==0.0){ vec3 v=q/a.xyz;float squared=dot(v,v);value=supported&&squared>=25.0?0.0:exp(-0.5*squared); }
+            else if(kind==0.0){ vec3 v=q/a.xyz;float squared=dot(v,v);value=squared>=25.0?0.0:exp(-0.5*squared); }
             else {
                 float h=kind==2.0?a.w:kind==1.0?a.y:a.z;
                 float vertical=exp(-0.5*pow((q.y-irregularity*0.035*sin(q.x*8.0+q.z*5.0))/h,2.0));
-                if(kind==1.0) value=exp(-r/a.x)*(0.65+0.35*r);
-                else if(kind==3.0) value=exp(-0.5*pow((r-a.x+coarse*irregularity*0.1)/a.y,2.0));
+                if(kind==1.0){float radial=r/a.x;value=exp(-radial)*(.65+.175*radial);edge=1.-smoothstep(4.,5.,radial);}
+                else if(kind==3.0){float radial=(r-a.x+coarse*irregularity*.1)/a.y;value=exp(-.5*radial*radial);edge=1.-smoothstep(4.,5.,abs(radial));}
                 else {
-                    float phase=atan(q.z,q.x)-log(max(r,0.07))*a.y+coarse*irregularity*0.8;
-                    float offset=atan(sin(phase*a.x),cos(phase*a.x))/a.x;
-                    value=exp(-0.5*pow(offset*max(r,0.1)/(a.z*(0.45+0.65*r)),2.0))*(0.65+0.35*r);
+                    float radial=r/componentRadius[i],phase=atan(q.z,q.x)-log(max(radial,.07))*a.y+coarse*irregularity*.8;
+                    value=spiralArmProfile(phase,a.x,max(r,.1*componentRadius[i])/(a.z*(.45+.65*radial)))*(.65+.35*radial);
+                    edge=1.-smoothstep(.8,1.,radial);
                 }
                 value*=vertical;
             }
-            value*=meta.y*(kind==4.0||supported?1.0:1.0-smoothstep(0.78,0.98,r));
+            value*=meta.y*edge;
             if(meta.z==1.0) textured+=value; else plain+=value;
         }
         float detail=0.0, frequency=32.0, amplitude=0.5;

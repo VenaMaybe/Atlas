@@ -4,6 +4,7 @@ import { resolveGalaxies } from './galaxyField.js';
 import { worldFieldUnitLy } from '../libraries/galaxy/definition.js';
 import { convertDistance } from './units.js';
 import { cameraSpan } from './mapCamera.js';
+import { numericRecipeKey } from '../libraries/galaxy/channelLayout.js';
 
 /** Shared astronomical field resources; the workspace owns only cameras and canvases.
  * @param {ReturnType<import('./mapRendering.js').createMapRendering>} rendering
@@ -12,29 +13,32 @@ export function createGalaxyLayer(rendering,store){
     /** @type {ReturnType<typeof createGalaxyBackend>|null} */let backend=null;
     /** @type {import('./galaxyField.js').WorldGalaxy[]} */let galaxies=[];
     /** @type {Map<string,import('./projectData.js').Position>|null} */let previews=null;
+    /** @type {Map<string,import('../libraries/galaxy/definition.js').GalaxyDefinition>|null} */let definitionPreview=null;
     /** @type {Map<import('./views.js').View,{element:HTMLElement,showTimer:number|null,hideTimer:number|null}>} */const labels=new Map();
     /** Immutable resolved definitions retain their identity throughout a Move preview. */
     /** @type {WeakMap<import('../libraries/galaxy/definition.js').GalaxyDefinition,string>} */const recipeKeys=new WeakMap();
     let dirty=true,rootUnit=/** @type {import('./units.js').DistanceUnit} */('ly'),options={...defaultBackendSettings};
     let recording=false,definitions=0,showStreaming=true;
+    let previewChannel=/** @type {'all'|'stellar'|'emission'|'dust'} */('all');
     /** @type {Set<()=>void>} */const settingsListeners=new Set();
     function notifySettings(){for(const listener of settingsListeners)listener();}
     /** @type {{time:number}[]} */const inputs=[];
     const unsubscribe=store.subscribe(change=>{if(change.type==='atlas-updated')return;dirty=true;rendering.invalidate();});
     function sync(){
         if(!galaxies.length){backend?.dispose();backend=null;return;}
-        if(!backend){backend=createGalaxyBackend(rendering.renderer,()=>rendering.invalidate());backend.configure(options);}
-        for(const g of galaxies)if(!recipeKeys.has(g.definition))recipeKeys.set(g.definition,JSON.stringify([g.definition.field,g.definition.groups,g.definition.operators,g.definition.emissivity]));
+        if(!backend){backend=createGalaxyBackend(rendering.renderer,()=>rendering.invalidate());backend.configure(options);backend.setChannelPreview(previewChannel);}
+        for(const g of galaxies)if(!recipeKeys.has(g.definition))recipeKeys.set(g.definition,numericRecipeKey(g.definition));
         backend.setSources(galaxies.map(g=>({id:g.id,position:/** @type {[number,number,number]} */([...(previews?.get(g.id)?Object.values(previews.get(g.id)??g.position):Object.values(g.position))]),
             rotation:g.definition.rotation,scale:g.fieldUnitRoot,bounds:g.bounds,recipe:g.definition,key:/** @type {string} */(recipeKeys.get(g.definition))})),convertDistance(worldFieldUnitLy,'ly',rootUnit));
     }
-    function refresh(){if(!dirty)return;dirty=false;const project=store.getSnapshot();rootUnit=project.spaces.find(s=>s.id==='galaxy')?.unit??'ly';galaxies=resolveGalaxies(project);definitions=new Set(galaxies.map(g=>JSON.stringify(g.definition))).size;sync();}
+    function refresh(){if(!dirty)return;dirty=false;const project=store.getSnapshot();if(definitionPreview)for(const group of project.celestialGroups){const recipe=definitionPreview.get(group.id);if(recipe)group.galaxy=recipe;}rootUnit=project.spaces.find(s=>s.id==='galaxy')?.unit??'ly';galaxies=resolveGalaxies(project);definitions=new Set(galaxies.map(g=>JSON.stringify(g.definition))).size;sync();}
     /** @param {import('./views.js').View} view @param {string} message */
     function status(view,message){
         let label=labels.get(view);
         if(!label){const element=document.createElement('div');element.className='map-galaxy-status';element.setAttribute('role','status');element.dataset.editorUi='';element.hidden=true;view.element.append(element);label={element,showTimer:null,hideTimer:null};labels.set(view,label);}
         const state=label;
-        view.element.dataset.galaxyState=message?'preparing':'ready';
+        view.element.dataset.galaxyState=message==='Galaxy source-strength preview'?'preview':message?'preparing':'ready';
+        state.element.title=message==='Galaxy source-strength preview'?'Relative source strengths are shown with the atlas wash. Calibrated coefficients remain stored separately; this preview does not apply physical radiance or dust attenuation.':'';
         if(message==='Streaming galaxy density...'&&!showStreaming){if(state.showTimer!==null){window.clearTimeout(state.showTimer);state.showTimer=null;}if(state.hideTimer!==null){window.clearTimeout(state.hideTimer);state.hideTimer=null;}state.element.hidden=true;state.element.textContent=message;return;}
         // Brief streaming bursts stay silent; short ready gaps keep an existing notice steady.
         if(!message){
@@ -51,8 +55,15 @@ export function createGalaxyLayer(rendering,store){
     }
     /** @param {import('./views.js').View} view */
     function removeStatus(view){const label=labels.get(view);if(label){if(label.showTimer!==null)window.clearTimeout(label.showTimer);if(label.hideTimer!==null)window.clearTimeout(label.hideTimer);label.element.remove();labels.delete(view);}}
-    rendering.setBackgroundPass({enabled(){refresh();return galaxies.length>0;},draw(view){refresh();const ready=backend?.draw(view,convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly'));status(view,ready?'':backend?.stats().failure||'Streaming galaxy density...');}});
+    rendering.setBackgroundPass({enabled(){refresh();return galaxies.length>0;},draw(view){refresh();const ready=backend?.draw(view,convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly')),state=backend?.status();status(view,state?.failure||state?.error||(!ready?'Streaming galaxy density...':state?.interpretation==='source-strength-preview'?'Galaxy source-strength preview':''));}});
     return {
+        /** Authoring view only: reuse integrated fields and never change the recipe.
+         * @param {'all'|'stellar'|'emission'|'dust'} channel */
+        setChannelPreview(channel){if(!['all','stellar','emission','dust'].includes(channel))throw Error('Unknown channel preview.');previewChannel=channel;backend?.setChannelPreview(channel);rendering.invalidate();notifySettings();},
+        channelPreview:()=>previewChannel,
+        /** Gesture-only validated recipes; cancellation restores authoritative data.
+         * @param {Map<string,import('../libraries/galaxy/definition.js').GalaxyDefinition>|null} definitions */
+        setDefinitionPreview(definitions){definitionPreview=definitions;dirty=true;refresh();rendering.invalidate();},
         /** Artistic interpretation changes do not rebuild authored fields or density pages.
          * @param {import('../libraries/atlas/materials.js').Material} material */
         setMaterial(material){const {pigment,contours,grain,exposure,color,washOpacity,quantization,bandCount}=material;const patch={pigment,contours,grain,exposure,color,washOpacity,quantization,bandCount};if(Object.entries(patch).every(([key,value])=>options[/** @type {keyof typeof patch} */(key)]===value))return;options={...options,...patch};backend?.configure(patch);rendering.invalidate();notifySettings();},
@@ -78,7 +89,11 @@ export function createGalaxyLayer(rendering,store){
         /** @param {import('./projectData.js').Position[]} points */
         probeDensity(points){refresh();return backend?.probeDensity(points)??points.map(()=>0);},
         /** @param {import('./projectData.js').Position[]} points */
+        probeChannels(points){refresh();return backend?.probeChannels(points)??[];},
+        /** @param {import('./projectData.js').Position[]} points */
         referenceDensity(points){refresh();return backend?.referenceDensity(points)??points.map(()=>0);},
+        /** @param {import('./projectData.js').Position[]} points */
+        referenceChannels(points){refresh();return backend?.referenceChannels(points)??[];},
         /** @param {string} area */fieldImageSummary(area){return backend?.fieldImageSummary(area);},
         dispose(){settingsListeners.clear();unsubscribe();rendering.setBackgroundPass(null);for(const view of labels.keys())removeStatus(view);backend?.dispose();}
     };

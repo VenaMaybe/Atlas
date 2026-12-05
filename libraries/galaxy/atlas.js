@@ -29,8 +29,14 @@ export function createBrickAtlas(cache){
                 renderer.copyTextureToTexture(source,texture,null,position);source.dispose();
                 uploaded.set(slot,page.data);uploadCount++;dirty=true;if(++count>=2)break;
             }
-            if(dirty){nodeData.fill(-1);for(const page of cache.nodes){if(page.id>=65536)break;const offset=page.id*4;
-                nodeData[offset]=page.data&&uploaded.get(page.slot)===page.data?page.slot:-1;nodeData[offset+1]=page.children;nodeData[offset+2]=page.level;nodeData[offset+3]=page.data?.peak??0;}
+            if(dirty){nodeData.fill(-1);
+                // Compact generation IDs avoid hashing a complete serialized
+                // galaxy recipe six times per node on every upload batch.
+                const resident=new Set(cache.nodes.filter(page=>page.data&&uploaded.get(page.slot)===page.data).map(page=>JSON.stringify([cache.recipes.get(page.key)?.epoch,page.level,page.bounds.min])));
+                for(const page of cache.nodes){if(page.id>=65536)break;const offset=page.id*4;
+                const ready=!!page.data&&uploaded.get(page.slot)===page.data,epoch=cache.recipes.get(page.key)?.epoch;
+                let missing=0;if(ready)for(let axis=0;axis<3;axis++)for(let side=0;side<2;side++){const min=page.bounds.min.slice();min[axis]+=(side?1:-1)*(page.bounds.max[axis]-page.bounds.min[axis]);if(!resident.has(JSON.stringify([epoch,page.level,min])))missing|=1<<(axis*2+side);}
+                nodeData[offset]=ready?page.slot:-1;nodeData[offset+1]=page.children;nodeData[offset+2]=page.level;nodeData[offset+3]=missing;}
                 nodes.needsUpdate=true;dirty=false;}
         },
         ready:/** @param {number} id */(id)=>!!cache.nodes[id]?.data&&uploaded.get(cache.nodes[id].slot)===cache.nodes[id].data,

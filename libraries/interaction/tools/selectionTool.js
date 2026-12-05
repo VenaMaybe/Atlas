@@ -253,5 +253,5 @@ export function createSelectionTool({ scene, views, context, targets, selection,
         box.removeFromParent();
     }
 
-    return { clear, hideBox() { box.visible = false; click = null; }, addView, removeView, isActive: () => drag !== null, dispose };
+    return { clear, cancel(){click=null;finishDrag();box.visible=false;}, hideBox() { box.visible = false; click = null; }, addView, removeView, isActive: () => drag !== null, dispose };
 }

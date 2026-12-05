@@ -1,0 +1,8 @@
+.tile-shelf { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 8px; }
+.tile-option { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 76px; padding: 7px 5px 5px; border: 1px solid transparent; border-radius: 0; color: inherit; background: var(--tile-background, #181818); font: inherit; font-size: 10px; overflow-wrap: anywhere; cursor: grab; }
+.tile-option:hover:not(:disabled) { background: var(--workspace-icon-hover, #ffffff18); border-color: var(--workspace-border, #777); }
+.tile-option[aria-pressed="true"] { border-color: var(--workspace-active-tab, #007acc); background: var(--workspace-dropdown-selection, #094771); }
+.tile-option:focus-visible { outline: 1px solid var(--workspace-active-tab, #007acc); outline-offset: 2px; }
+.tile-option:active:not(:disabled) { cursor: grabbing; }
+.tile-option:disabled { opacity: .45; cursor: default; }
+.tile-preview { display: block; flex-shrink: 0; width: 48px; height: 48px; box-sizing: border-box; }

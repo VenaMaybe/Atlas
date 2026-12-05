@@ -98,6 +98,10 @@ try {
 
     await evaluate(`document.getElementById('reset').click();document.getElementById('transform').checked=false;document.getElementById('transform').dispatchEvent(new Event('change'));true`);
     await choose('kind','curve');await choose('view','top');
+    assert.equal(await evaluate(`document.querySelectorAll('#viewport .channel-range').length`),0,'channel ranges are hidden while idle');
+    const gasPoint=await bounds(handle('gas:1'));await mouse('mouseMoved',gasPoint);await mouse('mousePressed',gasPoint,{button:'left',buttons:1,clickCount:1});
+    assert.equal(await evaluate(`(()=>{const g=document.querySelector('[data-channel="gas:1"]'),color=getComputedStyle(g.querySelector('circle')).stroke;return ['.channel-range','.channel-range-fill'].every(s=>getComputedStyle(g.querySelector(s)).stroke===color)&&getComputedStyle(g.querySelector('.range-label')).fill===color;})()`),true,'gas range markers match the gas channel');
+    await mouse('mouseReleased',gasPoint,{button:'left',buttons:0,clickCount:1});assert.equal(await evaluate(`document.querySelectorAll('#viewport .channel-range').length`),0,'channel range hides on release');
     const rangePoint=await bounds(handle('density:1'));await mouse('mousePressed',rangePoint,{button:'left',buttons:1,clickCount:1});
     assert.equal(await evaluate(`document.querySelectorAll('[data-range-indicator]').length`),1);console.log('PASS clicking a density handle shows its capped 0-1 range');
     await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await mouse('mouseReleased',rangePoint,{button:'left',buttons:0,clickCount:1});
@@ -146,7 +150,7 @@ try {
     await choose('view','top');const zoomPoint=await bounds('#viewport');before=await state();await mouse('mouseWheel',zoomPoint,{deltaX:0,deltaY:-40});await wait(60);after=await state();const normalZoom=Math.log(after.camera.zoom/before.camera.zoom);
     assert.ok(Math.abs(normalZoom-Math.log(.95)*2*-.4)<1e-8,'demo uses map2 zoom speed and wheel scaling');
     before=await state();await mouse('mouseWheel',zoomPoint,{deltaX:0,deltaY:-40,modifiers:8});await wait(60);after=await state();assert.ok(Math.abs(Math.log(after.camera.zoom/before.camera.zoom)/normalZoom-1)<1e-5);console.log('PASS camera zoom uses map2 settings and Shift does not change its speed');
-    assert.equal(await evaluate(`document.querySelectorAll('.inventory tbody tr').length`),15);console.log('PASS demo lists implemented controller types');
+    assert.equal(await evaluate(`document.querySelectorAll('.inventory tbody tr').length`),16);console.log('PASS demo lists implemented controller types');
     if(process.env.INTERACTION_SCREENSHOT){await choose('kind','curve');await choose('view','free');await evaluate(`document.getElementById('transform').checked=false;document.getElementById('transform').dispatchEvent(new Event('change'));true`);const range=await bounds(handle('density:1'));await mouse('mousePressed',range,{button:'left',buttons:1,clickCount:1});const shot=await call('Page.captureScreenshot',{format:'png'});await fs.writeFile(process.env.INTERACTION_SCREENSHOT,Buffer.from(shot.data,'base64'));console.log(process.env.INTERACTION_SCREENSHOT);}
     assert.deepEqual(errors,[]);console.log('PASS no browser or renderer errors');
 } finally {ws?.close();chrome.kill();server.closeAllConnections();server.close();await new Promise(r=>chrome.once('exit',r));await fs.rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:100});}

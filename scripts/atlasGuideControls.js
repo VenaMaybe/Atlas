@@ -1,4 +1,5 @@
 // @ts-check
+import {shouldSyncDocumentInput} from './liveDocumentForm.js';
 /** @param {HTMLElement} parent @param {AbortSignal} signal
  * @param {(key:string,value:string|number|null|undefined)=>void} change */
 export function createGuideControls(parent,signal,change){
@@ -17,6 +18,6 @@ export function createGuideControls(parent,signal,change){
  const help=document.createElement('small');help.textContent='Appearance changes the guides, not object positions. Stems use a one-pixel line. Visibility switches above hide guide art; selection and movement remain available.';fields.append(help);
  return {
   /** @param {import('../libraries/atlas/guides.js').Guides} guides @param {boolean} disabled */
-  sync(guides,disabled){for(const [key,input]of inputs){if(document.activeElement!==input)input.value=String(guides[key]);input.disabled=disabled;}for(const button of fields.querySelectorAll('button'))button.disabled=disabled;}
+  sync(guides,disabled){for(const [key,input]of inputs){if(shouldSyncDocumentInput(input))input.value=String(guides[key]);input.disabled=disabled;}for(const button of fields.querySelectorAll('button'))button.disabled=disabled;}
  };
 }

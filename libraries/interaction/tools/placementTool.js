@@ -37,7 +37,9 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     const controlLock=createControlLock();
     const controller=createPointController({read:()=>basePosition.toArray(),
         preview(value){position.fromArray(value);preview.setPosition(position,context.getOrigin().y);cursor.setPosition(position);},
-        commit:value=>onConfirm({x:value[0],y:value[1],z:value[2]}),cancel:()=>{}});
+        // Release capture/locks before the host commits. Shared commands must see
+        // an idle tool, just as they do after a move gesture finishes.
+        commit:value=>{finish();onConfirm({x:value[0],y:value[1],z:value[2]});},cancel:()=>{}});
 
     function update() {
         if (!activeDrag) return;

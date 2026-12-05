@@ -9,9 +9,9 @@ import { curveSegments } from './curve.js';
 /** An operator's coordinates belong to its owner. Curve coordinates are normalized
  * arc length times referenceLength, transported across, transported up.
  * @typedef {{id:string,owner:string|null,frame:'group'|'component'|'curve',channel:Channel,
- * kind:'add'|'carve'|'noise'|'warp',position:Vector,radius:number,amount:number,
+ * kind:'add'|'carve'|'noise'|'warp'|'mask',position:Vector,radius:number,amount:number,
  * seed:number,frequency:number,octaves:number,roughness:number,referenceLength:number}} Operator */
-/** @typedef {{field:import('./field.js').Field,groups?:FieldGroup[],operators?:Operator[],emissivity?:number,worldSources?:import('./spatial.js').Source[]}} Recipe */
+/** @typedef {{field:import('./field.js').Field,groups?:FieldGroup[],operators?:Operator[],emissivity?:number,channels?:import('./channelModel.js').ChannelModel,worldSources?:import('./spatial.js').Source[]}} Recipe */
 /** @typedef {{stellar:number,emission:number,dust:number}} Channels */
 
 /** @param {unknown} value @returns {Vector} */
@@ -32,13 +32,14 @@ export function readOperators(value,field){
     for(const g of groups){const visited=new Set([g.id]);let parent=g.parentId;while(parent!==null){if(visited.has(parent))throw Error('Cyclic field groups.');visited.add(parent);const p=groups.find(g=>g.id===parent);if(!p)throw Error('Unknown field parent.');parent=p.parentId;}}
     for(const c of field.components){const parent=/** @type {import('./field.js').Component & {groupId?:string}} */(c).groupId;if(parent!==undefined&&!groups.some(g=>g.id===parent))throw Error('Unknown component field group.');}
     const operators=(data.operators??[]).map(op=>{
-        if(!op||typeof op.id!=='string'||!op.id||!['group','component','curve'].includes(op.frame)||!['stellar','emission','dust'].includes(op.channel)||!['add','carve','noise','warp'].includes(op.kind))throw Error('Invalid field operator.');
+        if(!op||typeof op.id!=='string'||!op.id||!['group','component','curve'].includes(op.frame)||!['stellar','emission','dust'].includes(op.channel)||!['add','carve','noise','warp','mask'].includes(op.kind))throw Error('Invalid field operator.');
+        if(op.kind==='mask'&&(op.amount<0||op.amount>1))throw Error('A mask amount must be between 0 and 1.');
         if(op.owner!==null&&!ids.has(op.owner))throw Error('Unknown operator owner.');
         if(op.frame==='group'&&op.owner!==null&&!groups.some(g=>g.id===op.owner))throw Error('Group operator requires a group owner.');
         if(op.frame!=='group'&&!field.components.some(c=>c.id===op.owner&&(op.frame!=='curve'||c.kind==='curve')))throw Error('Component/curve operator requires a matching owner.');
         return {id:op.id,owner:op.owner,frame:op.frame,channel:op.channel,kind:op.kind,position:vector(op.position),
-            radius:finite(op.radius,1e-12,1e9),amount:finite(op.amount,-100,100),seed:finite(op.seed,0,2147483647),frequency:finite(op.frequency,1e-12,1e12),
-            octaves:finite(op.octaves,1,24),roughness:finite(op.roughness,0,1),referenceLength:finite(op.referenceLength,1e-12,1e12)};
+            radius:finite(op.radius,1e-12,Infinity),amount:finite(op.amount,-100,100),seed:finite(op.seed,0,2147483647),frequency:finite(op.frequency,1e-12,1e12),
+            octaves:finite(op.octaves,1,24),roughness:finite(op.roughness,0,1),referenceLength:finite(op.referenceLength,1e-12,Infinity)};
     });
     if(new Set(operators.map(o=>o.id)).size!==operators.length||operators.some(o=>!Number.isInteger(o.octaves)||!Number.isInteger(o.seed)))throw Error('Invalid operator identity/frequency count.');
     return {groups,operators,emissivity:data.emissivity===undefined?0:finite(data.emissivity,0,100)};
@@ -71,13 +72,39 @@ export function curvePoint(curve,p,referenceLength){
 
 /** @param {Recipe} recipe @param {Vector} position @param {number} [footprint] @returns {Channels} */
 export function sampleChannels(recipe,position,footprint=0){
-    if(!recipe.groups?.length&&!recipe.operators?.length){const stellar=sampleField(recipe.field,position,footprint);return {stellar,emission:stellar*(recipe.emissivity??0),dust:0};}
+    if(!recipe.channels||recipe.channels.mode==='legacy')return evaluateChannels(recipe,position,footprint,null);
+    return compileRecipeSampler(recipe)(position,footprint);
+}
+/** Compile outside a brick's inner loop. The direct canonical sampleChannels API
+ * remains sensitive to ordinary in-place edits, rather than caching stale bindings.
+ * @param {Recipe} recipe */
+export function compileRecipeSampler(recipe){
+    const c=recipe.channels,bindings=c&&c.mode!=='legacy'?new Map(c.bindings.map(b=>[b.componentId,b.weights])):null,s=c?.mode==='calibrated'?c.calibration:{stellar:1,emission:1,dust:1};
+    /** @param {Vector} position @param {number} [footprint] */
+    return (position,footprint=0)=>{const raw=evaluateChannels(recipe,position,footprint,bindings);return bindings?{stellar:raw.stellar*s.stellar,emission:raw.emission*s.emission,dust:raw.dust*s.dust}:raw;};
+}
+/** CPU reference for explicitly bound phenomena. Unlike legacy stellar occupancy,
+ * source strengths add without a unit upper clamp. Calibration is applied by the
+ * channel contract after owner-local operations. Production workers compile the
+ * persisted model separately; source metadata declares the raw page semantics.
+ * @param {Recipe} recipe @param {Map<string,Channels>} bindings
+ * @param {Vector} position @param {number} [footprint] */
+export function sampleBoundChannels(recipe,bindings,position,footprint=0){
+    return evaluateChannels(recipe,position,footprint,bindings);
+}
+/** @param {Recipe} recipe @param {Vector} position @param {number} footprint @param {Map<string,Channels>|null} bindings */
+function evaluateChannels(recipe,position,footprint,bindings){
+    const legacy=bindings===null;
+    if(legacy&&!recipe.groups?.length&&!recipe.operators?.length){const stellar=sampleField(recipe.field,position,footprint);return {stellar,emission:stellar*(recipe.emissivity??0),dust:0};}
+    /** @param {number} value @param {Channel} channel */
+    const clamp=(value,channel)=>legacy&&channel==='stellar'?clampDensity(value):Math.max(0,value);
     const groups=recipe.groups??[],ops=recipe.operators??[],field=recipe.field;
     /** @param {number} value @param {Vector} p @param {Operator[]} operators @param {Channel} channel @param {number} fp */
     function apply(value,p,operators,channel,fp){
         for(const op of operators){if(op.channel!==channel||op.kind==='warp')continue;const q=p.map((n,i)=>n-op.position[i]),r=Math.hypot(...q)/op.radius;if(r>=1)continue;
             const kernel=1-smoothstep(0,1,r),amount=op.kind==='noise'?op.amount*operatorNoise(/** @type {Vector} */(q),op,fp):op.amount;
-            value=channel==='stellar'?clampDensity(value+(op.kind==='carve'?-Math.abs(amount):amount)*kernel):Math.max(0,value+(op.kind==='carve'?-Math.abs(amount):amount)*kernel);
+            if(op.kind==='mask'){value*=1-op.amount*kernel;continue;}
+            value=clamp(value+(op.kind==='carve'?-Math.abs(amount):amount)*kernel,channel);
         }return value;
     }
     /** @param {Vector} p @param {Operator[]} operators @param {number} fp @returns {Vector} */
@@ -92,19 +119,21 @@ export function sampleChannels(recipe,position,footprint=0){
         for(const c of field.components){if(!c.enabled||(/** @type {import('./field.js').Component & {groupId?:string}} */(c).groupId??null)!==id)continue;
             const componentOps=ops.filter(o=>o.frame!=='group'&&o.owner===c.id),cp=ownerPoint(p,c),cfp=fp/Math.min(...c.scale),warped=warp(cp,componentOps,cfp);
             const canonical=transformPoint(warped,c),raw=sampleComponent(canonical,c,field.irregularity,coarse)*(c.textured?modulation:1);
-            let values={stellar:raw,emission:Math.max(0,raw)*(recipe.emissivity??0),dust:0};
+            const weights=bindings?.get(c.id);
+            if(!legacy&&!weights)throw Error('Missing component channel binding: '+c.id);
+            let values=weights?{stellar:raw*weights.stellar,emission:raw*weights.emission,dust:raw*weights.dust}:{stellar:raw,emission:Math.max(0,raw)*(recipe.emissivity??0),dust:0};
             for(const op of componentOps){const coordinate=op.frame==='curve'&&c.curve?curvePoint(c.curve,warped,op.referenceLength):warped;
                 values[op.channel]=apply(values[op.channel],coordinate,[op],op.channel,cfp);}
             stellar+=values.stellar;emission+=values.emission;dust+=values.dust;
         }
         for(const child of groups.filter(g=>g.parentId===id)){const values=group(child.id,ownerPoint(p,child),fp/Math.min(...child.scale));stellar+=values.stellar;emission+=values.emission;dust+=values.dust;}
-        const values={stellar:clampDensity(stellar),emission,dust};
+        const values={stellar:clamp(stellar,'stellar'),emission:legacy?emission:clamp(emission,'emission'),dust:legacy?dust:clamp(dust,'dust')};
         for(const channel of /** @type {Channel[]} */(['stellar','emission','dust']))values[channel]=apply(values[channel],p,localOps,channel,fp);
         return values;
     }
     const values=group(null,position,footprint);
     // Legacy authoring-order stamps remain root-group operations, after the base.
-    for(const b of field.edits){const q=Math.hypot(position[0]-b.x,position[1]-b.y,position[2]-b.z)/b.radius;if(q<1)values.stellar=clampDensity(values.stellar+b.amount*(1-smoothstep(0,1,q)));}
+    for(const b of field.edits){const q=Math.hypot(position[0]-b.x,position[1]-b.y,position[2]-b.z)/b.radius;if(q<1)values.stellar=clamp(values.stellar+b.amount*(1-smoothstep(0,1,q)),'stellar');}
     return values;
 }
 

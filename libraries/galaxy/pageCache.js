@@ -1,6 +1,7 @@
 // @ts-check
 import { childBounds, intersects } from './spatial.js';
 import { cacheDomain } from './invalidation.js';
+import { brickInterior,brickBorder } from './producer.js';
 /** @typedef {ReturnType<import('./producer.js').produceBrick>} Brick */
 /** @typedef {{id:number,key:string,bounds:import('./spatial.js').Bounds,level:number,children:number,slot:number,data:Brick|null,used:number,pending:boolean,epoch:number,empty:boolean}} Page */
 /** Bounded, host-independent page residency and asynchronous production. A coarse
@@ -19,8 +20,16 @@ export function createPageCache(options={}){
     /** @type {Set<number>} */let desired=new Set();
     /** @type {Map<number,number>|null} */let planning=null;
     /** @type {Map<number,{page:Page,epoch:number}>} */const jobs=new Map();
+    /** A failed numerical page waits for a new recipe generation, rather than
+     * resubmitting the same impossible float32 job on every frame.
+     * @type {Map<number,{epoch:number,message:string}>} */const failures=new Map();
+    function errorMessage(){return [...failures].find(([id,f])=>nodes[id]?.key&&nodes[id].epoch===f.epoch)?.[1].message??error;}
     /** @param {string} key @param {import('./spatial.js').Bounds} bounds @param {number} level @returns {Page} */
     function make(key,bounds,level,id=nodes.length){const page={id,key,bounds,level,children:-1,slot:-1,data:null,used:clock,pending:false,epoch:recipes.get(key)?.epoch??0,empty:false};nodes[id]=page;return page;}
+    /** Border sample centers extend 1.5 voxels beyond a page's interior. A
+     * nearby edit must invalidate those neighbors as well as intersecting pages.
+     * @param {Page} page @param {import('./spatial.js').Bounds} dirty */
+    function affected(page,dirty){const padding=page.bounds.max.map((n,i)=>(n-page.bounds.min[i])/brickInterior*(brickBorder-.5));return intersects({min:page.bounds.min.map((n,i)=>n-padding[i]),max:page.bounds.max.map((n,i)=>n+padding[i])},dirty);}
     /** @param {Page} page @returns {number} */
     function allocate(page){const occupied=new Map(nodes.filter(n=>n.slot>=0).map(n=>[n.slot,n]));for(let i=0;i<slots;i++)if(!occupied.has(i))return i;
         const protectedSlots=new Set(nodes.filter(p=>p.slot>=0&&desired.has(p.id)).map(p=>p.slot));
@@ -33,13 +42,13 @@ export function createPageCache(options={}){
             worker.worker.postMessage({id,key,...(known?{}:{recipe:work.recipe}),bounds:work.page.bounds});}
     }
     /** @param {Page} page @param {number} priority */
-    function request(page,priority){page.used=clock;if(page.data||page.empty||page.pending)return;const recipe=recipes.get(page.key);if(!recipe)return;
+    function request(page,priority){page.used=clock;if(page.data||page.empty||page.pending||failures.get(page.id)?.epoch===page.epoch)return;const recipe=recipes.get(page.key);if(!recipe)return;
         page.pending=true;queue.set(page.id,{page,recipe:recipe.recipe,priority});pump();}
     function init(){if(workers.length||disposed)return;for(let i=0;i<(options.workers??2);i++){
         const worker=new Worker(new URL('./producerWorker.js',import.meta.url),{type:'module'}),entry={worker,busy:/** @type {number|null} */(null),keys:/** @type {number[]} */([])};workers.push(entry);
         worker.onmessage=event=>{const {id,result,milliseconds}=event.data,job=jobs.get(id);jobs.delete(id);entry.busy=null;
             if(job){const {page,epoch}=job;page.pending=false;const recipe=recipes.get(page.key);
-                if(!recipe||epoch!==recipe.epoch){cancelled++;}else if(event.data.error){error=event.data.error;}else{
+                if(!recipe||epoch!==recipe.epoch){cancelled++;}else if(event.data.error){failures.set(page.id,{epoch,message:event.data.error});}else{
                     producerMilliseconds+=milliseconds;
                     if(page.level===0)recipe.moments={...result,data:new Float32Array(0)};
                     // Zero sampled density is not proof of empty procedural support.
@@ -47,7 +56,7 @@ export function createPageCache(options={}){
                     const slot=desired.has(page.id)?allocate(page):-1;
                     if(page.empty||slot>=0){page.slot=slot;page.data=result;published++;options.produced?.(page);}else page.pending=false;
                 }changed();}pump();};
-        worker.onerror=event=>{error=event.message;const job=entry.busy===null?null:jobs.get(entry.busy);if(job){job.page.pending=false;jobs.delete(/** @type {number} */(entry.busy));}entry.busy=null;changed();pump();};}}
+        worker.onerror=event=>{const job=entry.busy===null?null:jobs.get(entry.busy);if(job){job.page.pending=false;failures.set(job.page.id,{epoch:job.epoch,message:event.message});jobs.delete(/** @type {number} */(entry.busy));}else error=event.message;entry.busy=null;changed();pump();};}}
     return {
         nodes,recipes,
         beginFrame(){clock++;},
@@ -68,7 +77,7 @@ export function createPageCache(options={}){
             if(support.min.some((n,i)=>n<root.bounds.min[i]||support.max[i]>root.bounds.max[i]))return false;
             previous.epoch=++generation;recipes.delete(oldKey);recipes.set(newKey,{recipe,root:previous.root,epoch:previous.epoch,moments:null});
             for(const page of nodes)if(page.key===oldKey){page.key=newKey;page.epoch=previous.epoch;
-                if(intersects(page.bounds,dirty)){page.data=null;page.slot=-1;page.empty=false;const queued=queue.delete(page.id);if(queued)page.pending=false;}}
+                if(affected(page,dirty)){page.data=null;page.slot=-1;page.empty=false;const queued=queue.delete(page.id);if(queued)page.pending=false;}}
             changed();return true;},
         /** Copy-on-write keeps other instances of a shared recipe unchanged. Clean
          * pages alias the same physical slot; dirty pages get new ownership.
@@ -78,7 +87,7 @@ export function createPageCache(options={}){
             if(support.min.some((n,i)=>n<root.bounds.min[i]||support.max[i]>root.bounds.max[i])||nodes.length+nodes.filter(n=>n.key===oldKey).length>maxNodes)return false;
             const newRoot=nodes.length;recipes.set(newKey,{recipe,root:newRoot,epoch:++generation,moments:null});
             /** @param {Page} source @param {number} id */
-            function clone(source,id){const page=make(newKey,source.bounds,source.level,id);if(!intersects(source.bounds,dirty)){page.data=source.data;page.slot=source.slot;}
+            function clone(source,id){const page=make(newKey,source.bounds,source.level,id);if(!affected(source,dirty)){page.data=source.data;page.slot=source.slot;}
                 if(source.children>=0){page.children=nodes.length;for(let i=0;i<8;i++)make(newKey,childBounds(source.bounds,i),source.level+1);for(let i=0;i<8;i++)clone(nodes[source.children+i],page.children+i);}}
             clone(root,newRoot);changed();return true;},
         /** @param {number} id @param {number} [priority] */
@@ -99,7 +108,8 @@ export function createPageCache(options={}){
         /** Cancel queued and in-flight ownership; old worker completions cannot publish.
          * @param {Set<string>} retained */
         retain(retained){for(const [key,recipe] of recipes)if(!retained.has(key)){recipe.epoch=++generation;recipes.delete(key);for(const page of nodes)if(page.key===key){page.key='';page.data=null;page.slot=-1;page.children=-1;page.empty=false;page.epoch=-1;queue.delete(page.id);for(const plan of plans.values())plan.delete(page.id);desired.delete(page.id);}}},
-        stats:()=>({slots,resident:new Set(nodes.filter(n=>n.slot>=0).map(n=>n.slot)).size,pageReferences:nodes.filter(n=>n.slot>=0).length,nodes:nodes.length,queued:queue.size,inFlight:jobs.size,started,published,cancelled,evicted,producerMilliseconds,error}),
-            dispose(){disposed=true;for(const entry of workers)entry.worker.terminate();workers.length=0;queue.clear();jobs.clear();nodes.length=0;recipes.clear();plans.clear();desired.clear();}
+        error:errorMessage,
+        stats:()=>({slots,resident:new Set(nodes.filter(n=>n.slot>=0).map(n=>n.slot)).size,pageReferences:nodes.filter(n=>n.slot>=0).length,nodes:nodes.length,queued:queue.size,inFlight:jobs.size,started,published,cancelled,evicted,producerMilliseconds,error:errorMessage()}),
+            dispose(){disposed=true;for(const entry of workers)entry.worker.terminate();workers.length=0;queue.clear();jobs.clear();failures.clear();nodes.length=0;recipes.clear();plans.clear();desired.clear();}
     };
 }

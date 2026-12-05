@@ -94,7 +94,7 @@ export function createYAMLWorkspaceEditor(documentModel, selection, actions, max
             renderTargets();
             }
             select.addEventListener('change',()=>{target=select.value;following=false;follow.checked=false;mount();context.changed();},{signal:events.signal});
-            function followSelection(){const id=selection.getIds()[0];if(following&&id&&target!=='entity:'+id){target='entity:'+id;mount();context.changed();}}
+            function followSelection(){const id=selection.getIds()[0],next=id?documents.selectionTarget(id):'';if(following&&next&&target!==next){target=next;mount();context.changed();}}
             follow.addEventListener('change',()=>{following=follow.checked;followSelection();context.changed();},{signal:events.signal});
             recovery.addEventListener('click',()=>actions.run(()=>{target=documents.recover(0);following=false;follow.checked=false;mount();context.changed();}),{signal:events.signal});
             const unselect=selection.subscribe(followSelection),unlist=documents.subscribe(renderTargets);

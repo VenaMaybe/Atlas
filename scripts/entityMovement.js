@@ -2,12 +2,22 @@
 import { createCoordinateResolver, getDescendantIds, isEntityPlaced } from './celestialScene.js';
 import { placementBehavior } from './entityPlacement.js';
 import { convertDistance } from './units.js';
+import {parseGalaxyTarget,rootGalaxyTargets,galaxyTargetPosition,setGalaxyTargetPosition} from './galaxyTargets.js';
 
 /** Plan one translation in root scene units without changing records or hierarchy.
  * @param {import('./projectData.js').Project} project
  * @param {string[]} ids
  */
 export function createEntityMovePlan(project, ids) {
+    const refs=rootGalaxyTargets(project,ids),world=ids.filter(id=>!parseGalaxyTarget(id));
+    if(!ids.some(id=>parseGalaxyTarget(id)))return createWorldMovePlan(project,ids);
+    for(const id of ids.filter(id=>parseGalaxyTarget(id)))galaxyTargetPosition(project,id);
+    const worldPlan=world.length?createWorldMovePlan(project,world):null,positions=new Map(refs.map(id=>[id,galaxyTargetPosition(project,id)]));
+    return {positions(/** @type {import('./projectData.js').Position} */delta){const next=new Map(worldPlan?.positions(delta));for(const [id,p] of positions)next.set(id,{x:p.x+delta.x,y:p.y+delta.y,z:p.z+delta.z});return next;},
+        translate(/** @type {import('./projectData.js').Position} */delta){if(![delta.x,delta.y,delta.z].every(Number.isFinite))throw Error('Move distance must be finite.');const next=worldPlan?.translate(delta)??structuredClone(project);for(const [id,p] of positions)setGalaxyTargetPosition(next,id,{x:p.x+delta.x,y:p.y+delta.y,z:p.z+delta.z});return next;}};
+}
+/** @param {import('./projectData.js').Project} project @param {string[]} ids */
+function createWorldMovePlan(project,ids){
     const records = [...project.celestialGroups, ...project.celestialObjects];
     const entities = new Map(records.map(entity => [entity.id, entity]));
     const selected = new Set(ids);

@@ -17,3 +17,6 @@ export {createFrameTool,createGroupNavigationTool} from './tools/commandTools.js
 export {createToolState} from './tools/toolState.js';
 export {createCameraControls,bindCameraSurface} from './cameraControls.js';
 export {zoomOrthographicAtPointer} from './orthographicZoom.js';
+export {createProfileController,createEllipsoidController,createDiskProfileController,createSpiralProfileController} from './profiles.js';
+
+export {projectParameterAxis,createParameterDrag,parameterDragFromHandle} from './parameterDrag.js';

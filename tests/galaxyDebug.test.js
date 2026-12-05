@@ -1,3 +1,4 @@
+import {brickSize,brickOffset} from '../libraries/galaxy/producer.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -27,7 +28,7 @@ test('debug box projection clips camera-crossing edges and respects source trans
 });
 
 test('Minecraft extraction uses actual interior voxel values and excludes filtering borders',()=>{
-    const data=new Float32Array(18**3*4);data[0]=1;data[(1+18*(1+18))*4]=.3;data[(16+18*(16+18*16))*4]=.8;
+    const data=new Float32Array(brickSize**3*4);data[0]=1;data[brickOffset(0,0,0)]=.3;data[brickOffset(15,15,15)]=.8;
     const page={bounds:{min:[0,0,0],max:[16,32,48]},data:{data}};
     const cells=occupiedCells(page,.2);assert.equal(cells.length,2);assert.deepEqual(cells[0].center,[.5,1,1.5]);assert.deepEqual(cells[0].size,[1,2,3]);assert.deepEqual(cells[1].center,[15.5,31,46.5]);
     assert.equal(occupiedCells(page,.5).length,1);assert.equal(occupiedCells(page,.9).length,0);
@@ -42,7 +43,7 @@ test('debug options reject invalid modes and slices without accepting arbitrary 
 
 test('solid voxel patch remains bounded and camera-inside faces stay visible',()=>{const bounds={min:[-1,-1,-1],max:[1,1,1]};for(const focus of [[0,0,0],[100,100,100],[-100,-100,-100]]){const cells=voxelPatch(bounds,focus);assert.equal(cells.length,64);assert.equal(new Set(cells.map(c=>JSON.stringify(c.min))).size,64);assert.ok(cells.every(c=>c.min.every((n,i)=>n>=bounds.min[i])&&c.max.every((n,i)=>n<=bounds.max[i])));}const camera=new THREE.PerspectiveCamera(60,1,.01,100);camera.updateMatrixWorld();const view={camera,controls:{target:new THREE.Vector3()},element:{}};const source={id:'test',key:'test',bounds,position:[0,0,0],rotation:[0,0,0],scale:1,recipe:{}};assert.ok(boxFaces(view,source,bounds,800,800).length>0);});
 
-function debugTree(depth=3){const nodes=[],data=new Float32Array(18**3*4);for(let i=0;i<data.length;i+=4)data[i]=.4;
+function debugTree(depth=3){const nodes=[],data=new Float32Array(brickSize**3*4);for(let i=0;i<data.length;i+=4)data[i]=.4;
  function add(bounds,level,id=nodes.length){const page={id,key:'test',bounds,level,children:-1,data:{data},slot:id};nodes[id]=page;if(level<depth){page.children=nodes.length;for(let i=0;i<8;i++)nodes.push(null);for(let i=0;i<8;i++)add(childBounds(bounds,i),level+1,page.children+i);}return page;}
  const bounds={min:[-1,-1,-1],max:[1,1,1]};add(bounds,0);const source={id:'test',key:'test',bounds,position:[0,0,0],rotation:[0,0,0],scale:1,recipe:{}};return {nodes,source};}
 function debugView(perspective=true){const camera=perspective?new THREE.PerspectiveCamera(60,4/3,.001,100):new THREE.OrthographicCamera(-10,10,7.5,-7.5,.001,100);camera.position.set(-.8,.13,.17);camera.lookAt(1,.13,.17);camera.updateMatrixWorld();return {camera,controls:{target:new THREE.Vector3(0,.13,.17)},element:{}};}
@@ -53,7 +54,7 @@ test('anisotropic voxel error measures screen axes and matches the GPU source co
 
 
 test('filled cube debugger renders more than 30000 cells without display coarsening or truncation',()=>{
- const {nodes,source}=debugTree(1);for(const node of nodes)node.data={data:new Float32Array(18**3*4).fill(1)};
+ const {nodes,source}=debugTree(1);for(const node of nodes)node.data={data:new Float32Array(brickSize**3*4).fill(1)};
  const v=debugView(false);v.camera.position.set(0,4,0);v.camera.up.set(0,0,-1);v.camera.lookAt(0,0,0);v.camera.updateMatrixWorld();const debug=createVoxelDebug();
  try{const args=[v,[{source,root:0}],nodes,()=>true,.05,50000,{width:320,height:240,errorPixels:.001,maxLevel:1}],stats=debug.update(...args);
  assert.equal(stats.drawn,8*4096);assert.equal(stats.eligible,stats.drawn);assert.equal(stats.coarsened,false);assert.equal(stats.limited,false);assert.equal(stats.maxLevel,1);assert.equal(stats.errorPixels,.001);assert.equal(debug.update(...args).builds,stats.builds);
@@ -61,7 +62,7 @@ test('filled cube debugger renders more than 30000 cells without display coarsen
 });
 
 test('nearest-first voxel budget selects exact closest boxes across rotated sources without changing their size',()=>{
- const {nodes,source}=debugTree(1);for(const node of nodes)node.data={data:new Float32Array(18**3*4).fill(1)};
+ const {nodes,source}=debugTree(1);for(const node of nodes)node.data={data:new Float32Array(brickSize**3*4).fill(1)};
  const sources=[{...source,id:'near',position:[0,0,0],rotation:[.2,.6,.1],scale:2},{...source,id:'far',position:[100,0,0]}],regions=sources.flatMap(s=>nodes.slice(1).map(page=>({source:s,page,bounds:page.bounds}))),eye=new THREE.Vector3(-2.3,.13,.17),budget=37;
  const selected=nearestVoxelCells(regions,eye,budget,.05),all=regions.flatMap(region=>{const local=eye.clone().sub(new THREE.Vector3(...region.source.position)).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...region.source.rotation)).invert()).divideScalar(region.source.scale);return occupiedCells(region.page,.05).map(c=>Math.hypot(...c.center.map((n,i)=>Math.max(Math.abs(local.getComponent(i)-n)-c.size[i]/2,0)))*region.source.scale);}).sort((a,b)=>a-b);
  assert.equal(selected.length,budget);assert.ok(selected.every(c=>c.region.source.id==='near'));selected.forEach((c,i)=>assert.ok(Math.abs(c.distance-all[i])<1e-10));

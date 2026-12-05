@@ -1,4 +1,5 @@
 // @ts-check
+import {resolveGalaxyTarget} from './galaxyTargets.js';
 import {validateProject} from './projectData.js';
 import {unpackHistory} from './historyWire.js';
 import {validateAtlasDrafts} from './atlasDocuments.js';
@@ -57,7 +58,7 @@ export function createLiveMapSession(session, document, theme, address, report, 
             document.restoreSharedState(()=>{
                 session.cancelInteractions();session.store.restoreSnapshot(project);session.history.restoreState(history);
                 const ids=read('selection');
-                if(Array.isArray(ids)&&ids.every(id=>typeof id==='string'))session.selection.setIds(ids.filter(id=>session.store.getEntity(id)));
+                if(Array.isArray(ids)&&ids.every(id=>typeof id==='string'))session.selection.setIds(ids.filter(id=>session.store.getEntity(id)||resolveGalaxyTarget(session.store.getSnapshot(),id)));
             },wire.draft);
             if(wire.atlasDrafts!==undefined)atlasDocuments?.restoreDrafts(wire.atlasDrafts);
             revision=wire.id; historyChanged=false;
@@ -98,7 +99,7 @@ export function createLiveMapSession(session, document, theme, address, report, 
         try {const value=read(key);if(value!==null)receive(value);else if(available)write(key,get());}catch(error){report(`Shared preference unavailable: ${String(error)}`);}
         subscriptions.push(subscribe(()=>{if(!receiving&&available)try{write(key,get());}catch(error){report(`Shared preference could not be saved: ${String(error)}`);}}));
     }
-    bind('selection',()=>session.selection.getIds(),ids=>{if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'))throw Error('Invalid shared selection.');session.selection.setIds(ids.filter(id=>session.store.getEntity(id)));},session.selection.subscribe);
+    bind('selection',()=>session.selection.getIds(),ids=>{if(!Array.isArray(ids)||!ids.every(id=>typeof id==='string'))throw Error('Invalid shared selection.');session.selection.setIds(ids.filter(id=>session.store.getEntity(id)||resolveGalaxyTarget(session.store.getSnapshot(),id)));},session.selection.subscribe);
     bind('palette',()=>({type:session.commands.getPlacementType(),pending:session.commands.getPendingPlacementId()}),value=>{
         session.cancelInteractions();session.commands.setPlacementType(value.type);
         if(value.pending&&session.store.getEntity(value.pending))session.commands.beginPlacement(value.pending);else session.commands.cancelPendingPlacement();

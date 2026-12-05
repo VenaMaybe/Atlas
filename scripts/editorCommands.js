@@ -6,6 +6,9 @@ import { GALACTIC_SPACE_ID } from "./projectData.js";
 import { createEntityMovePlan } from './entityMovement.js';
 import { resolveGalaxies, galaxyWorldBounds } from './galaxyField.js';
 import {createFrameTool,createGroupNavigationTool} from '../libraries/interaction/tools/commandTools.js';
+import {parseGalaxyTarget,resolveGalaxyTarget,galaxyTargetPosition,targetPoint} from './galaxyTargets.js';
+import {removeParts} from '../libraries/galaxy/authoring.js';
+import {componentBounds} from '../libraries/galaxy/field.js';
 
 /** Shared world edits for tools, buttons and keyboard shortcuts. No DOM or mesh code.
  * @param {object} options
@@ -14,7 +17,7 @@ import {createFrameTool,createGroupNavigationTool} from '../libraries/interactio
  * @param {import('./history.js').History} options.history
  * @param {import('./editingContext.js').EditingContext} options.context
  * @param {ReturnType<import('./mapNavigation.js').createMapNavigation>} options.navigation
- * @param {() => void} options.cancelTools
+ * @param {(options?:{preserveSelection?:boolean}) => void} options.cancelTools
  * @param {() => boolean} options.isBusy
  * @param {() => void} [options.onPlacementChosen]
  */
@@ -26,7 +29,7 @@ export function createEditorCommands({ store, selection, history, context, navig
     let pendingPlacementId = null;
     /** @type {Set<() => void>} */
     const placementListeners = new Set();
-    function cancelPendingPlacement() { pendingPlacementId = null; for (const listener of placementListeners) listener(); }
+    function cancelPendingPlacement() { if(pendingPlacementId===null)return;pendingPlacementId = null; for (const listener of placementListeners) listener(); }
     /** Choose an existing outline entry for the normal right-click placement tool.
      * @param {string} id @param {{frameParent?:boolean}} [options] */
     function beginPlacement(id, { frameParent = false } = {}) {
@@ -107,6 +110,9 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         history.execute('edit atlas style',()=>store.updateAtlas(atlas),mergeKey,'atlas');
     }
+    /** Typed scene documents share the same validated project/history transaction.
+     * @param {import('./projectData.js').Project} project @param {string} [mergeKey] */
+    function editDocumentProject(project,mergeKey){requireIdle();history.execute('edit galaxy definition',()=>store.restoreSnapshot(project),mergeKey);}
 
     function groupSelected() {
         requireIdle();
@@ -129,7 +135,10 @@ export function createEditorCommands({ store, selection, history, context, navig
         if (!ids.length) return 0;
         let count = 0;
         history.execute("delete celestial entities", () => {
-            count = store.removeEntities(ids);
+            const next=store.getSnapshot(),refs=ids.flatMap(id=>{const t=resolveGalaxyTarget(next,id);return t?[t]:[];});
+            for(const ownerId of new Set(refs.map(t=>t.owner.id))){const owner=next.celestialGroups.find(g=>g.id===ownerId);if(owner?.galaxy)owner.galaxy=removeParts(owner.galaxy,refs.filter(t=>t.owner.id===ownerId).map(t=>t.part));}
+            if(refs.length)store.restoreSnapshot(next);
+            const entities=ids.filter(id=>!parseGalaxyTarget(id));count=refs.length+(entities.length?store.removeEntities(entities):0);
             selection.clear();
         });
         cancelTools();
@@ -157,20 +166,21 @@ export function createEditorCommands({ store, selection, history, context, navig
     function undo() {
         requireIdle();
         if (!history.getState().undo) return;
-        cancelTools();
+        cancelTools({preserveSelection:true});
         cancelPendingPlacement();
         history.undo();
     }
     function redo() {
         requireIdle();
         if (!history.getState().redo) return;
-        cancelTools();
+        cancelTools({preserveSelection:true});
         cancelPendingPlacement();
         history.redo();
     }
     /** @param {string} id */
     function focusEntity(id) {
         requireIdle();
+        if(resolveGalaxyTarget(store.getSnapshot(),id)){navigation.focusAt(galaxyTargetPosition(store.getSnapshot(),id));return;}
         if (!isEntityPlaced(store.getSnapshot(), id)) throw new Error("Place this object and its parents before focusing it.");
         navigation.focusAt(createCoordinateResolver(store.getSnapshot()).positionOf(id));
     }
@@ -180,11 +190,13 @@ export function createEditorCommands({ store, selection, history, context, navig
         const ids = new Set(selection.getIds());
         const galaxies = resolveGalaxies(project).filter(g => ids.has(g.id));
         const min = [Infinity,Infinity,Infinity], max = [-Infinity,-Infinity,-Infinity];
+        for(const id of ids){const t=resolveGalaxyTarget(project,id);if(!t)continue;const c=t.part.kind==='component'?t.recipe.field.components.find(c=>c.id===t.part.id):null;
+            const box=c?componentBounds(c):{min:[0,0,0],max:[0,0,0]};for(const x of [box.min[0],box.max[0]])for(const y of [box.min[1],box.max[1]])for(const z of [box.min[2],box.max[2]]){const p=c?targetPoint(project,id,[x,y,z]):Object.values(galaxyTargetPosition(project,id));p.forEach((n,i)=>{min[i]=Math.min(min[i],n);max[i]=Math.max(max[i],n);});}}
         for (const galaxy of galaxies) {
             const bounds = galaxyWorldBounds(galaxy);
             bounds.min.forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],bounds.max[i]); });
         }
-        for (const id of ids) if (isEntityPlaced(project,id) && !galaxies.some(g => g.id === id)) {
+        for (const id of ids) if (!parseGalaxyTarget(id)&&isEntityPlaced(project,id) && !galaxies.some(g => g.id === id)) {
             const p = resolver.positionOf(id);
             [p.x,p.y,p.z].forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],n); });
         }
@@ -224,8 +236,8 @@ export function createEditorCommands({ store, selection, history, context, navig
         }
     }
     const groupNavigation=createGroupNavigationTool({requireIdle,getSelection:selection.getIds,
-        getCurrent:()=>context.focusGroupId,isPlaced:id=>isEntityPlaced(store.getSnapshot(),id),
-        exists:id=>!!store.getEntity(id),getParent:id=>store.getEntity(id)?.parentGroupId??null,
+        getCurrent:()=>context.focusGroupId,isPlaced:id=>isEntityPlaced(store.getSnapshot(),parseGalaxyTarget(id)?.galaxyId??id),
+        exists:id=>!!store.getEntity(id)||!!resolveGalaxyTarget(store.getSnapshot(),id),getParent:id=>parseGalaxyTarget(id)?.galaxyId??store.getEntity(id)?.parentGroupId??null,
         isContainer(id){const entity=store.getEntity(id);return entity?.kind==='celestialGroup'||
             store.getEntities().some(child=>child.parentGroupId===id)||store.getSnapshot().spaces.some(space=>space.parentGroupId===id);},
         enter:enterCelestialGroup,home,
@@ -241,7 +253,7 @@ export function createEditorCommands({ store, selection, history, context, navig
         requireIdle();
         navigation.reset();
     }
-    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, editAtlas, groupSelected, ungroupSelected, deleteSelected,
+    return { beginPlacement, cancelPendingPlacement, subscribePlacement, getPendingPlacementId: () => pendingPlacementId, getPlacementType: () => placementType, placeEntity, setPlacementType, moveEntities, editEntity, editProject, editAtlas, editDocumentProject, groupSelected, ungroupSelected, deleteSelected,
         importCatalog, openProject, undo, redo, focusEntity, frameSelected, enterCelestialGroup, canEnterSelectedGroup, enterSelectedGroup, leaveCelestialGroup, home, resetCameras, requireIdle };
 }
 /** @typedef {ReturnType<typeof createEditorCommands>} EditorCommands */

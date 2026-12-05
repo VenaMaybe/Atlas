@@ -44,7 +44,7 @@ html[data-workspace-theme="visual-studio"] {
 :is(.blender-workspace, .area-menu, .workspace-dropdown-menu)[data-workspace-theme="visual-studio"] [data-icon]::before,
 :where([data-workspace-theme="visual-studio"]) .workspace-toolbar [data-icon]::before {
     content: attr(data-icon);
-    display: inline-block;
+    display: block;
     font-family: "Workspace Material Symbols";
     font-weight: 400;
     font-style: normal;
@@ -56,6 +56,17 @@ html[data-workspace-theme="visual-studio"] {
     direction: ltr;
     font-feature-settings: "liga";
     -webkit-font-smoothing: antialiased;
+}
+/* Icon wrappers must not add a text baseline below the glyph. Flex centering
+   aligns the glyph itself with neighboring labels in menus and headers. */
+:is(.blender-workspace, .area-menu, .workspace-dropdown-menu)[data-workspace-theme="visual-studio"] span[data-icon],
+:where([data-workspace-theme="visual-studio"]) .workspace-toolbar span[data-icon] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 .blender-workspace[data-workspace-theme="visual-studio"] {
@@ -164,6 +175,8 @@ html[data-workspace-theme="visual-studio"] {
 .blender-workspace[data-workspace-theme="visual-studio"] .area-overflow-icon > span { display: inline-flex; transform: rotate(-90deg); }
 .blender-workspace[data-workspace-theme="visual-studio"] .area-overflow-icon > span + span { margin-left: -6px; }
 .blender-workspace[data-workspace-theme="visual-studio"] .area-header [data-icon]::before { font-size: 11px; }
+.blender-workspace[data-workspace-theme="visual-studio"] .area-tab-icon { font-size: 0; }
+.blender-workspace[data-workspace-theme="visual-studio"] .area-header:not(.single-tab) .area-tab-icon { display: none; }
 .blender-workspace[data-workspace-theme="visual-studio"] .area-body { border: 0; border-radius: 0; background: var(--workspace-content); }
 .blender-workspace[data-workspace-theme="visual-studio"] .area-corner { opacity: 0; }
 .blender-workspace[data-workspace-theme="visual-studio"] .area-corner:hover { opacity: 0.65; }
@@ -219,6 +232,18 @@ html[data-workspace-theme="visual-studio"] {
     transform: rotate(45deg);
 }
 .workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon]::before { font-size: 13px; }
+/* Inter's visible lettering sits below its line-box center. Match that optical
+   center, rather than just centering the icon and label layout rectangles. */
+.blender-workspace[data-workspace-theme="visual-studio"] .area-editor-icon::before,
+.blender-workspace[data-workspace-theme="visual-studio"] .area-tab-icon::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] .workspace-dropdown-option > [data-icon]::before {
+    transform: translateY(1px);
+}
+.blender-workspace[data-workspace-theme="visual-studio"] .area-editor-icon[data-icon="move_to_inbox"]::before,
+.blender-workspace[data-workspace-theme="visual-studio"] .area-tab-icon[data-icon="move_to_inbox"]::before,
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] .workspace-dropdown-option > [data-icon="move_to_inbox"]::before {
+    transform: none;
+}
 
 /* Test-page chrome and editor content share the theme without becoming part of
    the reusable workspace's layout engine. */

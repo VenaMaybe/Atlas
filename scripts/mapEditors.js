@@ -6,6 +6,7 @@ import { createMapViewControls } from './mapViewControls.js';
 import { createAddEditor, paletteDragType, paletteItems } from './addEditor.js';
 import { createPlaceEditor, existingEntityDragType } from './placeEditor.js';
 import { createMapViewToolbar } from './mapViewToolbar.js';
+import {galaxyPartDragType} from './galaxyAuthoring.js';
 
 /** @param {import('../libraries/blender-workspace/types').Json | undefined} value */
 function record(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -52,13 +53,14 @@ export function createMapEditors(session) {
             const canvas = getViewCanvas(view);
             const toolbar = createMapViewToolbar(host, () => canvas.focus(), session);
             canvas.addEventListener('dragover', event => {
-                if (!event.dataTransfer?.types.some(type => type === paletteDragType || type === existingEntityDragType)) return;
+                if (!event.dataTransfer?.types.some(type => type === paletteDragType || type === existingEntityDragType||type===galaxyPartDragType)) return;
                 event.preventDefault(); event.dataTransfer.dropEffect = event.dataTransfer.types.includes(existingEntityDragType) ? 'move' : 'copy';
                 host.classList.add('map-drop-target');
             }, { signal: events.signal });
             canvas.addEventListener('dragleave', () => host.classList.remove('map-drop-target'), { signal: events.signal });
             canvas.addEventListener('drop', event => {
                 host.classList.remove('map-drop-target');
+                const galaxyPart=event.dataTransfer?.getData(galaxyPartDragType);if(galaxyPart){event.preventDefault();session.placeGalaxyPartAt(view,event,galaxyPart);canvas.focus();return;}
                 const existingId = event.dataTransfer?.getData(existingEntityDragType);
                 if (existingId) { event.preventDefault(); session.placeExistingItemAt(view, event, existingId); canvas.focus(); return; }
                 const item = paletteItems.find(item => item.type === event.dataTransfer?.getData(paletteDragType));

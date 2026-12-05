@@ -93,7 +93,7 @@ export function validateAtlas(value,entityIds,entityTypes) {
     const activeMaterialId=data.activeMaterialId===undefined?undefined:id(data.activeMaterialId);
     if(activeMaterialId!==undefined&&activeMaterialId!==compatibilityMaterial.id&&!materials?.some(m=>m.id===activeMaterialId))throw Error('Missing active material.');
     /** @type {Record<string,string>|undefined} */let sources;
-    if(data.sources!==undefined){sources={};const raw=object(data.sources);if(Object.keys(raw).length>2048)throw Error('Too many authored atlas documents.');for(const [key,source]of Object.entries(raw)){if(!/^(style|material|entity):.+/.test(key)||typeof source!=='string'||source.length>1000000||['__proto__','constructor','prototype'].includes(key))throw Error('Invalid atlas source document.');Object.defineProperty(sources,key,{value:source,enumerable:true,writable:true,configurable:true});}}
+    if(data.sources!==undefined){sources={};const raw=object(data.sources);if(Object.keys(raw).length>2048)throw Error('Too many authored atlas documents.');for(const [key,source]of Object.entries(raw)){if(!/^(style|material|entity|galaxy|galaxyPart):.+/.test(key)||typeof source!=='string'||source.length>1000000||['__proto__','constructor','prototype'].includes(key))throw Error('Invalid atlas source document.');Object.defineProperty(sources,key,{value:source,enumerable:true,writable:true,configurable:true});}}
     // Check inherited size ranges before publishing, including inactive assets.
     for(const variant of /** @type {Variant[]} */(['dark','light'])){
         /** @type {Map<string,ReturnType<typeof compileSymbols>>} */const resolvers=new Map();

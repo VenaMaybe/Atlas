@@ -4,6 +4,14 @@ The pre-change checkpoint is `064cba0`. The main map now uses `backend.js`.
 The galaxy lab retains its historical GPU evaluator and benchmark modes; those
 modules are compatibility/reference paths, not the new main-map render loop.
 
+Recipe v3 support is documented in [P05b delivery](../../atlas-development/p05b-delivery.md):
+independent scalar channels, calibrated units, source metadata and local masks
+persist through the actual project/worker/sparse GPU path. Pages remain RGBA32F.
+The current wash gives new modes an explicit source-strength preview; physical
+radiance/attenuation remain P06. `probeChannels` / `referenceChannels` report raw
+fields separately by semantic mode. The older density-only probes accept legacy
+scenes. Existing v1/v2 compatibility is preserved; no template is converted on load.
+
 ## Try it in map2
 
 Run the normal server and open the main map. Change any window's editor dropdown
@@ -36,7 +44,7 @@ Debug settings are session rendering controls, not changes to saved galaxies.
   one LOD. Black means no positive stellar sample. Distant moment summaries are hidden.
 - **Resident block boxes**: up to 192 uploaded cache bricks, nearest the view target
   first, with colour keyed to level. Parents and children may overlap. A brick is
-  a container of **16 x 16 x 16 = 4,096 voxels**, not one giant voxel. The 18-cubed
+  a container of **16 x 16 x 16 = 4,096 voxels**, not one giant voxel. The 20-cubed
   physical payload includes a one-cell filtering border, excluded from debug cells.
 - **Occupied density voxels (Minecraft)**: filled opaque instanced cubes, coloured
   by stored level and shaded by density, with a small inset and edge ink. Missing
@@ -235,7 +243,7 @@ mirrors, worker data, viewport targets and driver overhead.
 
 **Density block budget (1 to 2048)** controls global physical cache slots across all
 cameras and galaxies. The default remains 512 blocks, each with 4,096 interior samples
-and an 18-cubed bordered RGBA float payload. Atlas allocation rounds up to a cube of
+and a 20-cubed bordered RGBA float payload. Atlas allocation rounds up to a cube of
 blocks, so memory changes in steps. The planning allowance scales with this budget:
 75 percent of slots, divided among visible views. Increasing the budget permits more
 refinement; it does not force detail beyond the requested LOD pixel error.

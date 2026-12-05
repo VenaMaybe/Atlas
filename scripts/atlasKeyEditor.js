@@ -8,7 +8,7 @@ import {createCelestialMarker,getCelestialMarkerStyle,celestialMarkerRadius} fro
 import {createCoordinateResolver} from './celestialScene.js';
 /** @param {ReturnType<import('./mapScene.js').createMapScene>} session
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
-export function createAtlasKeyEditor(session){return {label:'Atlas key',icon:'',symbol:'palette',create(host){
+export function createAtlasKeyEditor(session){return {label:'Atlas key',icon:'',symbol:'list_alt',create(host){
  host.classList.add('atlas-options','atlas-key');host.dataset.editorUi='';
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-32,32,32,-32,.1,100),target=new THREE.WebGLRenderTarget(64,64),symbol=createAtlasSymbolVisual();camera.position.z=50;scene.add(symbol.mesh);
  target.texture.colorSpace=THREE.SRGBColorSpace;

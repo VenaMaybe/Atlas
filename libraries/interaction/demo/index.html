@@ -1,12 +1,31 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interaction controllers</title>
 <link rel="stylesheet" href="demo.css"><script type="importmap">{"imports":{"three":"../../../node_modules/three/build/three.module.js","three/addons/":"../../../node_modules/three/examples/jsm/"}}</script></head>
-<body><header><h1>Interaction controllers</h1><p>Standalone handles and transactions. No world store, galaxy renderer, or YAML.</p></header>
-<main><section class="spatial"><nav aria-label="Controller examples"><label>Controller <select id="kind"><option value="point">Point + channels</option><option value="ring">Ring</option><option value="curve" selected>3D curve + channels</option></select></label>
+<body><header><h1>Interaction controllers</h1><p>Fundamental controllers, shape presets, and parameter examples. Presets and examples reuse the same underlying controls. No world store, galaxy renderer, or YAML.</p></header>
+<main><section class="spatial"><nav aria-label="Controller examples"><label>Example <select id="kind">
+<optgroup label="Fundamental controllers">
+<option value="point">Point + scalar channels</option>
+<option value="curve" selected>3D curve + cross-section</option>
+<option value="ring">Ring</option>
+<option value="ellipsoid">Gaussian ellipsoid</option>
+<option value="disk">Disk profile</option>
+<option value="spiral">Spiral profile</option>
+<option value="group">Group movement</option>
+</optgroup>
+<optgroup label="Shape presets">
+<option value="bar">Bar (elongated ellipsoid)</option>
+<option value="void">Void (subtractive ellipsoid)</option>
+</optgroup>
+<optgroup label="Parameter examples">
+<option value="operator">Operation support (radius + amount)</option>
+<option value="brush">Paint stamp (radius + amount)</option>
+<option value="weights">Channel weights</option>
+</optgroup>
+</select></label>
 <label>View <select id="view"><option value="top">Top &middot; X/Z</option><option value="front">Front &middot; X/Y</option><option value="right">Right &middot; Z/Y</option><option value="free">Perspective &middot; map point controls</option></select></label><label><input type="checkbox" id="transform">Transform component</label></nav>
 <div id="viewport" aria-label="Spatial controller view"></div><p class="hint">Drag a point or its ground footer. In perspective, the body changes height and the footer moves across the ground. Scroll during a drag to change height/depth. Ctrl-drag a point or footer for direct 3D plane movement instead. Ctrl+scroll pulls toward you (up) or pushes away (down); Shift gives fine depth control. Hold Shift for 1/10 speed on every handle and graph. Right drag pans across the ground; middle drag pans the view. Drag the ring rim point through the view plane to change its radius and orientation, without scrolling. Wheel outside a drag zooms. Escape cancels.</p></section>
 <aside><h2>Density profile along the curve</h2><p>A separate 2D curve controller. Horizontal = curve parameter; vertical = density multiplier. These values never become spatial coordinates.</p><div id="graph" aria-label="Density profile graph"></div>
-<label><input type="checkbox" id="linked">Link point density + gas during a channel drag</label><p id="selection"></p><div class="actions"><button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset demo</button></div>
+<label><input type="checkbox" id="linked">Link point density + gas during a channel drag</label><p id="selection"></p><p>Ring width/thickness drag along their rim-attached guides; density strength drags vertically like point density/gas. All dimensions drag along their visible guides. Nonspatial channels drag vertically along their rails. Hold Shift for precision. Each gesture is one undo step. Try every view and the component transform.</p><p>For feedback, tell us the example, view, handle name and what felt wrong. The live data below shows exactly what changed.</p><div class="actions"><button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset demo</button></div>
 <p role="status" id="status">Ready</p><details><summary>Live authored data</summary><pre id="data"></pre></details></aside></main>
 <section class="inventory" aria-label="Implemented controllers"><h2>Implemented controllers and interaction objects</h2>
 <p>Factory functions return controller objects. Shape data, history and rendering remain separate.</p>
@@ -16,6 +35,7 @@
 <tr><td><code>createScalarController</code></td><td>A bounded parameter such as density, width, thickness or radius.</td></tr>
 <tr><td><code>createChannelPointController</code></td><td>Position plus independent named channels; several changes can share one undo step.</td></tr>
 <tr><td><code>createCurveController</code></td><td>Control-point and per-point channel access for spatial curves or 2D profiles.</td></tr>
+<tr><td><code>createProfileController / createEllipsoidController / createDiskProfileController / createSpiralProfileController</code></td><td>Independent named shape parameters, with the same bindings used by the Galaxy editor.</td></tr>
 <tr><td><code>createRingController</code></td><td>Center, radius, and a 3D rim point for radius and orientation.</td></tr>
 <tr><td><code>createValueController / createCompositeController</code></td><td>A transaction for an arbitrary value or several related values.</td></tr>
 <tr><td><code>bindPointerDrag / createControlLock</code></td><td>Pointer capture, cancellation and restoration of camera controls.</td></tr>

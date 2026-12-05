@@ -1,3 +1,4 @@
+import {brickSize} from '../libraries/galaxy/producer.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -96,7 +97,7 @@ test('bounded residency settles, supports local invalidation/forks, rejects stal
 });
 
 
-test('two opposed perspective cameras keep their nearby refinements in one bounded shared cache',async()=>{const original=globalThis.Worker,data=new Float32Array(18**3*4);for(let i=0;i<data.length;i+=4)data[i]=.4;
+test('two opposed perspective cameras keep their nearby refinements in one bounded shared cache',async()=>{const original=globalThis.Worker,data=new Float32Array(brickSize**3*4);for(let i=0;i<data.length;i+=4)data[i]=.4;
  class FakeWorker{postMessage(work){setTimeout(()=>this.onmessage?.({data:{id:work.id,result:{data,mass:[1,0,0],center:[0,0,0],covariance:[1,1,1,0,0,0],peak:.4,footprint:1},milliseconds:1}}),0);}terminate(){}}
  globalThis.Worker=FakeWorker;const cache=createPageCache({slots:256,maxNodes:4096,workers:2}),bounds={min:[-1,-1,-1],max:[1,1,1]},s={...source(empty()),bounds,key:'shared'},views=[-.8,.8].map(x=>{const v=view(true);v.camera.up.set(0,1,0);v.camera.position.set(x,.13,.17);v.camera.lookAt(-x,.13,.17);v.camera.updateMatrixWorld();return v;});
  const wait=async()=>{for(let i=0;i<1000;i++){if(!cache.stats().queued&&!cache.stats().inFlight)return;await new Promise(r=>setTimeout(r,2));}throw Error('Cache did not settle');};

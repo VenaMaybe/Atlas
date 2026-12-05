@@ -56,13 +56,17 @@ which area receives spatial shortcuts. The original Blender theme retains its ho
 The live demo uses **Google Material Symbols Outlined** for its action icons (for example
 `expand_content`, `collapse_content` and `open_in_new`). Its built-in close/chevron controls
 also use inline SVG; they are not evidence of a separate icon-library dependency.
-Our existing header and toolbar actions use a local Material Symbols subset with optical
+Our existing header and toolbar actions use a local Material Symbols font with optical
 size 20, weight 400, fill 0 and grade 0. The files require no network requests at runtime.
 
 - `assets/inter-latin.woff2`: official Google Fonts Inter, weights 400–600, Latin subset.
   License: `assets/Inter-OFL.txt` (SIL Open Font License).
 - `assets/material-symbols-outlined.woff2`: official Google Fonts Material Symbols Outlined,
-  subset of the 20 icon names used or reserved by the prototype.
+  complete static font at optical size 20, weight 400, fill 0 and grade 0.
+  Editor types and workspace actions, including Add, use this same collection.
+  Refresh from the [Google Fonts CSS API](https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&display=block)
+  using a modern browser user agent and download its referenced WOFF2 file. Keeping the
+  full collection avoids missing ligatures when introducing an editor or action.
   License: `assets/Material-Symbols-LICENSE.txt` (Apache License 2.0).
 - Icon source: <https://github.com/google/material-design-icons>.
 

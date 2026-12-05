@@ -267,6 +267,7 @@ export function createWorkspace(root, options) {
         const tabs = createTabHeader(header, tab, {
             areaId: area.id, theme: () => root.dataset.workspaceTheme ?? 'blender',
             label: entry => entry.title || options.editors[entry.editor]?.label || entry.editor,
+            icon: entry => ({symbol: options.editors[entry.editor]?.symbol, glyph: options.editors[entry.editor]?.icon ?? ''}),
             select: id => run(() => { const before = snapshot(); commit(activateTab(before, area.id, id), before); }),
             close: id => run(() => { const before = snapshot(); commit(closeTab(before, area.id, id), before); }),
             typeMenu: id => {

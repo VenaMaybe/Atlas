@@ -1,4 +1,5 @@
 // @ts-check
+import {shouldSyncDocumentInput} from './liveDocumentForm.js';
 import {symbolShapes,symbolCategories,defaultSymbol,sizePolicies} from '../libraries/atlas/symbols.js';
 /** Shared form document adapter; symbol drawing and validation stay outside the workspace.
  * @param {HTMLElement} host
@@ -39,7 +40,7 @@ export function createAtlasSymbolControls(host,signal,change,scope='style'){
     const data=/** @type {{symbol?:unknown,variants?:Record<string,{symbols?:Record<string,unknown>}>}|null} */(value),patch=scope==='entity'?data?.symbol:data?.variants?.[variant]?.symbols?.[category.value];
     mode.value=patch===undefined?'inherit':patch===null?'legacy':'custom';mode.disabled=blocked;
     const style=resolve(category.value)??defaultSymbol(variant);
-    for(const [key,input]of inputs){if(document.activeElement!==input){const v=style[/** @type {keyof typeof style} */(key)];input.value=key==='sizeExpression'?JSON.stringify(v):String(v);}input.disabled=blocked||mode.value!=='custom';if(key==='worldDiameter')input.disabled||=style.sizing!=='world';}
+    for(const [key,input]of inputs){if(shouldSyncDocumentInput(input)){const v=style[/** @type {keyof typeof style} */(key)];input.value=key==='sizeExpression'?JSON.stringify(v):String(v);}input.disabled=blocked||mode.value!=='custom';if(key==='worldDiameter')input.disabled||=style.sizing!=='world';}
    };refresh();
   }
  };

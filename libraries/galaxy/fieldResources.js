@@ -1,6 +1,6 @@
 // @ts-check
 import * as THREE from 'three';
-import { componentHeight, fieldBounds, sampleField, maxComponents } from './field.js';
+import { componentHeight,componentRadius, fieldBounds, sampleField, maxComponents } from './field.js';
 import { volumeSize } from './density.js';
 import {createCurveResources} from './curveResources.js';
 
@@ -54,7 +54,7 @@ export function createFieldResources(initial) {
     }
     let texture = emptyCache();
     const uniforms = {
-        ...curves.uniforms,componentEnvelope:{value:new Float32Array(maxComponents)},
+        ...curves.uniforms,componentRadius:{value:new Float32Array(maxComponents)},
         fieldSeed: { value: field.seed }, irregularity: { value: field.irregularity }, detailStrength: { value: field.detail.strength }, detailOctaves: { value: field.detail.octaves },
         componentCount: { value: 0 }, componentLocal: { value: Array.from({ length: maxComponents }, () => new THREE.Matrix4()) },
         componentShape: { value: Array.from({ length: maxComponents }, () => new THREE.Vector4()) }, componentMeta: { value: Array.from({ length: maxComponents }, () => new THREE.Vector4()) },
@@ -78,7 +78,7 @@ export function createFieldResources(initial) {
             uniforms.componentLocal.value[i].compose(new THREE.Vector3(...c.center), quaternion, new THREE.Vector3(...c.scale)).invert();
             uniforms.componentShape.value[i].fromArray(c.parameters);
             uniforms.componentMeta.value[i].set(['gaussian', 'disk', 'spiral', 'ring','curve'].indexOf(c.kind), c.enabled ? c.density : 0, c.textured ? 1 : 0, componentHeight(c));
-            uniforms.componentEnvelope.value[i]=c.envelope==='support'?1:0;
+            uniforms.componentRadius.value[i]=componentRadius(c);
         });
         uniforms.boundsMin.value.fromArray(bounds.min); uniforms.boundsMax.value.fromArray(bounds.max);
         uniforms.editCount.value = field.edits.length;

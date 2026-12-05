@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {launchChrome,wait} from '../test/atlas-baseline/chrome.mjs';
+const browser=await launchChrome(fileURLToPath(new URL('../',import.meta.url)));
+const {evaluate,call}=browser;
+async function until(expr){for(let i=0;i<150;i++){if(await evaluate(expr))return;await wait(100);}throw Error('Timeout: '+expr);}
+async function drag(selector,dx,dy,{cancel=false,modifiers=0}={}){const p=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);await call('Input.dispatchMouseEvent',{type:'mouseMoved',...p});await call('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',buttons:1,clickCount:1,modifiers});await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x+dx,y:p.y+dy,button:'left',buttons:1,modifiers});if(cancel)await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x+dx,y:p.y+dy,button:'left',clickCount:1,modifiers});await wait(80);}
+try{
+ await call('Page.navigate',{url:browser.origin+'/'});await until(`document.querySelector('.map-view canvas')!==null`);
+ await evaluate(`(async()=>{window.app=await import('/scripts/map.js');app.galaxyScene.configure({densityBlocks:48,maxLevel:1,steps:24,pixelBudget:50000});const g=app.worldStore.addCelestialGroup('Authoring',{x:0,y:0,z:0},'galaxy',null,'galaxy');window.gid=g.id;app.commands.editEntity(gid,{galaxy:{...g.galaxy,fieldUnitLy:2}});window.id=app.galaxyAuthoring.add('gaussian',gid);window.key='galaxyPart:'+id;window.doc=app.atlasDocuments.get(key);app.selectionState.setIds([id]);app.workspace.load({version:1,maximized:null,areas:[{id:'map',editor:'map',states:{map:{direction:'top',projection:'orthographic'}},x:0,y:0,width:.6,height:1},{id:'form',editor:'galaxy',states:{galaxy:{ownerId:gid}},x:.6,y:0,width:.4,height:.5},{id:'yaml',editor:'yaml',states:{yaml:{target:key,followSelection:true}},x:.6,y:.5,width:.4,height:.5}]});app.commands.frameSelected();window.form=()=>document.querySelector('.galaxy-editor');window.field=(name)=>form().querySelector('[aria-label="'+name+'"]');window.aceEditor=()=>ace.edit(document.querySelector('[data-yaml-element="yaml-input"]'));return true;})()`);
+ await until(`!!field('Sigma X')&&!!document.querySelector('.galaxy-edit-handles [data-role="parameter"]')`);
+ await evaluate(`doc.changeText('# Authoring comments\\n'+doc.getState().text);doc.flush();field('Sigma X').value='.25';field('Sigma X').dispatchEvent(new Event('input'));true`);
+ assert.equal(await evaluate(`doc.getState().value.value.parameters[0]`),.25);assert.match(await evaluate(`aceEditor().getValue()`),/# Authoring comments/);
+ const handle='.galaxy-edit-handles [data-handle="'+await evaluate('id')+'"][data-role="parameter"][data-index="0"]';
+ await evaluate(`window.before=app.worldStore.getSnapshot();true`);await drag(handle,30,0,{cancel:true});assert.deepEqual(await evaluate('app.worldStore.getSnapshot()'),await evaluate('before'));
+ await drag(handle,0,30);assert.deepEqual(await evaluate('app.worldStore.getSnapshot()'),await evaluate('before'),'perpendicular movement does not change Sigma X');
+ await drag(handle,30,0);assert.ok(await evaluate(`doc.getState().value.value.parameters[0]>.25`));await evaluate(`app.commands.undo();true`);assert.deepEqual(await evaluate('app.worldStore.getSnapshot()'),await evaluate('before'));
+ await evaluate(`aceEditor().setValue('schemaVersion: [',-1);true`);await until(`field('Sigma X').disabled`);await evaluate(`doc.reload();true`);await until(`!field('Sigma X').disabled`);
+ await evaluate(`window.curveId=app.galaxyAuthoring.add('curve',gid);true`);await until(`!!document.querySelector('.galaxy-edit-handles [data-role="point"]')`);
+ const point='.galaxy-edit-handles [data-role="point"][data-part="body"][data-index="0"]';
+ await drag(point,25,10,{modifiers:2});assert.equal(await evaluate(`app.galaxyAuthoring.active`),false);assert.ok(await evaluate(`app.atlasDocuments.get('galaxyPart:'+curveId).getState().value.value.curve.points[0].position[0]!==-.3`));
+ await evaluate(`window.part=app.galaxyAuthoring.target(curveId).value;window.previousCount=part.curve.points.length;[...form().querySelectorAll('button')].find(b=>b.textContent==='Insert point').click();true`);assert.equal(await evaluate(`app.galaxyAuthoring.target(curveId).value.curve.points.length`),3);
+ await evaluate(`app.commands.undo();app.galaxyAuthoring.enableChannels(gid,'normalized');app.selectionState.setIds([gid]);true`);await until(`form().textContent.includes('Select a child')`);
+ await evaluate(`window.gas=app.galaxyAuthoring.add('gaussian',gid);const d=app.atlasDocuments.get('galaxyPart:'+gas);d.patch(['binding','weights'],{stellar:0,emission:1,dust:.2});true`);await until(`!!field('Source weight emission')`);assert.equal(await evaluate(`field('Source weight emission').value`),'1');
+ await evaluate(`const f=field('Population ID');f.value='young';f.dispatchEvent(new Event('input'));f.value='';f.dispatchEvent(new Event('input'));true`);assert.equal(await evaluate(`app.atlasDocuments.get('galaxyPart:'+gas).getState().value.binding.populationId??null`),null);
+ await evaluate(`window.beforePreview=app.galaxyScene.stats();const p=form().querySelector('[aria-label="Galaxy channel preview"]');p.value='dust';p.dispatchEvent(new Event('change'));if(app.galaxyScene.stats().revision!==beforePreview.revision||app.galaxyScene.stats().cache.started!==beforePreview.cache.started)throw Error('Channel preview invalidated density');true`);assert.equal(await evaluate(`app.galaxyScene.channelPreview()`),'dust');
+
+ await evaluate(`app.workspace.load({version:1,maximized:null,areas:[{id:'a',editor:'map',states:{map:{direction:'top',projection:'orthographic'}},x:0,y:0,width:.35,height:1},{id:'b',editor:'map',states:{map:{direction:'free',projection:'perspective'}},x:.35,y:0,width:.35,height:1},{id:'add',editor:'add',states:{},x:.7,y:0,width:.3,height:.5},{id:'galaxy',editor:'galaxy',states:{},x:.7,y:.5,width:.3,height:.5}]});app.commands.frameSelected();true`);
+ await until(`document.querySelectorAll('.galaxy-edit-handles').length===2&&!!document.querySelector('[data-galaxy-add="ring"]')`);
+ assert.equal(await evaluate(`document.querySelectorAll('.galaxy-edit-handles [data-handle="'+gas+'"][aria-pressed="true"]').length>=2`),true);
+ await evaluate(`document.querySelector('[data-galaxy-add="ring"]').click();true`);assert.equal(await evaluate(`app.galaxyAuthoring.pending().owner`),await evaluate('gas'));
+ const cursor=await evaluate(`(()=>{const r=document.querySelector('.map-view canvas').getBoundingClientRect();return {x:r.x+r.width*.3,y:r.y+r.height*.7};})()`);
+ await call('Input.dispatchMouseEvent',{type:'mouseMoved',...cursor});await call('Input.dispatchMouseEvent',{type:'mousePressed',...cursor,button:'right',buttons:2,clickCount:1});await call('Input.dispatchMouseEvent',{type:'mouseReleased',...cursor,button:'right',buttons:0,clickCount:1});
+ assert.equal(await evaluate(`app.galaxyAuthoring.target(app.selectionState.getIds()[0]).value.kind`),'ring');assert.equal(await evaluate(`app.galaxyAuthoring.pending()`),null);
+ await evaluate(`window.newRing=app.selectionState.getIds()[0];const data=new DataTransfer();data.setData('application/x-starmap-galaxy-part',JSON.stringify({kind:'bar',owner:gid}));const canvas=document.querySelectorAll('.map-view canvas')[1],r=canvas.getBoundingClientRect();canvas.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,clientX:r.x+r.width*.6,clientY:r.y+r.height*.6,dataTransfer:data}));true`);
+ assert.equal(await evaluate(`app.galaxyAuthoring.target(app.selectionState.getIds()[0]).value.name`),'bar');
+ await evaluate(`app.selectionState.setIds([newRing]);app.commands.frameSelected();true`);await until(`!!document.querySelector('.galaxy-edit-handles [data-role="rim"]')`);
+ await evaluate(`window.saved=app.worldStore.getSnapshot();true`);await drag('.galaxy-edit-handles [data-role="rim"]',20,15,{cancel:true});assert.deepEqual(await evaluate(`app.worldStore.getSnapshot()`),await evaluate('saved'));
+ await evaluate(`(async()=>{const p=await import('/scripts/projectData.js');app.commands.openProject(p.parseProject(p.serializeProject(saved)));app.selectionState.setIds([newRing]);})()`);
+ assert.equal(await evaluate(`app.galaxyAuthoring.target(newRing).value.kind`),'ring');
+ await evaluate(`window.spiralId=app.galaxyAuthoring.add('spiral',gid);app.commands.frameSelected();true`);await until(`!!field('Outer radius')`);
+ await evaluate(`(()=>{const input=field('Outer radius');input.value='25';input.dispatchEvent(new Event('input'));return true;})()`);
+ assert.equal(await evaluate(`app.galaxyAuthoring.target(spiralId).value.radius`),25);
+ await until(`!!document.querySelector('.galaxy-edit-handles [data-handle="'+spiralId+'"][data-role="radius"]')`);
+ assert.equal(await evaluate(`document.querySelector('.galaxy-edit-handles [data-handle="'+spiralId+'"][data-role="radius"]').getAttribute('data-max')`),'Infinity');
+ await evaluate(`app.commands.undo();true`);assert.equal(await evaluate(`app.galaxyAuthoring.target(spiralId).value.radius`),1);await evaluate(`app.commands.redo();true`);
+ await evaluate(`window.diskId=app.galaxyAuthoring.add('disk',gid);true`);await until(`!!field('Radial scale')`);
+ await evaluate(`(()=>{const input=field('Radial scale');input.value='25';input.dispatchEvent(new Event('input'));return true;})()`);assert.equal(await evaluate(`app.galaxyAuthoring.target(diskId).value.parameters[0]`),25);
+ assert.equal(await evaluate(`app.galaxyAuthoring.active`),false);assert.deepEqual(browser.errors,[]);console.log('PASS P05c: real editor/Ace sync, comments, trusted handle commit/cancel/undo, invalid draft recovery, curve gesture/topology, channel binding/preview, cross-view selection, Add placement/drop, large dimensions and spiral radius, reopen');
+}finally{await browser.close();}

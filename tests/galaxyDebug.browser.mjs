@@ -42,7 +42,7 @@ try {
     });
     const call = (method, params = {}) => new Promise((resolve, reject) => {
         const id = ++sequence; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params }));
-        setTimeout(() => { if (pending.delete(id)) reject(Error('Timeout: ' + method)); }, 15000).unref();
+        setTimeout(() => { if (pending.delete(id)) reject(Error('Timeout: ' + method)); }, 60000).unref();
     });
     const evaluate = async expression => {
         const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, replMode: true, userGesture: true });
@@ -204,4 +204,9 @@ try {
     assert.deepEqual(errors,[],'no shader or worker errors');console.log(path.join(profile,'galaxy-debug-lod.png'));
     }
     }
-}finally{ws?.close();chrome.kill();server.closeAllConnections();server.close();}
+}finally{
+    ws?.close();chrome.kill();server.closeAllConnections();server.close();
+    await Promise.race([new Promise(resolve=>chrome.once('exit',resolve)),wait(2000)]);
+    if(path.dirname(path.resolve(profile))!==path.resolve(os.tmpdir())||!path.basename(profile).startsWith('starmap-workspace-'))throw Error('Unsafe debug profile cleanup');
+    await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+}

@@ -200,3 +200,17 @@ test('camera surface zoom follows replaced controls and yields to edits and disp
     current.controls.enabled=true;events.abort();assert.equal(wheel().defaultPrevented,false);assert.equal(current.camera.zoom,expected);
     binding.dispose();
 });
+
+
+test('point channel handles are bounded scalar parameters over one exclusive atomic binding',()=>{
+    let value={position:[1,2,3],channels:{density:1,gas:.3}},commits=0;
+    const point=createChannelPointController({read:()=>value,preview:v=>{value=v;},commit:()=>{commits++;}});
+    const density=point.channel('density',{min:-4,max:4}),gas=point.channel('gas',{min:0,max:1});
+    density.begin();assert.throws(()=>gas.begin());assert.throws(()=>point.begin());
+    density.update(-2);point.setChannel('gas',.6);density.commit();
+    assert.deepEqual(value,{position:[1,2,3],channels:{density:-2,gas:.6}});assert.equal(commits,1);
+    density.begin();density.update(3);assert.throws(()=>density.update(5));
+    assert.deepEqual(value.channels,{density:-2,gas:.6});assert.equal(point.active,false);
+    gas.begin();gas.update(.9);point.dispose();assert.equal(value.channels.gas,.6);
+    assert.throws(()=>point.channel('missing'));assert.equal(commits,1);
+});

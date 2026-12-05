@@ -71,7 +71,7 @@ test('invalid drafts protect only overlapping targets; invalid Scene still prote
   s.history.execute('place',()=>s.store.addCelestialObject('Star','star',{x:1,y:2,z:3},'galaxy',null));
   const material=s.docs.create('material');assert.ok(material.startsWith('material:'));
   const a=s.store.getSnapshot().atlas;a.styles[0].name='Overwritten';assert.throws(()=>s.commands.editAtlas(a),/Finish the draft/);assert.equal(doc.getState().dirty,true);
-  assert.throws(()=>s.history.undo(),/drafts/);assert.throws(()=>doc.patch(['name'],'Form overwrite'),/draft/);
+  s.history.undo();assert.equal(s.store.getSnapshot().atlas.materials?.length??0,0);s.history.undo();assert.equal(s.store.getEntities().length,0);assert.equal(doc.getState().text,'schemaVersion: [');s.history.redo();assert.equal(s.store.getEntities().length,1);s.history.undo();assert.throws(()=>s.history.undo(),/draft for/);assert.throws(()=>doc.patch(['name'],'Form overwrite'),/draft/);
   doc.reload();const draft=s.scene.exportDraft();draft.text='Locations: [';draft.dirty=true;s.scene.restoreDraft(draft);
   assert.throws(()=>s.history.execute('place',()=>s.store.addCelestialObject('Blocked','star',{x:0,y:0,z:0},'galaxy',null)),/incomplete YAML/);
   const atlas=s.store.getSnapshot().atlas;atlas.styles[0].name='Separate style';s.commands.editAtlas(atlas);assert.equal(s.scene.exportDraft().text,'Locations: [');
@@ -152,7 +152,7 @@ test('deleting an active material restores default atomically and undo restores 
   const key=s.docs.create('material'),doc=s.docs.get(key);
   doc.changeText('# Custom pigment\n'+doc.getState().text);assert.equal(doc.flush(),true);
   const before=s.store.getSnapshot();assert.equal(s.docs.remove(key),'material:builtin:watercolor');
-  assert.equal(s.store.getSnapshot().atlas.activeMaterialId,'builtin:watercolor');assert.equal(s.store.getSnapshot().atlas.materials.length,0);assert.equal(s.store.getSnapshot().atlas.sources[key],undefined);assert.equal(doc.getState().missing,true);
+  assert.equal(s.store.getSnapshot().atlas.activeMaterialId,'builtin:watercolor');assert.equal(s.store.getSnapshot().atlas.materials?.length??0,0);assert.equal(s.store.getSnapshot().atlas.sources[key],undefined);assert.equal(doc.getState().missing,true);
   s.history.undo();assert.deepEqual(s.store.getSnapshot(),before);assert.match(doc.getState().text,/# Custom pigment/);
   s.history.redo();assert.equal(doc.getState().missing,true);
   assert.throws(()=>s.docs.remove('material:builtin:watercolor'),/Built-in/);

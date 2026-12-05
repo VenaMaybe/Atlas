@@ -15,7 +15,7 @@ function curveIndex(segments){const min=[0,1,2].map(i=>Math.min(...segments.map(
     if(segments.length<=4)return {min,max,segments,children:[]};const axis=max.map((n,i)=>n-min[i]).reduce((best,n,i,a)=>n>a[best]?i:best,0),sorted=segments.slice().sort((a,b)=>(a.min[axis]+a.max[axis])-(b.min[axis]+b.max[axis])),half=sorted.length>>1;
     return {min,max,segments:[],children:[curveIndex(sorted.slice(0,half)),curveIndex(sorted.slice(half))]};}
 /** @param {number[]} a @param {number[]} b */const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0);
-/** @param {number[]} v @returns {Vector} */const normalize=v=>{const n=Math.hypot(...v);return n>1e-10?/** @type {Vector} */(v.map(x=>x/n)):[1,0,0];};
+/** @param {number[]} v @returns {Vector} */const normalize=v=>{const n=Math.hypot(...v);return n>0?/** @type {Vector} */(v.map(x=>x/n)):[1,0,0];};
 /** @param {number[]} a @param {number[]} b @returns {Vector} */const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /** Deterministic uniform Catmull–Rom, six bounded chords per control interval.
  * Profiles use smoothstep over each control interval; sampled chord endpoints interpolate
@@ -35,7 +35,7 @@ export function curveSegments(curve){
     /** @type {Vector|null} */let across=null;let along=0;
     for(let i=0;i<(curve.closed?n:n-1);i++)for(let j=0;j<curveSubdivisions;j++){
         const a=sample(i,j/curveSubdivisions),b=sample(i,(j+1)/curveSubdivisions),delta=b.position.map((v,k)=>v-a.position[k]),length=Math.hypot(...delta);
-        if(length<1e-8)continue;
+        if(length===0)continue;
         const tangent=normalize(delta);
         if(across){const old=/** @type {Vector} */(across),projection=old.map((v,k)=>v-dot(old,tangent)*tangent[k]);across=Math.hypot(...projection)>1e-6?normalize(projection):null;}
         if(!across)across=normalize(cross(Math.abs(tangent[1])<0.95?[0,1,0]:[0,0,1],tangent));

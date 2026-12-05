@@ -20,7 +20,7 @@ try{
   await until(`!doc.getState().dirty&&${field}.value===${JSON.stringify(String(yamlValue))}`);
   assert.equal(await evaluate(`editors().every(e=>e.getValue()===doc.getState().text&&!e.getReadOnly())`),true,kind+' YAML is shared and writable');
   assert.equal(await evaluate(`[...form().querySelectorAll('button')].some(b=>['Apply','Cancel','Apply YAML draft'].includes(b.textContent))`),false,'no staged form workflow');
-  await evaluate(`window.before=app.worldStore.getSnapshot();(()=>{const input=${field};input.value=${JSON.stringify(kind==='style'?'#fedcba':kind==='material'?'.5':'Intermediate')};input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));input.value=${JSON.stringify(String(formValue))};input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));return true;})()`);
+  await evaluate(`window.before=app.worldStore.getSnapshot();(()=>{const input=${field};input.focus();input.value=${JSON.stringify(kind==='style'?'#fedcba':kind==='material'?'.5':'Intermediate')};input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));input.value=${JSON.stringify(String(formValue))};input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));return true;})()`);
   assert.equal(await evaluate(`doc.getState().dirty||doc.getState().preview`),false,kind+' setting is committed immediately');
   assert.equal(await evaluate(`editors().every(e=>e.getValue()===doc.getState().text&&e.getValue().includes(${JSON.stringify(String(formValue))})&&!e.getReadOnly())`),true);
   assert.match(await evaluate(`doc.getState().text`),/# Keep live comments/);

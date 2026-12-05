@@ -1,3 +1,5 @@
+@import url("libraries/ui/tilePalette.css");
+
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--workspace-content, #1e1e1e); color-scheme: dark; }
 #map-workspace { width: 100%; height: 100dvh; }
 .map-view { --map-axis-x-color: #df7279; width: 100%; height: 100%; overflow: hidden; }
@@ -34,17 +36,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .map-axis-gizmo text { font: 8px sans-serif; pointer-events: none; }
 .map-axis-gizmo line { pointer-events: none; }
 .map-camera-header [hidden] { display: none !important; }
-/* The local Material Symbols subset does not include Add. */
-#map-workspace .area-editor-icon[data-icon="add"]::before,
-.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="add"]::before { content: '+'; font-family: var(--workspace-font); font-size: 16px; }
 .map-drop-target::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--workspace-active-tab); background: #007acc18; pointer-events: none; }
 .add-editor { height: 100%; overflow: auto; padding: 10px; box-sizing: border-box; color: var(--workspace-text); background: var(--workspace-content); }
-.add-shelf { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 8px; }
-.add-object { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 76px; padding: 7px 5px 5px; border: 1px solid transparent; border-radius: 0; color: inherit; background: #181818; font: inherit; font-size: 10px; overflow-wrap: anywhere; cursor: grab; }
-.add-object:hover { background: var(--workspace-icon-hover); border-color: var(--workspace-border); }
-.add-object[aria-pressed="true"] { border-color: var(--workspace-active-tab); background: var(--workspace-dropdown-selection); }
-.add-object:focus-visible { outline: 1px solid var(--workspace-active-tab); outline-offset: 2px; }
-.add-object:active { cursor: grabbing; }
 .place-shelf { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 .place-object { width: 100%; box-sizing: border-box; }
 .place-object:disabled { opacity: 0.5; cursor: default; }
@@ -80,23 +73,18 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .yaml-workspace-editor .yaml-font-tools button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 19px; color: var(--workspace-text); }
 .yaml-workspace-editor .yaml-font-tools { position: relative; z-index: 41; }
 .yaml-workspace-editor .yaml-font-tools button[aria-pressed="true"] { background: var(--workspace-icon-hover); }
-/* Place uses the bundled Material Icons glyph. A block removes the surrounding
+/* Place uses the shared Material Symbols font. A block removes the surrounding
    text baseline/line-box gap so the workspace can center the glyph itself. */
 #map-workspace [data-icon="place"]::before,
 .workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="place"]::before,
 #map-workspace [data-icon="move_to_inbox"]::before,
-.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="move_to_inbox"]::before { font-family: "Material Icons"; display: block; }
+.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="move_to_inbox"]::before { display: block; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-export-scene, [data-yaml-element="yaml-export-scene"], #yaml-copy-scene, [data-yaml-element="yaml-copy-scene"], #yaml-format, [data-yaml-element="yaml-format"]) { font: inherit; font-size: 10px; margin: 2px 4px; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-scene-status, [data-yaml-element="yaml-scene-status"]) { flex-shrink: 0; max-height: 25%; overflow: auto; margin: 0; text-align: left; font: inherit; font-size: 10px; padding: 2px 6px; }
 .yaml-workspace-editor .yaml-validation { flex: 0 1 220px; min-height: 80px; overflow: auto; }
 .yaml-workspace-editor .yaml-panel :is(#yaml-output, [data-yaml-element="yaml-output"]) { height: 180px; }
 .yaml-workspace-editor [data-yaml-element="yaml-match"] { max-height: 140px; overflow: auto; flex-shrink: 0; }
 
-#map-workspace .area-editor-icon[data-icon="palette"]::before,
-.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="palette"]::before { content: '◐'; font-family: var(--workspace-font); font-size: 14px; }
-/* These symbols are absent from the bundled Material Symbols subset. */
-#map-workspace .area-editor-icon[data-icon="science"]::before,
-.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="science"]::before { content: '\2699'; font-family: 'Segoe UI Symbol', sans-serif; font-size: 14px; }
 .theme-editor { padding: 12px; box-sizing: border-box; color: var(--workspace-text); background: var(--workspace-content); }
 .theme-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
 .theme-row > span { min-width: 32px; font-weight: 500; }
@@ -109,6 +97,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 
 /* Application colors override the workspace tokens, including its portalled menus. */
 html[data-map-theme="light"], html[data-map-theme="light"] :is(.blender-workspace, .workspace-shell, .area-menu, .workspace-dropdown-menu) {
+    --tile-background: #eeeee7;
     --workspace-content: #faf9f5;
     --workspace-header: #eceee9;
     --workspace-inactive-tab: #e2e7e2;
@@ -153,9 +142,6 @@ html[data-atlas-theme="light"] .map-axis-gizmo [data-direction="front"] { --map-
 html[data-atlas-theme="light"] .map-axis-gizmo [data-direction] :is(circle, line) { stroke: var(--map-axis-color); }
 html[data-atlas-theme="light"] .map-axis-gizmo [data-reverse="true"] text { fill: var(--map-axis-color); }
 html[data-atlas-theme="light"] .map-axis-gizmo [role="button"]:is(:hover, :focus-visible) circle { stroke: #344b4e; }
-html[data-map-theme="light"] .add-object { background: #eeeee7; }
-html[data-map-theme="light"] .add-object:hover { background: var(--workspace-icon-hover); }
-html[data-map-theme="light"] .add-object[aria-pressed="true"] { background: var(--workspace-dropdown-selection); }
 html[data-map-theme="light"] .add-label-preview { color: #384c4d; }
 html[data-map-theme="light"] .add-celestialGroup-preview { background: #557e94; }
 html[data-map-theme="light"] .add-other-preview { color: #9163a2; }
@@ -200,8 +186,6 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_sc
 .render-settings-editor details { margin-top: 20px; border-top: 1px solid var(--workspace-border); padding-top: 10px; }
 .render-settings-editor summary { cursor: pointer; font-weight: 600; }
 .render-budget-input { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
-#map-workspace .area-editor-icon[data-icon="tune"]::before,
-.workspace-dropdown-menu[data-workspace-theme="visual-studio"] [data-icon="tune"]::before { content: '\2699'; font-family: 'Segoe UI Symbol', sans-serif; font-size: 14px; }
 
 .map-fps-status { left: auto; right: 12px; font-variant-numeric: tabular-nums; }
 
@@ -228,3 +212,33 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_sc
 .atlas-option-fields fieldset label { display:flex; align-items:center; gap:6px; margin:6px 0; flex-wrap:wrap; }
 .atlas-option-fields input[type="checkbox"], .atlas-option-fields input[type="color"] { flex:0 0 auto; min-width:0; }
 .atlas-option-fields input[type="color"] { width:40px; height:26px; padding:2px; }
+.galaxy-editor { overflow: auto; padding: 8px; }
+.galaxy-tree { display: flex; flex-direction: column; max-height: 35vh; overflow: auto; margin-bottom: 8px; }
+.galaxy-tree button { text-align: left; }
+.galaxy-tree [aria-selected="true"] { background: var(--workspace-accent, #236474); color: white; }
+.galaxy-editor label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 5px 0; }
+.galaxy-editor label input:not([type="checkbox"]), .galaxy-editor label select { min-width: 90px; max-width: 55%; }
+.galaxy-edit-handles { position: absolute; overflow: hidden; pointer-events: none; z-index: 4; }
+.galaxy-edit-handles .shape { fill: none; stroke: #76acb5; stroke-width: 1; opacity: .5; pointer-events: stroke; cursor: pointer; }
+.galaxy-edit-handles .shape.selected { stroke: #f2b648; opacity: 1; }
+.galaxy-edit-handles [data-handle]:not(.shape) { fill: #bddbe2; stroke: #18373c; stroke-width: 1; pointer-events: all; cursor: move; }
+.galaxy-edit-handles .channel { fill: #f2b648 !important; }
+.galaxy-edit-handles .spatial-stem { fill: none; stroke: #76acb5; opacity: .6; }
+.galaxy-edit-handles .spatial-footer { fill: none !important; stroke: #76acb5 !important; }
+
+/* A selected Galaxy's coincident child guides must not steal its Move gesture. */
+.map-view[data-map-tool="move"] .galaxy-edit-handles[data-owner-selected="true"] [data-handle] { pointer-events: none; }
+
+.galaxy-edit-handles .guide { fill: none; stroke: #b295c9; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.galaxy-edit-handles text { fill: #d0e1e5; font: 10px system-ui, sans-serif; pointer-events: none; paint-order: stroke; stroke: #203238; stroke-width: 3px; stroke-linejoin: round; }
+
+.galaxy-edit-handles .channel-range { fill: none; stroke: #b295c9; stroke-width: 1; pointer-events: none; }
+
+.galaxy-edit-handles .channel-widget { --channel-color: #f2b648; }
+.galaxy-edit-handles .channel-widget .handle.channel, .galaxy-edit-handles .channel-widget .guide, .galaxy-edit-handles .channel-widget .channel-range, .galaxy-edit-handles .channel-widget .channel-range-fill { stroke: var(--channel-color); }
+.galaxy-edit-handles .channel-widget .channel-range-fill { fill: none; stroke-width: 4; opacity: .4; }
+.galaxy-edit-handles .channel-widget .range-label { fill: var(--channel-color); }
+
+/* Miniature density illustrations use the original object shelf tile layout. */
+.galaxy-add-shelf { margin-top: 12px; }
+.galaxy-palette-preview { display: block; }

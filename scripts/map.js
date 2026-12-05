@@ -16,6 +16,7 @@ import { createAtlasDocuments } from './atlasDocuments.js';
 import { createAtlasOptionsEditor } from './atlasOptionsEditor.js';
 import {createObjectPresentationEditor} from './objectPresentationEditor.js';
 import {createAtlasKeyEditor} from './atlasKeyEditor.js';
+import {createGalaxyEditor} from './galaxyEditor.js';
 import {mapSessionAddress,createLiveMapSession} from './liveMapSession.js';
 
 // Composition root: one world and independent map cameras inside a movable workspace.
@@ -23,9 +24,11 @@ const host = document.getElementById('map-workspace');
 if (!host) throw new Error('Missing map workspace.');
 const status = document.getElementById('workspace-status');
 /** @param {string} message */
-function report(message) { if (status) status.textContent = message; }
+function report(message){if(status)status.textContent=message;}
+/** @param {unknown} error */
+function reportError(error){report(error instanceof Error?error.message:String(error));}
 const theme = createMapTheme();
-const session = createMapScene(report);
+const session = createMapScene(report,reportError);
 const applyTheme = () => session.setTheme(theme.get('atlas'));
 applyTheme();
 const unsubscribeTheme = theme.subscribe(scope => { if (scope === 'atlas') applyTheme(); });
@@ -42,20 +45,22 @@ try {
 }catch{report('Popout view seed unavailable. Using default views.');}
 
 /** @type {import('./editorUI.js').PanelActions} */
-const actions = { report, reportError: error => report(error instanceof Error ? error.message : String(error)),
+const actions = { report, reportError,
     run(action) { try { action(); } catch (error) { this.reportError(error); } }, hasDrafts: ()=>yamlDocument.hasDraft()||atlasDocuments.hasDraft() };
 const editors = createMapEditors(session);
-editors.theme = createThemeEditor(theme, session, actions);
-editors.galaxyTools = createGalaxyToolsTest(session);
-editors.renderSettings = createRenderSettingsEditor(session);
-editors.atlasStyle=createAtlasOptionsEditor('style',atlasDocuments,session,theme,actions);
-editors.material=createAtlasOptionsEditor('material',atlasDocuments,session,theme,actions);
-editors.objectPresentation=createObjectPresentationEditor(atlasDocuments,session);
-editors.atlasKey=createAtlasKeyEditor(session);
+editors.galaxy=createGalaxyEditor(session,atlasDocuments);
 editors.yaml = createYAMLWorkspaceEditor(yamlDocument, session.selection, actions, host => {
     const area = host.closest('.workspace-area');
     if (area instanceof HTMLElement && area.dataset.area) workspace.maximize(area.dataset.area);
 },atlasDocuments,session.commands);
+// Editor registration order is also the type menu order: scene, appearance, then diagnostics.
+editors.atlasStyle=createAtlasOptionsEditor('style',atlasDocuments,session,theme,actions);
+editors.material=createAtlasOptionsEditor('material',atlasDocuments,session,theme,actions);
+editors.objectPresentation=createObjectPresentationEditor(atlasDocuments,session);
+editors.atlasKey=createAtlasKeyEditor(session);
+editors.theme = createThemeEditor(theme, session, actions);
+editors.renderSettings = createRenderSettingsEditor(session);
+editors.galaxyTools = createGalaxyToolsTest(session);
 const defaultLayout = readLayout({ version: 1, maximized: null, areas: [
     { id: 'top', editor: 'map', states: { map: { direction: 'top', projection: 'orthographic' } }, x: 0, y: 0, width: 0.5, height: 0.5 },
     { id: 'front', editor: 'map', states: { map: { direction: 'front', projection: 'orthographic' } }, x: 0, y: 0.5, width: 0.5, height: 0.5 },
@@ -125,12 +130,12 @@ projectPicker.addEventListener('change',async()=>{
 },{signal:fileEvents.signal});
 const shortcuts = createEditorShortcuts({ commands: session.commands, save: saveProject, open:()=>projectPicker.click(),
     navigateView: session.navigateView,
-    actions, toolState: session.toolState
+    actions, history:session.history, toolState: session.toolState
 });
 
 // Stable integration points for the next editor panels. World state never lives in a window.
 export const { store: worldStore, context: editingContext, selection: selectionState,
-    history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, rendering: mapRendering } = session;
+    history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, rendering: mapRendering } = session;
 export { workspace };
 /** @param {string} id */
 export function focusOnEntity(id) { commands.focusEntity(id); }

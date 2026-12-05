@@ -1,4 +1,5 @@
 // @ts-check
+import {shouldSyncDocumentInput} from './liveDocumentForm.js';
 import {labelContents,fontFamilies} from '../libraries/atlas/typography.js';
 /** @param {HTMLElement} host @param {AbortSignal} signal @param {(key:string,value:unknown)=>void} change */
 export function createTypographyControls(host,signal,change){
@@ -16,6 +17,6 @@ export function createTypographyControls(host,signal,change){
  const reset=document.createElement('button');reset.type='button';reset.textContent='Inherit typography';group.append(reset);reset.addEventListener('click',()=>change('',undefined),{signal});
  return {
   /** @param {import('../libraries/atlas/typography.js').Typography} style @param {boolean} blocked */
-  sync(style,blocked){for(const [key,input]of fields){if(document.activeElement!==input)input.value=String(style[/** @type {keyof typeof style} */(key)]);input.disabled=blocked;}for(const [key,input]of contents){input.checked=style.content.includes(key);input.disabled=blocked;}reset.disabled=blocked;}
+  sync(style,blocked){for(const [key,input]of fields){if(shouldSyncDocumentInput(input))input.value=String(style[/** @type {keyof typeof style} */(key)]);input.disabled=blocked;}for(const [key,input]of contents){input.checked=style.content.includes(key);input.disabled=blocked;}reset.disabled=blocked;}
  };
 }

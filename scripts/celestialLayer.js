@@ -16,6 +16,7 @@ import { groupPickTargets } from './groupPicking.js';
 import {defaultGuides} from '../libraries/atlas/guides.js';
 import {defaultLabels,labelAllowed} from '../libraries/atlas/labels.js';
 import {createAtlasLabelLayout} from './atlasLabelLayout.js';
+import {resolveGalaxyTarget} from './galaxyTargets.js';
 /** @typedef {()=>{guides:import('../libraries/atlas/guides.js').Guides,visibility:{stems:boolean,footprints:boolean}}} GuideResolver */
 
 /** Render the entire celestial scene. Focus is deliberately absent from visibility decisions.
@@ -94,7 +95,7 @@ export function createCelestialLayer(scene, store, context, selection, settings 
         for (const [key, entry] of visuals) {
             if (!remaining.has(key)) { entry.visual.dispose(); visuals.delete(key); }
         }
-        selection.setIds(selection.getIds().filter(id => store.getEntity(id)));
+        selection.setIds(selection.getIds().filter(id => store.getEntity(id)||resolveGalaxyTarget(project,id)));
         updateSelection();
     }
 

@@ -1,4 +1,5 @@
 // @ts-check
+import {spiralArmProfile} from './spiral.js';
 // Galaxy structure is data. It has no dependency on Three.js, cameras or pigment.
 /** @typedef {{shape: string, seed: number, arms: number, winding: number, width: number, thickness: number, bulge: number, irregularity: number}} Structure */
 /** @typedef {{x: number, y: number, z: number, radius: number, amount: number}} Brush */
@@ -43,9 +44,7 @@ export function densityAt(x, y, z, p) {
         shape = Math.exp(-0.5 * ((r - 0.57 + coarse * p.irregularity * 0.1) / p.width) ** 2) * height;
     } else {
         const phase = Math.atan2(z, x) - Math.log(Math.max(r, 0.07)) * p.winding + coarse * p.irregularity * 0.8;
-        const offset = Math.atan2(Math.sin(phase * p.arms), Math.cos(phase * p.arms)) / p.arms;
-        const distance = Math.abs(offset) * Math.max(r, 0.1);
-        const arm = Math.exp(-0.5 * (distance / (p.width * (0.45 + 0.65 * r))) ** 2);
+        const arm = spiralArmProfile(phase,p.arms,Math.max(r,0.1)/(p.width*(0.45+0.65*r)));
         shape = (arm * 0.82 + 0.055 * Math.exp(-r * 2)) * height * (0.65 + 0.35 * r);
     }
     const mottling = 0.65 + coarse * p.irregularity * 0.7 + fine * 0.35;

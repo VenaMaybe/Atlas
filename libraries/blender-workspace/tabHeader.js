@@ -3,6 +3,7 @@
 /** Inline tabs and their draggable overflow list. Layout mutations belong to workspace.js.
  * @param {HTMLElement} header @param {HTMLElement} editorSelector
  * @param {{areaId: string, theme: () => string, label: (tab: EditorTab) => string,
+ * icon: (tab: EditorTab) => {symbol?: string, glyph: string},
  * select: (id: string) => void, typeMenu: (id: string) => void, close: (id: string) => void, rename: (id: string, title: string) => void,
  * drag: (event: DragEvent, id: string) => void, dragEnd: () => void}} options */
 export function createTabHeader(header, editorSelector, options) {
@@ -47,6 +48,13 @@ export function createTabHeader(header, editorSelector, options) {
         }
         const label = document.createElement('span'); label.className = 'area-tab-label'; label.textContent = options.label(tab);
         const close = document.createElement('span'); close.className = 'area-tab-close'; close.textContent = '×'; close.setAttribute('aria-hidden', 'true');
+        if (!inMenu) {
+            const definition = options.icon(tab);
+            const icon = document.createElement('span'); icon.className = 'area-tab-icon';
+            icon.setAttribute('aria-hidden', 'true'); icon.textContent = definition.glyph;
+            if (definition.symbol) icon.dataset.icon = definition.symbol;
+            item.append(icon);
+        }
         item.append(label);
         if (!inMenu) {
             const arrow = document.createElement('span'); arrow.className = 'area-tab-arrow'; arrow.textContent = '▾';
@@ -158,7 +166,7 @@ export function createTabHeader(header, editorSelector, options) {
     return {
         /** @param {EditorTab[]} next @param {string} selected */
         render(next, selected) {
-            const signature = JSON.stringify(next.map(tab => [tab.id, options.label(tab)])) + selected;
+            const signature = JSON.stringify(next.map(tab => [tab.id, options.label(tab), options.icon(tab)])) + selected;
             if (strip.dataset.signature !== signature) {
                 tabEvents.abort(); tabEvents = new AbortController();
                 closeMenu(); tabs = next; active = selected; strip.dataset.signature = signature;

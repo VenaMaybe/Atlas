@@ -88,6 +88,8 @@ export function createHistory(store, selection) {
     return { execute, undo, redo, clear, subscribe, beforeCommit,beforeAction,getDomain:()=>domain,
         exportState:()=>packHistory(past,future),
         /** @param {{past:Entry[],future:Entry[]}} state */restoreState(state){past.splice(0,past.length,...state.past);future.splice(0,future.length,...state.future);notify();},
+        /** Prospective snapshot for guards during undo/redo, copied so guards cannot mutate history. */
+        getReplaySnapshot(){const next=domain==='undo'?past.at(-1)?.before:domain==='redo'?future.at(-1)?.after:null;return next?structuredClone(next):null;},
         getState: () => ({ undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }) };
 }
 /** @typedef {ReturnType<typeof createHistory>} History */

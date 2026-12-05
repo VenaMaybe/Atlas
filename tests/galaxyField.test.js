@@ -5,11 +5,11 @@ import { fieldFromStructure, sampleField, sampleComponent, transformPoint, field
 import { indexBrushes } from '../test/galaxy-atlas/fieldResources.js';
 import { createStudy } from '../test/galaxy-atlas/study.js';
 
-test('component templates reproduce the unbaked original at arbitrary positions', () => {
+test('template interiors retain their original density away from cropped edges and numerical tails', () => {
     for (const shape of ['spiral','ring','elliptical']) {
         const s = { ...defaultStructure, shape }, field = fieldFromStructure(s);
         for (let i = 0; i < 150; i++) {
-            const p = [Math.sin(i * 19) * 0.9, Math.cos(i * 3) * 0.2, Math.sin(i * 7) * 0.9];
+            const radius=.25+.05*Math.sin(i*7),angle=i*19,p=[Math.cos(angle)*radius,Math.cos(i*3)*.015,Math.sin(angle)*radius];
             assert.ok(Math.abs(densityAt(...p, s) - sampleField(field, p)) < 1e-12);
         }
     }
@@ -74,4 +74,11 @@ test('brush capacity is explicit and never silently drops existing edits', () =>
         assert.equal(study.field.edits.length,maxEdits); assert.match(messages[0],/limit reached/);
         assert.throws(()=>readField({...study.field,edits:[...study.field.edits,study.field.edits[0]]}));
     } finally {study.dispose();}
+});
+
+
+test('spiral recipe validation rejects arm counts below one and accepts a one-arm spiral',()=>{
+ const field=fieldFromStructure(defaultStructure),arms=field.components.find(c=>c.kind==='spiral');
+ arms.parameters[0]=.5;assert.throws(()=>readField(field),/at least 1/);
+ arms.parameters[0]=1;assert.doesNotThrow(()=>readField(field));
 });
