@@ -4,6 +4,8 @@ Status: P00-P05 complete. P06, material renderers with interior views, is the ne
 
 Renderer follow-up: [December 4 investigation](renderer-investigation.md) reproduces the reported artifacts and records fractional-arm seams, contour/sampling instability, LOD planning limits and motion-preview behavior. Seam-free fractional arm profiles and sampling improvements are implemented; residual tilted-camera contour ripple remains open. The investigation did not rewrite the live scene or advance P06.
 
+Scene authoring follow-up (December 7): new density shapes and operations are independent scene objects, placed at scene root or in the currently entered celestial group. Explicit operation targets are separate from membership. Ordinary groups remain composable with stars and nested groups; old group-owned recipes remain readable for compatibility. Placement now previews screen-relative editing outlines and allows right/left drag sizing, Shift precision and wheel height. See the main [README](../readme.md#map-workspace) and `tests/galaxyOwnership.*` for behavior and acceptance. The wash interpretation is unchanged; this does not implement P06 or procedural individual stars.
+
 Created: December 3, 2026. Planning baseline: the current `map2` source, its existing galaxy backend documentation, the Leuven Star Atlas article, and the user's reference images and annotations.
 
 Build a live, editable 3D atlas for artmaking and worldbuilding. Its working viewport should have the same considered symbols, typography, washes, contours, paths, and legends as its finished compositions. Light and dark are coordinated presentations of the same atlas. Exterior galaxy views and views from an observer inside a galaxy are equally important.

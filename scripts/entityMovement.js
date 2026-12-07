@@ -9,7 +9,7 @@ import {parseGalaxyTarget,rootGalaxyTargets,galaxyTargetPosition,setGalaxyTarget
  * @param {string[]} ids
  */
 export function createEntityMovePlan(project, ids) {
-    const refs=rootGalaxyTargets(project,ids),world=ids.filter(id=>!parseGalaxyTarget(id));
+    const refs=rootGalaxyTargets(project,ids.filter(id=>parseGalaxyTarget(id))),world=ids.filter(id=>!parseGalaxyTarget(id));
     if(!ids.some(id=>parseGalaxyTarget(id)))return createWorldMovePlan(project,ids);
     for(const id of ids.filter(id=>parseGalaxyTarget(id)))galaxyTargetPosition(project,id);
     const worldPlan=world.length?createWorldMovePlan(project,world):null,positions=new Map(refs.map(id=>[id,galaxyTargetPosition(project,id)]));

@@ -1,6 +1,7 @@
 // @ts-check
 import * as THREE from 'three';
 import {createSvgOverlay,bindPointerDrag,createSpatialPointDrag,createPlanePointDrag,projectParameterAxis,parameterDragFromHandle,projectPoint} from '../libraries/interaction/index.js';
+import {shapeGuides} from '../libraries/galaxy/shapeGuides.js';
 import {curveSegments} from '../libraries/galaxy/curve.js';
 import {galaxyChildren,resolveGalaxyTarget,parseGalaxyTarget,targetPoint,galaxyTargetPosition} from './galaxyTargets.js';
 import {getViewCanvas} from './viewSurface.js';
@@ -71,10 +72,7 @@ export function createGalaxyHandles(authoring,selection,context,report){
                             channel(child.id,origin,p.strength,'curve-strength','Point strength',0,4,60,i);
                         }});
                 }else{
-                    const a=c.parameters;
-                    if(c.kind==='spiral'){const radius=c.radius??1,low=Math.floor(a[0]),f=a[0]-low,t=f*f*(3-2*f);for(const [count,weight]of [[low,1-t],[low+1,t]]){if(weight===0)continue;for(let arm=0;arm<count;arm++)path(child.id,Array.from({length:64},(_,i)=>{const q=.07+i/63*.85,r=q*radius,angle=Math.log(q)*a[1]+arm/count*Math.PI*2;return world([r*Math.cos(angle),0,r*Math.sin(angle)]);}),false,weight);}path(child.id,Array.from({length:65},(_,i)=>world([Math.cos(i/64*Math.PI*2)*radius,0,Math.sin(i/64*Math.PI*2)*radius])),true);}
-                    else{const rx=c.kind==='gaussian'?a[0]:c.kind==='ring'?a[0]:a[0],rz=c.kind==='gaussian'?a[2]:rx;path(child.id,Array.from({length:65},(_,i)=>world([Math.cos(i/64*Math.PI*2)*rx,0,Math.sin(i/64*Math.PI*2)*rz])),true);
-                        if(c.kind==='gaussian')path(child.id,Array.from({length:65},(_,i)=>world([Math.cos(i/64*Math.PI*2)*rx,Math.sin(i/64*Math.PI*2)*a[1],0])),true);}
+                    for(const guide of shapeGuides(c))path(child.id,guide.points.map(world),guide.closed,guide.opacity);
                     if(selected.has(child.id)){
                         const a=c.parameters,origin=world([0,0,0]),rim=world([a[0],0,0]);
                         if(c.kind==='spiral'){const tip=world([1,0,0]);dimension(child.id,origin,tip.map((n,k)=>n-origin[k]),c.radius??1,'radius','Outer radius',0);}

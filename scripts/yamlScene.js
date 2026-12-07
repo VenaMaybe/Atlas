@@ -92,10 +92,11 @@ export function projectFromYAML(text, base = emptyProject()) {
             const common = { id, name: data.name, notes: data.info ?? '', tags: data.type, parentGroupId: parentId,
                 placed: p !== undefined && p !== null, position: p ?? { x: 0, y: 0, z: 0 }, spaceId, source: old?.source ?? null };
             if (classification.kind === 'celestialGroup') next.celestialGroups.push({ ...common, ...classification,
-                ...(classification.type === 'galaxy' ? { galaxy: old?.kind === 'celestialGroup' && old.type === 'galaxy' ? old.galaxy ?? templateGalaxy() : templateGalaxy() } : {}),
+                ...(old?.kind==='celestialGroup'&&old.density?{density:old.density}:old?.kind==='celestialGroup'&&old.galaxy?classification.type==='galaxy'?{galaxy:old.galaxy}:{density:old.galaxy}:classification.type==='galaxy'?{galaxy:templateGalaxy()}:{}),
                 displayMode: data.display ?? (old?.kind === 'celestialGroup' ? old.displayMode : 'inherit'),
                 primaryObjectIds: data.primaries ?? (old?.kind === 'celestialGroup' ? old.primaryObjectIds : []) });
             else next.celestialObjects.push({ ...common, ...classification,
+                ...(old?.kind==='celestialObject'&&old.density?{density:old.density,...(old.densityTarget===undefined?{}:{densityTarget:old.densityTarget})}:{}),
                 properties: { ...unknownProperties(), ...(data.physical ?? {}) } });
             const children = node.get('contains', true);
             if (data.contains !== undefined && data.contains !== null && !isSeq(children)) {

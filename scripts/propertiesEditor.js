@@ -1,4 +1,5 @@
 // @ts-check
+import {densityOf} from './densityOwnership.js';
 import {createSelectionState} from './selectionState.js';
 import {createDropdown} from '../libraries/blender-workspace/dropdown.js';
 import {createGalaxyEditor} from './galaxyEditor.js';
@@ -79,7 +80,7 @@ export function createPropertiesEditor(session,documents,theme,actions){return {
             const multi=following&&session.selection.getIds().length>1?` Showing the first of ${session.selection.getIds().length} selected items.`:'';
             scope.textContent=!target?'Select an object in the map or Scene Outliner, or choose a shared asset.':!exists?'This target was deleted. Choose another target or unpin to follow selection.':
                 kind==='style'?'Shared atlas style — edits apply wherever this style is used.':kind==='material'?'Shared density material — edits affect the atlas wash wherever this material is used.':part?'Density child — edits change this child in its owning field.':`Object properties — appearance overrides apply to this object.${multi}`;
-            const signature=JSON.stringify([target,exists,entity?.kind,entity?.type,!!(entity?.kind==='celestialGroup'&&entity.galaxy)]);
+            const signature=JSON.stringify([target,exists,entity?.kind,entity?.type,!!(entity?.kind==='celestialGroup'&&densityOf(entity))]);
             if(signature===mounted)return;
             mounted=signature;
             sectionEvents.abort();sectionEvents=new AbortController();
@@ -88,7 +89,7 @@ export function createPropertiesEditor(session,documents,theme,actions){return {
             if(!exists)return;
             if(entity){
                 const content=section('object','Object and position',true);children.push(createEntityProperties(content,session,id));
-                if(entity.kind==='celestialGroup'&&entity.galaxy)mount(createGalaxyEditor(localSession,documents,{embedded:true}),section('density','Density field',true),{ownerId:id});
+                if(entity.kind==='celestialGroup'||densityOf(entity))mount(createGalaxyEditor(localSession,documents,{embedded:true}),section('density','Density field',true),{ownerId:id});
                 mount(createObjectPresentationEditor(documents,localSession,{embedded:true}),section('appearance','Appearance overrides'));
                 sharedLinks(section('shared','Shared styles and materials'));
             }else if(part){

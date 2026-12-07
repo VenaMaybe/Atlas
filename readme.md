@@ -93,7 +93,7 @@ Run `node tests/mapPopout.browser.mjs` for the real two-window acceptance check.
 
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).
 **Scene Outliner** provides a simple indented hierarchy of scene groups, objects and
-galaxy recipe children. Click a row to share selection with maps and inspectors; Up/Down
+density recipe children. Click a row to share selection with maps and inspectors; Up/Down
 and Home/End navigate the list. Multiple outliner windows follow the same selection.
 The **Properties** window follows the selected object or density child and shows relevant
 collapsible sections: identity/position/physical data, density parameters and appearance
@@ -107,7 +107,41 @@ positions show their coordinate-space units. Catalog provenance is read only.
 The former Galaxy editor, Object presentation, Atlas Style and Galaxy appearance window
 types migrate to Properties, including tiled/floating tabs and their saved asset targets.
 Their existing forms remain reusable inspectors over the same YAML documents and history.
-Hierarchy browsing and inspector consolidation do not change density recipe ownership.
+New density shapes, curves and operations are independent scene objects. At the scene
+root, **Add** places them directly at the root. Enter
+an ordinary celestial group to place objects inside it; selecting a group alone does
+not enter it. Groups may contain shapes, stars and nested groups in any combination.
+Grouping is organizational and does not create an extra density field or change the sum.
+Existing galaxy presets/recipes retain their compatible authoring data and evaluation.
+
+Choose a shape and hold the right mouse button for an immediate wire preview. Its editing outline
+starts about 160 screen pixels across, converted to physical size at the placement point.
+The preview uses the same editing outline shown after placement; conservative cache bounds and faint tails can extend beyond it. Drag right/left to enlarge/shrink it; Shift gives fine control. Wheel adjusts height as
+before. Release commits one undoable object; Escape cancels without creating records.
+Palette drag/drop also uses screen-relative sizing. Moving or zooming the camera afterward
+does not resize existing objects. **Field unit (ly)** in Properties exposes their saved scale.
+
+Operations and Void shapes have an explicit **Operation target**: a shape, celestial group
+or the whole scene. Scope is independent of the operation object's hierarchy parent.
+Group operations apply to the combined contribution once, including nested groups; child
+scopes run before ancestor scopes. Within one scope, scene object order defines operation
+order, including brush stamps. Earlier/Later changes that order. Independent channel-unit
+cohorts remain separate. A group targeted by an operation must be retargeted before it can
+be ungrouped; deleting a target deletes its dependent operations rather than broadening
+those operations to the whole scene. Ordinary groups without targeted operations can be
+freely grouped and ungrouped while preserving their shapes and physical positions.
+
+Project JSON is version **7**; versions 1-6 remain readable. Each native density object is
+an ordinary celestial object with one equation in `density`, optional `densityTarget`, and
+the usual ID, position and membership. It has no fabricated physical measurements. The
+backend compiles transient expression scopes only where operations need them; those are
+not authored groups or saved voxel data. Existing group `density`/`galaxy` recipes keep
+one authoritative payload and their original clamp/seed/channel semantics. The historical
+`galaxy:`/`galaxyPart:` document addresses remain compatible. New objects use their actual
+scene ID for selection, Properties, controller gestures and history.
+Run `node tests/galaxyOwnership.browser.mjs` for native placement, trusted sizing/precision/
+cancel gestures and actual GPU composition; `node --test tests/galaxyOwnership.test.js`
+checks nesting, scoped operations, movement, persistence and compatibility.
 Run `node tests/sceneOutliner.browser.mjs` to check hierarchy, selection, editing and undo.
 Run `node tests/properties.browser.mjs` for inspector follow/pin, scoped edits, inheritance,
 physical movement, undo and workspace restoration; migration unit tests are in `tests/atlasProperties.test.js`.
@@ -251,20 +285,20 @@ scale while preserving rotation. Ctrl-Space maximizes or restores the window wit
 Multiple galaxies and authored stars occupy the same world. Density contributions are
 summed and clamped before one cartographic pigment integration. Move a center with the
 existing **M** tool; its density follows the preview, cancellation and shared undo. No
-fictional star cloud or separate galaxy scene is created. There is no galaxy editing
-window yet; this phase supplies the template and persistent data model.
+fictional star cloud or separate galaxy scene is created. Inspect and edit the recipe's
+contributors through Properties and the Scene Outliner.
 
 **Ctrl/Cmd-S** downloads the normal project JSON; **Ctrl/Cmd-O** opens it from Map View.
 The clean YAML outline recognizes `[Galaxy]` and preserves matched procedural definitions
-when names or hierarchy change. Deleting or reclassifying the entry removes its density;
-undo restores it. Definitions are saved in project JSON, not embedded in YAML notes.
+when names or hierarchy change. Reclassifying a galaxy as an ordinary group preserves
+its density; deleting the group removes its field, and undo restores it. Definitions
+are saved in project JSON, not embedded in YAML notes.
 
-This version supports **eight galaxy groups**, each with its own lab component limits.
-Identical recipes share one GPU density cache. Physical size, center movement and camera
-navigation reuse that cache. Pigment retains up to 300,000 pixels and 112 samples per
-occupied ray interval while dragging; grid, text and handles keep their full resolution.
-The initial cache still has 128 x 48 x 128 samples; local high-resolution refinement and
-arbitrary astronomical scale transitions are not introduced by this integration.
+Density owners use the shared sparse density backend. Render Settings controls the
+density block budget, image pixel budget and sampling quality; Render Debug exposes
+cache and LOD diagnostics. Project capacity is separate from the amount of detail that
+can be resident at once. The fixed-volume limits in the original integration study
+below describe that earlier experiment.
 
 See [the implementation contracts and limits](test/galaxy-atlas/INTEGRATION.md).
 Run `node tests/mapGalaxy.browser.mjs` for placement, GPU overlap, movement, saving,

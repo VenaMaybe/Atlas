@@ -1,7 +1,7 @@
 // @ts-check
 import { getViewCanvas } from "./viewSurface.js";
 import { worldUnitsPerPixel } from "./screenSize.js";
-import { Vector3, Quaternion, Group } from "three";
+import { Vector3, Quaternion, Group, PerspectiveCamera } from "three";
 import { gridAppearance, groundRulerAppearance, createGroundRuler, createGridRulerLabel } from "./visualAssets.js";
 import { convertDistance } from "./units.js";
 import { cameraSpan } from "./mapCamera.js";
@@ -28,7 +28,7 @@ function smoothFade(start, end, value) {
 }
 
 /** Crossfade between the X/Z surface and its edge-on one-dimensional ruler.
- * @param {number} verticalDirection Absolute Y component of the camera's unit forward vector.
+ * @param {number} verticalDirection Y component of the unit viewing direction at the grid origin.
  */
 export function groundViewBlend(verticalDirection) {
     const radians = Math.PI / 180;
@@ -193,7 +193,13 @@ export function createGridController(grid, context) {
         for (const labels of edgeLabels.values()) for (const label of labels.values()) label.mesh.visible = false;
         edgeRoot.visible = false;
         if(!enabled){grid.visible=false;return;}
-        const blend = groundViewBlend(view.camera.getWorldDirection(new Vector3()).y);
+        // Perspective incidence belongs to the grid's origin/foot, which can be
+        // at a different height from the orbit target. Orthographic rays remain
+        // parallel regardless of the grid's position within the viewport.
+        const direction = view.camera instanceof PerspectiveCamera ?
+            context.getOrigin().sub(view.camera.getWorldPosition(new Vector3())).normalize() :
+            view.camera.getWorldDirection(new Vector3());
+        const blend = groundViewBlend(direction.y);
         grid.visible = blend.surface > 0;
         // Size the fade and subdivisions from the stable orbit scale. The fixed grid
         // origin can change depth or pass behind the camera during a pan or orbit.

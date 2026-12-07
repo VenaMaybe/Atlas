@@ -1,14 +1,14 @@
 // @ts-check
+import {densityOf,setDensity} from './densityOwnership.js';
 import { createCoordinateResolver, getDescendantIds, isEntityPlaced } from "./celestialScene.js";
 import { placementBehavior } from "./entityPlacement.js";
 import { convertDistance } from "./units.js";
 import { GALACTIC_SPACE_ID } from "./projectData.js";
 import { createEntityMovePlan } from './entityMovement.js';
-import { resolveGalaxies, galaxyWorldBounds } from './galaxyField.js';
+import { selectionBounds } from './selectionBounds.js';
 import {createFrameTool,createGroupNavigationTool} from '../libraries/interaction/tools/commandTools.js';
-import {parseGalaxyTarget,resolveGalaxyTarget,galaxyTargetPosition,targetPoint} from './galaxyTargets.js';
+import {parseGalaxyTarget,resolveGalaxyTarget,galaxyTargetPosition} from './galaxyTargets.js';
 import {removeParts} from '../libraries/galaxy/authoring.js';
-import {componentBounds} from '../libraries/galaxy/field.js';
 
 /** Shared world edits for tools, buttons and keyboard shortcuts. No DOM or mesh code.
  * @param {object} options
@@ -135,8 +135,8 @@ export function createEditorCommands({ store, selection, history, context, navig
         if (!ids.length) return 0;
         let count = 0;
         history.execute("delete celestial entities", () => {
-            const next=store.getSnapshot(),refs=ids.flatMap(id=>{const t=resolveGalaxyTarget(next,id);return t?[t]:[];});
-            for(const ownerId of new Set(refs.map(t=>t.owner.id))){const owner=next.celestialGroups.find(g=>g.id===ownerId);if(owner?.galaxy)owner.galaxy=removeParts(owner.galaxy,refs.filter(t=>t.owner.id===ownerId).map(t=>t.part));}
+            const next=store.getSnapshot(),refs=ids.flatMap(id=>{const t=resolveGalaxyTarget(next,id);return t&&!t.native?[t]:[];});
+            for(const ownerId of new Set(refs.map(t=>t.owner.id))){const owner=next.celestialGroups.find(g=>g.id===ownerId);const recipe=densityOf(owner);if(owner&&recipe)setDensity(owner,removeParts(recipe,refs.filter(t=>t.owner.id===ownerId).map(t=>t.part)));}
             if(refs.length)store.restoreSnapshot(next);
             const entities=ids.filter(id=>!parseGalaxyTarget(id));count=refs.length+(entities.length?store.removeEntities(entities):0);
             selection.clear();
@@ -186,22 +186,7 @@ export function createEditorCommands({ store, selection, history, context, navig
     }
     /** Deliberate framing, separate from focus and Space/reset. */
     const frameTool=createFrameTool({requireIdle,frameBounds:navigation.frameBounds,getBounds(){
-        const project = store.getSnapshot(), resolver = createCoordinateResolver(project);
-        const ids = new Set(selection.getIds());
-        const galaxies = resolveGalaxies(project).filter(g => ids.has(g.id));
-        const min = [Infinity,Infinity,Infinity], max = [-Infinity,-Infinity,-Infinity];
-        for(const id of ids){const t=resolveGalaxyTarget(project,id);if(!t)continue;const c=t.part.kind==='component'?t.recipe.field.components.find(c=>c.id===t.part.id):null;
-            const box=c?componentBounds(c):{min:[0,0,0],max:[0,0,0]};for(const x of [box.min[0],box.max[0]])for(const y of [box.min[1],box.max[1]])for(const z of [box.min[2],box.max[2]]){const p=c?targetPoint(project,id,[x,y,z]):Object.values(galaxyTargetPosition(project,id));p.forEach((n,i)=>{min[i]=Math.min(min[i],n);max[i]=Math.max(max[i],n);});}}
-        for (const galaxy of galaxies) {
-            const bounds = galaxyWorldBounds(galaxy);
-            bounds.min.forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],bounds.max[i]); });
-        }
-        for (const id of ids) if (!parseGalaxyTarget(id)&&isEntityPlaced(project,id) && !galaxies.some(g => g.id === id)) {
-            const p = resolver.positionOf(id);
-            [p.x,p.y,p.z].forEach((n,i) => { min[i] = Math.min(min[i],n); max[i] = Math.max(max[i],n); });
-        }
-        if (!Number.isFinite(min[0])) throw Error('Select a placed object to frame.');
-        return {min,max};
+        return selectionBounds(store.getSnapshot(), selection.getIds());
     }});
     const frameSelected=frameTool.execute;
 

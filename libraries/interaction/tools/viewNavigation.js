@@ -55,15 +55,19 @@ export function createViewNavigation(views,adapter){
             if (!direction.lengthSq()) direction.set(0,1,0);
             controls.target.copy(center);
             const aspect = Math.max(0.01,element.clientWidth/Math.max(1,element.clientHeight));
+            camera.updateMatrixWorld(true);
+            const inverseRotation=camera.quaternion.clone().invert();
+            const corners=[min[0],max[0]].flatMap(x=>[min[1],max[1]].flatMap(y=>[min[2],max[2]].map(z=>new THREE.Vector3(x,y,z).sub(center).applyQuaternion(inverseRotation))));
             if (camera instanceof THREE.OrthographicCamera) {
-                const height = radius*2.4/Math.min(1,aspect);
+                const height = Math.max(...corners.map(p=>Math.max(Math.abs(p.y),Math.abs(p.x)/aspect)))*2.4 || radius*2.4;
                 camera.zoom=1; camera.top=height/2;camera.bottom=-height/2;
                 camera.left=-height*aspect/2;camera.right=-camera.left;camera.userData.viewHeight=height;
                 camera.position.copy(center).addScaledVector(direction,radius*3);
             } else {
                 const halfFov=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/camera.zoom);
-                const angle=Math.min(halfFov,Math.atan(Math.tan(halfFov)*aspect));
-                camera.position.copy(center).addScaledVector(direction,radius*1.2/Math.sin(angle));
+                const tan=Math.tan(halfFov);
+                const distance=Math.max(...corners.map(p=>p.z+Math.max(camera.near*1.2,Math.abs(p.y)/tan*1.2,Math.abs(p.x)/(tan*aspect)*1.2)),radius*.01+camera.near);
+                camera.position.copy(center).addScaledVector(direction,distance);
             }
             camera.updateProjectionMatrix();controls.update();framed?.();controls.dispatchEvent({type:'end'});
         }

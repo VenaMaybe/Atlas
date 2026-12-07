@@ -6,9 +6,11 @@ import { createCoordinateResolver, isEntityPlaced } from './celestialScene.js';
 import { convertDistance } from './units.js';
 import {channelMode} from '../libraries/galaxy/channelLayout.js';
 import {channelUnits} from '../libraries/galaxy/channelModel.js';
+import {densityOf} from './densityOwnership.js';
+import {composeSceneOperations} from './sceneDensity.js';
 
 /** @typedef {import('./projectData.js').Position} Position */
-/** @typedef {{id:string, definition:import('../libraries/galaxy/definition.js').GalaxyDefinition,
+/** @typedef {{id:string, definition:import('../libraries/galaxy/definition.js').GalaxyDefinition & {sceneSources?:import('../libraries/galaxy/spatial.js').Source[]},
  * position:Position, fieldUnitRoot:number, bounds:{min:number[],max:number[]}}} WorldGalaxy */
 
 /** XYZ Euler transform, matching the canonical component convention.
@@ -35,20 +37,25 @@ export function worldToGalaxy(galaxy, p) {
         (p.y-galaxy.position.y)/galaxy.fieldUnitRoot, (p.z-galaxy.position.z)/galaxy.fieldUnitRoot], galaxy.definition.rotation, true);
 }
 
-/** No scene, renderer or hierarchy filtering; every placed galaxy contributes.
+/** No scene, renderer or hierarchy filtering; every placed field owner contributes.
  * @param {import('./projectData.js').Project} project
  * @param {Map<string,Position>|null} [previews] @returns {WorldGalaxy[]} */
-export function resolveGalaxies(project, previews = null) {
-    const groups = project.celestialGroups.filter(g => g.type === 'galaxy');
-    if (groups.length > maxGalaxies) throw Error(`This version supports up to ${maxGalaxies} galaxy groups; none were discarded.`);
+export function resolveDensityOwners(project, previews = null) {
+    const groups = [...project.celestialGroups,...project.celestialObjects.filter(o=>o.densityTarget===undefined&&!o.density?.field.components.some(c=>c.density<0))].filter(g => densityOf(g));
+    if (groups.length > maxGalaxies) throw Error(`This version supports up to ${maxGalaxies} density-owning groups; none were discarded.`);
     const resolver = createCoordinateResolver(project);
     return groups.filter(g => isEntityPlaced(project,g.id)).sort((a,b) => a.id.localeCompare(b.id)).map(group => {
-        if (!group.galaxy) throw Error('Galaxy group is missing its density definition.');
-        const bounds = operatorBounds(group.galaxy,fieldBounds(group.galaxy.field));
-        return { id: group.id, definition: group.galaxy, position: previews?.get(group.id) ?? resolver.positionOf(group.id),
-            fieldUnitRoot: convertDistance(group.galaxy.fieldUnitLy,'ly',resolver.rootUnit), bounds };
+        const definition=densityOf(group);if(!definition)throw Error('Missing density definition.');
+        const bounds = operatorBounds(definition,fieldBounds(definition.field));
+        return { id: group.id, definition, position: previews?.get(group.id) ?? resolver.positionOf(group.id),
+            fieldUnitRoot: convertDistance(definition.fieldUnitLy,'ly',resolver.rootUnit), bounds };
     });
 }
+/** Compile explicit scene operation scopes without making authored wrapper groups.
+ * @param {import('./projectData.js').Project} project @param {Map<string,Position>|null} [previews] */
+export function resolveGalaxies(project,previews=null){return composeSceneOperations(project,resolveDensityOwners(project,previews),previews);}
+/** Generic scene-field API; historical galaxy names remain compatible. */
+export const resolveDensityFields=resolveGalaxies;
 
 /** Canonical composition: each recipe retains its clamp/ordered edits, followed by
  * a world sum and clamp BEFORE integration/contours. Ownership order is irrelevant.

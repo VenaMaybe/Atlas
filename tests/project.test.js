@@ -21,7 +21,7 @@ test("JSON round trip preserves full numerical values, notes, string IDs and sou
     const id = imported.ids[0];
     store.updateEntity(id, { notes: "Worldbuilding edits", position: { x: 100000.12345678901, y: 0.00000000001234567, z: -2.3 } });
     const text = serializeProject(store.getSnapshot());
-    assert.ok(text.includes('\n  "version": 5'));
+    assert.ok(text.includes('\n  "version": 7'));
     const loaded = parseProject(text);
     assert.deepEqual(loaded, store.getSnapshot());
     assert.equal(loaded.celestialGroups[0].source.objectId, "90071992547409931234");
@@ -54,7 +54,7 @@ test("legacy snapshots gain explicit fictional conventions without changing coor
     const old = { version: 1, spaces: [{ id: "galaxy", name: "Old", unit: "ly", parentSystemId: null }],
         systems: [{ id: "a", spaceId: "galaxy", name: "Old star", position: { x: 1, y: 2, z: 3 } }] };
     const project = validateProject(old);
-    assert.equal(project.version, 5);
+    assert.equal(project.version, 7);
     assert.equal(project.spaces[0].frame, "custom");
     assert.equal(project.celestialGroups[0].notes, "");
     assert.deepEqual(project.celestialGroups[0].position, old.systems[0].position);

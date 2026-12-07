@@ -1,4 +1,5 @@
 // @ts-check
+import {densityOf} from './densityOwnership.js';
 import {pixelBudgetControl,depthControl} from './renderQualityControls.js';
 import { galaxyFixtures } from '../libraries/galaxy/fixtures.js';
 import { readGalaxyDefinition } from '../libraries/galaxy/definition.js';
@@ -8,6 +9,7 @@ import { convertDistance } from './units.js';
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
 export function createGalaxyToolsTest(session){return {label:'Render Debug',icon:'',symbol:'science',create(host){
     host.classList.add('galaxy-tools-test');host.dataset.editorUi='';const events=new AbortController(),title=document.createElement('h3');title.textContent='Galaxy backend controls';host.append(title);
+    const interpretation=document.createElement('p');interpretation.textContent='The density wash shows relative source strengths. It is not yet a physical lighting or dust-attenuation simulation.';host.append(interpretation);
     const message=document.createElement('p'),statistics=document.createElement('pre');statistics.setAttribute('aria-live','off');
     /** @param {string} label @param {()=>void} action */
     function button(label,action){const b=document.createElement('button');b.textContent=label;b.addEventListener('click',()=>{try{session.commands.requireIdle();action();message.textContent='';}catch(error){message.textContent=String(error);}},{signal:events.signal});host.append(b);return b;}
@@ -44,8 +46,8 @@ export function createGalaxyToolsTest(session){return {label:'Render Debug',icon
         session.history.execute('append galaxy fixture',()=>session.store.restoreSnapshot(project));session.selection.setIds(groups.map(g=>g.id));});
     button('Frame selected',()=>session.commands.frameSelected());
     const recipe=document.createElement('textarea');recipe.rows=12;recipe.setAttribute('aria-label','Selected galaxy recipe JSON');host.append(recipe);
-    button('Read selected recipe',()=>{const entity=session.store.getEntity(session.selection.getIds()[0]);if(entity?.kind!=='celestialGroup'||!entity.galaxy)throw Error('Select one Galaxy center.');recipe.value=JSON.stringify(entity.galaxy,null,2);});
-    button('Apply recipe JSON',()=>{const id=session.selection.getIds()[0],definition=readGalaxyDefinition(JSON.parse(recipe.value));session.commands.editEntity(id,{galaxy:definition});});
+    button('Read selected recipe',()=>{const entity=session.store.getEntity(session.selection.getIds()[0]);if(!entity||!densityOf(entity))throw Error('Select a density object or legacy field group.');recipe.value=JSON.stringify(densityOf(entity),null,2);});
+    button('Apply recipe JSON',()=>{const id=session.selection.getIds()[0],definition=readGalaxyDefinition(JSON.parse(recipe.value));const group=session.store.getEntity(id);if(!group)throw Error('Select a density object or group.');session.commands.editEntity(id,group.kind==='celestialGroup'&&group.galaxy?{galaxy:definition}:{density:definition});});
     button('Undo',session.commands.undo);button('Redo',session.commands.redo);
     const live=document.createElement('dl');live.dataset.galaxyCacheStats='';live.style.cssText='display:grid;grid-template-columns:1fr auto;gap:4px 12px';
     const rows=['Resident density blocks','Interior voxel samples','GPU density storage','Generation queue / active','Evicted blocks','Page requests per view'];

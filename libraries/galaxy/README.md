@@ -12,6 +12,24 @@ metadata, invalidation, worker pages and raw GPU probes. The current wash displa
 new fields as an explicit source-strength preview; physical transport is P06.
 Legacy recipes preserve their existing interpretation. Galaxy authoring UI is P05c.
 
+Field equations are not restricted to galaxies. `DensityDefinition` and
+`emptyDensityDefinition(fieldUnitLy)` describe an empty normalized field; historical
+`GalaxyDefinition`/`templateGalaxy` APIs remain available. Map2 project version 7 stores
+new shapes and operations as independent celestial objects. Each has its own position,
+physical scale and optional ordinary group membership, rather than a wrapper field group.
+`scripts/sceneDensity.js` compiles explicit shape/group/scene operation scopes into transient
+nested `sceneSources`. The CPU reference and worker producer use the same nested sampler,
+with original leaf seeds/clamps/calibration preserved. Numeric keys, support bounds and
+invalidation include the nested source transforms and signs. Those expression nodes are
+not persisted or exposed as extra Outliner groups. Ordinary hierarchy grouping alone
+creates no expression node and does not change the field.
+
+Old group-owned `density`/`galaxy` recipes remain readable and editable through the
+compatibility adapter in `scripts/densityOwnership.js`. `resolveDensityFields` collects
+both types into the same backend. `map.js` exposes `densityAuthoring` and `densityScene`;
+`densityAuthoring.add` creates independent objects, while `addRecipePart` explicitly edits
+legacy recipe children. The same interaction controllers serve both representations.
+
 During a window resize, `retainedProjection.js` maps the previous density image
 through the current camera lens instead of stretching it to fill the viewport.
 The same correction applies to retained debug overlays. Newly exposed rays stay

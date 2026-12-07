@@ -29,4 +29,4 @@ export function channelPreviewMetadata(recipe){const c=recipe.channels;return c?
 /** Include the numeric layout/version in all intrinsic and worker keys.
  * Physical positioning/rotation remain instance metadata.
  * @param {import('./operators.js').Recipe} recipe */
-export const numericRecipeKey=recipe=>JSON.stringify([recipe.field,recipe.groups,recipe.operators,recipe.emissivity,numericChannelModel(recipe.channels)]);
+export const numericRecipeKey=recipe=>JSON.stringify([recipe.field,recipe.groups,recipe.operators,recipe.emissivity,numericChannelModel(recipe.channels),recipe.sceneSources?.map(s=>[s.id,s.position,s.rotation,s.scale,s.bounds,s.key,s.sign])]);

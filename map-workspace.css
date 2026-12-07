@@ -261,6 +261,5 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_sc
 .galaxy-edit-handles .channel-widget .channel-range-fill { fill: none; stroke-width: 4; opacity: .4; }
 .galaxy-edit-handles .channel-widget .range-label { fill: var(--channel-color); }
 
-/* Miniature density illustrations use the original object shelf tile layout. */
-.galaxy-add-shelf { margin-top: 12px; }
+/* Density illustrations share the main object shelf. */
 .galaxy-palette-preview { display: block; }

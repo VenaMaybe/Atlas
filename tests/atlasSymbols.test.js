@@ -25,3 +25,12 @@ test('screen/world symbol bounds include strokes and halos without reading or ch
  assert.equal(symbolMetrics(screen,2).diameterPixels,20);
  const world={...screen,sizing:'world',worldDiameter:100};assert.equal(symbolMetrics(world,4).worldDiameter,100);assert.equal(symbolMetrics(world,2).worldDiameter,100);assert.equal(symbolMetrics(world,2).diameterPixels,50);
 });
+
+
+test('density objects have a compact diamond independent from Other and generic object defaults',()=>{
+ const resolve=compileSymbols([{default:{shape:'circle',sizePixels:20},other:{shape:'cross'}}],'dark');
+ assert.equal(resolve('density').shape,'diamond');assert.equal(resolve('density').sizePixels,6);
+ assert.equal(resolve('other').shape,'cross');assert.equal(resolve('other').sizePixels,20);
+ const custom=compileSymbols([{density:{shape:'ring',sizePixels:9}}],'light');
+ assert.equal(custom('density').shape,'ring');assert.equal(custom('density').sizePixels,9);
+});

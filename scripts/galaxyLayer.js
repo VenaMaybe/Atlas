@@ -1,4 +1,5 @@
 // @ts-check
+import {densityOf,setDensity} from './densityOwnership.js';
 import { createGalaxyBackend, defaultBackendSettings, patchBackendSettings } from '../libraries/galaxy/backend.js';
 import { resolveGalaxies } from './galaxyField.js';
 import { worldFieldUnitLy } from '../libraries/galaxy/definition.js';
@@ -34,14 +35,14 @@ export function createGalaxyLayer(rendering,store){
         backend.setSources(galaxies.map(g=>({id:g.id,position:/** @type {[number,number,number]} */([...(previews?.get(g.id)?Object.values(previews.get(g.id)??g.position):Object.values(g.position))]),
             rotation:g.definition.rotation,scale:g.fieldUnitRoot,bounds:g.bounds,recipe:g.definition,key:/** @type {string} */(recipeKeys.get(g.definition))})),convertDistance(worldFieldUnitLy,'ly',rootUnit));needsSync=false;
     }
-    function refresh(){if(!dirty)return;dirty=false;const project=store.getSnapshot();if(definitionPreview)for(const group of project.celestialGroups){const recipe=definitionPreview.get(group.id);if(recipe)group.galaxy=recipe;}rootUnit=project.spaces.find(s=>s.id==='galaxy')?.unit??'ly';galaxies=resolveGalaxies(project);definitions=new Set(galaxies.map(g=>JSON.stringify(g.definition))).size;needsSync=true;}
+    function refresh(){if(!dirty)return;dirty=false;const project=store.getSnapshot();if(definitionPreview)for(const group of [...project.celestialGroups,...project.celestialObjects]){const recipe=definitionPreview.get(group.id);if(recipe)setDensity(group,recipe);}rootUnit=project.spaces.find(s=>s.id==='galaxy')?.unit??'ly';galaxies=resolveGalaxies(project);definitions=new Set(galaxies.map(g=>JSON.stringify(g.definition))).size;needsSync=true;}
     /** @param {import('./views.js').View} view @param {string} message */
     function status(view,message){
         let label=labels.get(view);
         if(!label){const element=document.createElement('div');element.className='map-galaxy-status';element.setAttribute('role','status');element.dataset.editorUi='';element.hidden=true;view.element.append(element);label={element,showTimer:null,hideTimer:null};labels.set(view,label);}
         const state=label;
-        view.element.dataset.galaxyState=message==='Galaxy source-strength preview'?'preview':message?'preparing':'ready';
-        state.element.title=message==='Galaxy source-strength preview'?'Relative source strengths are shown with the atlas wash. Calibrated coefficients remain stored separately; this preview does not apply physical radiance or dust attenuation.':'';
+        view.element.dataset.galaxyState=message?'preparing':'ready';
+        state.element.title='';
         if(message==='Streaming galaxy density...'&&!showStreaming){if(state.showTimer!==null){window.clearTimeout(state.showTimer);state.showTimer=null;}if(state.hideTimer!==null){window.clearTimeout(state.hideTimer);state.hideTimer=null;}state.element.hidden=true;state.element.textContent=message;return;}
         // Brief streaming bursts stay silent; short ready gaps keep an existing notice steady.
         if(!message){
@@ -58,7 +59,7 @@ export function createGalaxyLayer(rendering,store){
     }
     /** @param {import('./views.js').View} view */
     function removeStatus(view){const label=labels.get(view);if(label){if(label.showTimer!==null)window.clearTimeout(label.showTimer);if(label.hideTimer!==null)window.clearTimeout(label.hideTimer);label.element.remove();labels.delete(view);}}
-    rendering.setBackgroundPass({enabled(){refresh();return renderingReady&&galaxies.length>0;},draw(view){refresh();const ready=backend?.draw(view,convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly')),state=backend?.status();status(view,state?.failure||state?.error||(!ready?'Streaming galaxy density...':state?.interpretation==='source-strength-preview'?'Galaxy source-strength preview':''));}});
+    rendering.setBackgroundPass({enabled(){refresh();return renderingReady&&galaxies.length>0;},draw(view){refresh();const ready=backend?.draw(view,convertDistance(cameraSpan(view.camera,view.controls.target),rootUnit,'ly')),state=backend?.status();status(view,state?.failure||state?.error||(!ready?'Streaming galaxy density...':''));}});
     return {
         /** Delay GPU allocation/compilation while the initial workspace becomes usable.
          * Diagnostics can inspect authored sources without starting the backend.
@@ -98,7 +99,7 @@ export function createGalaxyLayer(rendering,store){
         /** @param {()=>void} listener */subscribeSettings(listener){settingsListeners.add(listener);return ()=>{settingsListeners.delete(listener);};},
         debugDisplay:()=>({showStreaming,showFps:rendering.isFpsVisible()}),
         settings:()=>({...options}),
-        stats(){refresh();const stats=backend?.stats();return {...stats,galaxies:galaxies.length,instances:galaxies.map(g=>({id:g.id,position:previews?.get(g.id)??g.position})),definitions,densityBytes:stats?.atlas.bytes??0};},
+        stats(){refresh();const stats=backend?.stats();return {...stats,densityFields:galaxies.length,galaxies:galaxies.length,instances:galaxies.map(g=>({id:g.id,position:previews?.get(g.id)??g.position})),definitions,densityBytes:stats?.atlas.bytes??0};},
         startTrace(){recording=true;inputs.length=0;backend?.startTrace();},stopTrace(){recording=false;return {inputs:[...inputs],frames:backend?.stopTrace()??[]};},
         /** @param {import('./projectData.js').Position[]} points */
         probeDensity(points){refresh();if(needsSync)sync();return backend?.probeDensity(points)??points.map(()=>0);},

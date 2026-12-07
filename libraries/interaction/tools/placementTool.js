@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {unitsPerPixel} from '../spatial.js';
 import {axesForPlane,isGroundVisible} from '../planes.js';
-import {createPointController} from '../controller.js';
+import {createScalarController,createPointController} from '../controller.js';
 import {createControlLock} from '../pointer.js';
 import {precisionScale} from '../precision.js';
 
@@ -15,14 +15,17 @@ import {precisionScale} from '../precision.js';
  * @param {V[]} options.views
  * @param {import('./types.js').Cursor<V>} options.cursor
  * @param {import('./types.js').ToolContext} options.context
- * @param {(position: import('./types.js').Position) => void} options.onConfirm
+ * @param {(position: import('./types.js').Position, placement?:{view:V,diameter:number|null}) => void} options.onConfirm
+ * @param {()=>boolean} [options.sizing] Enable screen-sized placement for this gesture.
+ * @param {(position:THREE.Vector3,view:V,diameter:number)=>void} [options.onSizePreview]
+ * @param {()=>void} [options.onPreviewEnd]
  * @param {(view:V)=>HTMLCanvasElement} options.getSurface
  * @param {{group:THREE.Object3D,stem:THREE.Object3D,footprint:THREE.Object3D,setPosition:(position:THREE.Vector3,floor:number)=>void,dispose:()=>void}} options.preview
  * @param {number} options.footprintSizePixels
  * @param {number} options.footprintRadius
  * @param {() => boolean} [options.isEnabled]
  */
-export function createPositionPlacementTool({ scene, views, cursor, context, onConfirm, getSurface, preview, footprintSizePixels, footprintRadius, isEnabled = () => true }) {
+export function createPositionPlacementTool({ scene, views, cursor, context, onConfirm, getSurface, preview, footprintSizePixels, footprintRadius, isEnabled = () => true, sizing=()=>false,onSizePreview=()=>{},onPreviewEnd=()=>{} }) {
     const events = new AbortController();
     /** @type {Map<V, AbortController>} */
     const bindings = new Map();
@@ -31,7 +34,8 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
     // The shared cursor provides the raised dot; preview provides just stem + footprint.
     preview.group.visible = false;
     scene.add(preview.group);
-    let height = 0;
+    let height = 0,diameter=/** @type {number|null} */(null),lastX=0;
+    const sizeController=createScalarController({read:()=>diameter??1,preview:value=>{diameter=value;},cancel(){},min:Number.MIN_VALUE});
     /** @type {{view: V, pointerId: number} | null} */
     let activeDrag = null;
     const controlLock=createControlLock();
@@ -39,20 +43,21 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         preview(value){position.fromArray(value);preview.setPosition(position,context.getOrigin().y);cursor.setPosition(position);},
         // Release capture/locks before the host commits. Shared commands must see
         // an idle tool, just as they do after a move gesture finishes.
-        commit:value=>{finish();onConfirm({x:value[0],y:value[1],z:value[2]});},cancel:()=>{}});
+        commit:value=>{const details=activeDrag?{view:activeDrag.view,diameter}:undefined;finish();onConfirm({x:value[0],y:value[1],z:value[2]},details);},cancel:()=>{}});
 
     function update() {
         if (!activeDrag) return;
         position.copy(basePosition);
         position[axesForPlane(activeDrag.view.plane).normal] += height;
         controller.update(position.toArray());
+        if(diameter!==null)onSizePreview(position,activeDrag.view,diameter);
     }
 
     /** Shared cleanup for confirmation, Escape, lost capture, context changes, and disposal. */
     function finish() {
         const drag = activeDrag;
         activeDrag = null;
-        controller.cancel();
+        controller.cancel();sizeController.cancel();diameter=null;onPreviewEnd();
         preview.group.visible = false;
         cursor.setFollowingPointer(true);
         controlLock.release();
@@ -80,6 +85,8 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
             basePosition.copy(hit);
             height = 0;controller.begin();
             activeDrag = { view, pointerId: event.pointerId };
+            lastX=event.clientX;diameter=sizing()?(unitsPerPixel(view.camera,canvas.clientHeight,basePosition)??0)*160:null;
+            if(diameter!==null&&diameter>0)sizeController.begin();else diameter=null;
             cursor.setFollowingPointer(false);
             for (const current of views) {
                 controlLock.add(current.controls);
@@ -89,6 +96,12 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
             try { canvas.setPointerCapture(event.pointerId); }
             catch (error) { finish(); throw error; }
         }, { signal: events.signal });
+
+        canvas.addEventListener('pointermove',event=>{
+            if(activeDrag?.view!==view||activeDrag.pointerId!==event.pointerId||diameter===null)return;
+            const dx=(event.clientX-lastX)*precisionScale(event);lastX=event.clientX;
+            sizeController.update(diameter*Math.exp(dx/100));update();
+        },{signal:events.signal});
 
         canvas.addEventListener("wheel", event => {
             if (activeDrag?.view !== view) return;
@@ -145,7 +158,7 @@ export function createPositionPlacementTool({ scene, views, cursor, context, onC
         cancel();
         for (const view of bindings.keys()) removeView(view);
         unsubscribeContext();
-        preview.dispose();
+        preview.dispose();sizeController.dispose();controller.dispose();
     }
 
     /** @param {V} view */

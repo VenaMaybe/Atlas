@@ -253,6 +253,36 @@ test('ground ruler blends continuously and reverses signed distances with the si
     }
 });
 
+test('perspective grid collapse follows the editing floor instead of the orbit target height', () => {
+    const context=createEditingContext(emptyProject().spaces[0]);
+    const grid=createMapGrid();context.frame.add(grid);
+    const controller=createGridController(grid,context);
+    const camera=new THREE.PerspectiveCamera(75,1,.1,1000);
+    const target=new THREE.Vector3(0,40,0);
+    const view={camera,controls:{target},renderer:{domElement:{clientWidth:800,clientHeight:600}}};
+    let ruler;
+    context.frame.traverse(object=>{if(object.userData.role==='ground-ruler')ruler=object;});
+    try{
+        camera.position.set(0,0,100);camera.lookAt(target);camera.updateMatrixWorld();
+        controller.prepareForView(view);
+        assert.equal(grid.visible,false,'the floor is edge-on even when orbiting an elevated point');
+        assert.equal(ruler.material.opacity,1);
+        camera.position.y=40;camera.lookAt(target);camera.updateMatrixWorld();
+        controller.prepareForView(view);
+        assert.equal(grid.material.uniforms.viewOpacity.value,1,'looking horizontally does not collapse a lower floor');
+        assert.equal(ruler.parent.visible,false);
+        context.setOrigin({x:0,y:40,z:0});
+        controller.prepareForView(view);
+        assert.equal(grid.visible,false,'changing the editing floor updates the transition without moving the camera');
+        assert.equal(ruler.material.opacity,1);
+        view.camera=cameraForSettings({direction:'front',projection:'orthographic',reverse:false},target);
+        context.setOrigin({x:0,y:0,z:0});
+        controller.prepareForView(view);
+        assert.equal(grid.visible,false,'parallel side-view rays stay edge-on to an offset floor');
+        assert.equal(ruler.material.opacity,1);
+    }finally{controller.dispose();}
+});
+
 test('edge-on ground ruler is anchored to the ground and maintains pixel-sized ticks through zoom', () => {
     const context = createEditingContext(emptyProject().spaces[0]);
     context.setOrigin({x:4,y:7,z:9});

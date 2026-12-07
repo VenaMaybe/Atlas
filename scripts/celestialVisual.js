@@ -19,7 +19,7 @@ import {defaultGuides} from '../libraries/atlas/guides.js';
  * @param {number} [floorHeight]
  */
 export function createCelestialVisual(entity, floorHeight = 0) {
-    const visual = createSpatialMarker({ markerType: entity.kind === "celestialGroup" ? "celestialGroup" : entity.type });
+    const visual = createSpatialMarker({ markerType: entity.kind === "celestialGroup" ? "celestialGroup" : entity.density?"density":entity.type });
     // Guide art is per visual; placement previews retain their shared legacy materials.
     visual.stem.material=visual.stem.material.clone();
     visual.footprint.material=visual.footprint.material.clone();
@@ -124,12 +124,12 @@ export function createCelestialVisual(entity, floorHeight = 0) {
             const radius = current.kind === "celestialObject" ? current.properties.radiusKm : null;
             const diameter = radius === null ? null : convertDistance(2 * radius, "km", rootUnit);
             const preferences = settings.get();
-            const style = getCelestialMarkerStyle(current.type);
+            const style = getCelestialMarkerStyle(current.density?"density":current.type);
             preferences.markerPixels *= style.sizePixels / markerStyles.body.sizePixels;
             visual.scaleMarkerForView(view, markerDiameter(diameter, units, preferences));
         } else visual.scaleMarkerForView(view);
         if (units !== null && !label) {
-            const style = getCelestialMarkerStyle(current.kind === "celestialGroup" ? "celestialGroup" : current.type);
+            const style = getCelestialMarkerStyle(current.kind === "celestialGroup" ? "celestialGroup" : current.density?"density":current.type);
             const radiusPixels = style.shape !== 'sphere' ? style.sizePixels / 2 :
                 visual.marker.scale.x * celestialMarkerRadius / units;
             nameOffsetPixels = nameLabelAppearance.labelGapPixels + radiusPixels;

@@ -94,7 +94,7 @@ try {
     await key('f','KeyF');await wait(150);
     await check(`app.worldStore.getEntity(aId).type==='galaxy'&&app.worldStore.getEntity(aId).galaxy.field.components.length===3&&projectModule.serializeProject(app.worldStore.getSnapshot())===beforeFrame&&app.workspace.getLayout().areas.find(a=>a.id==='top').states.map.viewHeight>100000`,'right-click creates a template group atomically and F frames physical extents without changing data');
     await check(`app.editingContext.getOrigin().toArray().join()===frameOrigin.join()&&app.editingContext.gridSpacing===frameSpacing`, 'F preserves the editing origin and grid scale used by Space');
-    await evaluate(`window.framedTop=app.workspace.getLayout().areas.find(a=>a.id==='top').states.map;true`);
+    await evaluate(`window.framedTop=app.workspace.getLayout().areas.find(a=>a.id==='top').states.map;window.framedRight=app.workspace.getLayout().areas.find(a=>a.id==='right').states.map;true`);
     await key(' ', 'Space', 2);await wait(150);
     await check(`app.workspace.getLayout().maximized==='top'&&app.workspace.getLayout().areas.find(a=>a.id==='top').states.map.viewHeight===framedTop.viewHeight`, 'Ctrl-Space maximizes the framed camera without invoking Space reset');
     await key(' ','Space');await wait(150);
@@ -103,7 +103,7 @@ try {
     await evaluate(`window.resetCamera=(s)=>cameraModule.cameraForSettings(s,new THREE.Vector3(...frameOrigin),undefined,20/0.9*app.editingContext.gridScale);window.isDefaultCamera=s=>{const expected=resetCamera(s);return new THREE.Vector3(...s.target).distanceTo(new THREE.Vector3(...frameOrigin))<1e-9&&new THREE.Vector3(...s.position).distanceTo(expected.position)/expected.position.distanceTo(new THREE.Vector3(...frameOrigin))<1e-5&&s.zoom===1&&Math.abs(s.viewHeight/(20/0.9*app.editingContext.gridScale)-1)<1e-9;};true`);
     await check(`isDefaultCamera(app.workspace.getLayout().areas.find(a=>a.id==='top').states.map)&&app.editingContext.gridSpacing===frameSpacing`, 'Shift-Space while maximized returns to the original editing frame and scale after F');
     await key(' ', 'Space', 2);await wait(150);
-    await check(`app.workspace.getLayout().maximized===null&&app.workspace.getLayout().areas.find(a=>a.id==='right').states.map.viewHeight>100000`, 'restoring the workspace retains hidden cameras instead of resetting them');
+    await check(`(()=>{const s=app.workspace.getLayout().areas.find(a=>a.id==='right').states.map;return app.workspace.getLayout().maximized===null&&s.viewHeight===framedRight.viewHeight&&new THREE.Vector3(...s.target).distanceTo(new THREE.Vector3(...framedRight.target))<1e-8;})()`, 'restoring the workspace retains hidden cameras instead of resetting them');
     for(const id of ['top','front','right','map']){await evaluate(`document.querySelector('[data-area="${id}"] canvas').focus()`);await key(' ','Space',8);}await wait(150);
     await check(`app.workspace.getLayout().areas.every(a=>isDefaultCamera(a.states.map))`, 'Shift-Space resets each invoked camera to its editing-frame baseline');
     await evaluate(`document.querySelector('[data-area="top"] canvas').focus();true`);await key('f','KeyF');await wait(150);

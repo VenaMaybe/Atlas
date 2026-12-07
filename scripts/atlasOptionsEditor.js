@@ -24,7 +24,7 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions,op
     const events=new AbortController();
     let formError='';
     const heading=document.createElement('h3');heading.textContent=kind==='style'?'Atlas style':'Density material';
-    const introduction=document.createElement('p');introduction.textContent=kind==='style'?'Choose the map’s symbols, background, grid and object-name colors. These settings change the atlas in every map view.':'Change the watercolor wash used to draw galaxies. These settings affect galaxy clouds, rather than star symbols or the map background.';
+    const introduction=document.createElement('p');introduction.textContent=kind==='style'?'Choose the map’s symbols, background, grid and object-name colors. These settings change the atlas in every map view.':'Change the watercolor wash used to draw density shapes and clouds. Star symbols and the map background have separate settings.';
     const appearanceState=document.createElement('p');appearanceState.className='atlas-appearance-state';
     host.append(heading,introduction,appearanceState);
     if(options.embedded)heading.hidden=true;
@@ -36,7 +36,7 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions,op
     const fields=document.createElement('div');fields.className='atlas-option-fields';
     const variants=document.createElement('select');variants.setAttribute('aria-label','Style variant');variants.add(new Option('Dark atlas','dark'));variants.add(new Option('Light atlas','light'));variants.value=variant;
     if(kind==='style')host.append(variants);
-    const note=document.createElement('p');note.textContent='Settings and YAML update the map together. Changes are saved immediately; use Undo to revert.'+(kind==='material'?' Add a Galaxy from the Add window to see the wash.':'');
+    const note=document.createElement('p');note.textContent='Settings and YAML update the map together. Changes are saved immediately; use Undo to revert.'+(kind==='material'?' Add a density shape or Galaxy from the Add window to see the wash.':'');
     host.append(note,fields,feedback);
     /** @param {HTMLElement} parent @param {string} label @param {()=>void} action */
     function button(parent,label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{formError='';try{action();}catch(error){formError=error instanceof Error?error.message:String(error);}render();},{signal:events.signal});parent.append(b);return b;}
@@ -76,7 +76,7 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions,op
             const picker=document.createElement('input');picker.type='color';picker.dataset.pigmentColor='';picker.setAttribute('aria-label','Pick pigment color');row.append(picker);
             picker.addEventListener('input',()=>{formError='';try{live.change(['color'],picker.value);}catch(error){formError=String(error);feedback.textContent=formError;}},{signal:events.signal});
         }
-        if(numeric){const help=document.createElement('small');help.className='atlas-field-help';help.textContent=(/** @type {Record<string,string>} */({pigment:'Density of the colored wash (0–1).',contours:'0 hides contours; 1 matches the former Density contours mode at maximum intensity.',grain:'Texture in the wash (0–1).',exposure:'Brightness of the galaxy field; 1 is the default.',washOpacity:'Opacity of the wash, independent of contour lines (0–1).',quantization:'0 is a continuous wash; 1 is fully stepped tonal bands. Values between blend the two.',bandCount:'Number of tonal divisions (2–256). Used when Quantization is above 0.'}))[path[0]]??'';row.append(help);}
+        if(numeric){const help=document.createElement('small');help.className='atlas-field-help';help.textContent=(/** @type {Record<string,string>} */({pigment:'Density of the colored wash (0–1).',contours:'0 hides contours; 1 matches the former Density contours mode at maximum intensity.',grain:'Texture in the wash (0–1).',exposure:'Brightness of the density wash; 1 is the default.',washOpacity:'Opacity of the wash, independent of contour lines (0–1).',quantization:'0 is a continuous wash; 1 is fully stepped tonal bands. Values between blend the two.',bandCount:'Number of tonal divisions (2–256). Used when Quantization is above 0.'}))[path[0]]??'';row.append(help);}
         if(path[0]==='variants'){
             button(row,'Inherit',()=>live.change(path,undefined));button(row,'Reset',()=>live.change(path,null));
         }

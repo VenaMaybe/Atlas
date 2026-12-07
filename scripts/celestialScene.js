@@ -1,6 +1,7 @@
 // @ts-check
 import { isSpatialEntity } from "./entityPlacement.js";
 import { convertDistance } from "./units.js";
+import { densityOf } from "./densityOwnership.js";
 /** @typedef {import('./projectData.js').Project} Project */
 /** @typedef {import('./projectData.js').Position} Position */
 
@@ -95,8 +96,8 @@ export function getRenderEntries(project, defaultMode) {
         }
         const children = entities.filter(child => child.parentGroupId === entity.id && placed(child) && isSpatialEntity(child));
         const mode = entity.displayMode === "inherit" ? defaultMode : entity.displayMode;
-        // A galaxy's center remains an authored selection handle even with children.
-        if (entity.type === 'galaxy') {
+        // A field owner's center remains selectable even when it contains scene children.
+        if (entity.type === 'galaxy' || densityOf(entity)) {
             entries.push({entity,selectionId:entity.id});
             if (mode === 'expanded') for (const child of children) visit(child);
             return;

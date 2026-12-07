@@ -54,7 +54,7 @@ export function createEntityProperties(host,session,id){
     for(const axis of ['x','y','z'])field('position.'+axis,'Position '+axis.toUpperCase(),'number');
     const spaceInfo=document.createElement('p');fields.append(spaceInfo);
     const entity=session.store.getEntity(id);
-    if(entity?.kind==='celestialObject')for(const [key,label]of [['massKg','Mass (kg)'],['luminosityW','Luminosity (W)'],['temperatureK','Temperature (K)'],['radiusKm','Physical radius (km)'],['ageYears','Age (years)']])field('physical.'+key,label,'number');
+    if(entity?.kind==='celestialObject'&&!entity.density)for(const [key,label]of [['massKg','Mass (kg)'],['luminosityW','Luminosity (W)'],['temperatureK','Temperature (K)'],['radiusKm','Physical radius (km)'],['ageYears','Age (years)']])field('physical.'+key,label,'number');
     const primaries=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Primary bodies';primaries.append(legend);
     if(entity?.kind==='celestialGroup'){
         const display=/** @type {HTMLSelectElement} */(field('displayMode','Group display','select'));for(const value of ['inherit','expanded','primary'])display.add(new Option(value,value));
@@ -72,7 +72,7 @@ export function createEntityProperties(host,session,id){
         for(const [key,input]of controls){
             let value=/** @type {unknown} */(key==='tags'?(entity.tags??[]).join(', '):key.startsWith('position.')?entity.position[/** @type {'x'|'y'|'z'} */(key.slice(9))]:key.startsWith('physical.')&&entity.kind==='celestialObject'?entity.properties[/** @type {keyof import('./projectData.js').PhysicalProperties} */(key.slice(9))]:/** @type {Record<string,unknown>} */(/** @type {unknown} */(entity))[key]);
             if(!applying||document.activeElement!==input)input.value=value===null||value===undefined?'':String(value);
-            input.disabled=session.galaxyAuthoring.active||key.startsWith('position.')&&placementBehavior(entity)!=='manual';
+            input.disabled=session.galaxyAuthoring.active||key==='type'&&!!(entity.kind==='celestialObject'&&entity.density)||key.startsWith('position.')&&placementBehavior(entity)!=='manual';
         }
         const space=session.store.getSpace(entity.spaceId);spaceInfo.textContent=`Coordinates: ${space?.name??entity.spaceId} (${space?.unit??''}). Hierarchy membership and coordinate space are separate.`;
         if(entity.kind==='celestialGroup'){

@@ -35,7 +35,7 @@ try {
     assert.equal(await evaluate(`JSON.stringify(app.worldStore.getSnapshot())===beforeBrowsing`),true,'browsing does not change scene data');
 
     await evaluate(`row(curve).click();row(curve).focus();window.originalRow=row(curve);`);
-    await evaluate(`const input=document.querySelector('.galaxy-editor [aria-label="Name"]');input.value='Renamed curve';input.dispatchEvent(new Event('input'));`);
+    await evaluate(`const input=document.querySelector('.properties-editor [aria-label="Name"]');input.value='Renamed curve';input.dispatchEvent(new Event('input'));`);
     assert.equal(await evaluate(`row(curve).textContent`),'Renamed curve');
     assert.equal(await evaluate(`document.activeElement===row(curve)`),true,'focus retained after hierarchy rebuild');
     await evaluate(`app.commands.undo()`);

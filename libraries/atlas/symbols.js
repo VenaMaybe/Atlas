@@ -3,7 +3,7 @@ import {compileExpression} from './expressions.js';
 /** Renderer-independent symbol vocabulary. Sizes are diameters in CSS pixels or root world units. */
 export const symbolShapes=Object.freeze(['circle','ring','triangle','diamond','cross','star','ellipse','variable','multiple']);
 export const sizePolicies=Object.freeze(['screen','world','physical','blend','luminosity','apparent','authored']);
-export const symbolCategories=Object.freeze(['default','celestialGroup','star','planet','moon','brownDwarf','smallBody','other']);
+export const symbolCategories=Object.freeze(['default','celestialGroup','star','planet','moon','brownDwarf','smallBody','other','density']);
 /** @typedef {{shape:string,sizing:string,sizePixels:number,worldDiameter:number,color:string,outlineColor:string,outlinePixels:number,haloColor:string,haloPixels:number,orientation:'billboard'|'xy'|'xz'|'yz',rotation:number,minPixels:number,maxPixels:number,blend:number,referenceLuminosityW:number,referenceFluxWm2:number,exponent:number,missing:'screen'|'hidden',band:string,observer:'camera'|'fixed'|'entity',observerEntityId:string,observerX:number,observerY:number,observerZ:number,sizeExpression:import('./types').Expression,opacity:number,aspect:number}} SymbolStyle */
 /** @typedef {Partial<{[K in keyof SymbolStyle]: SymbolStyle[K]|null}>} SymbolPatch */
 /** @param {'dark'|'light'} variant @returns {SymbolStyle} */
@@ -38,10 +38,10 @@ export function compileSymbols(layers,variant){
  const defaults=defaultSymbol(variant);
  /** @type {Map<string,SymbolStyle|null>} */const resolved=new Map();
  for(const type of symbolCategories){
-  /** @type {SymbolStyle|null} */let style=null;
+  /** @type {SymbolStyle|null} */let style=type==='density'?{...defaults,shape:'diamond',sizePixels:6,color:'#7fa9b5'}:null;
   for(const layer of layers)for(const category of type==='default'?['default']:['default',type]){
    const patch=layer[category];if(patch===undefined)continue;if(patch===null){style=null;continue;}
-   style??={...defaults};for(const [key,value]of Object.entries(patch))style[/** @type {keyof SymbolStyle} */(key)]=/** @type {never} */(value??defaults[/** @type {keyof SymbolStyle} */(key)]);
+   style??={...defaults,...(type==='density'?{shape:'diamond',sizePixels:6,color:'#7fa9b5'}:{})};for(const [key,value]of Object.entries(patch)){if(type==='density'&&category==='default'&&['shape','sizing','sizePixels'].includes(key))continue;style[/** @type {keyof SymbolStyle} */(key)]=/** @type {never} */(value??defaults[/** @type {keyof SymbolStyle} */(key)]);}
   }
   if(style&&style.minPixels>style.maxPixels)throw Error('Symbol minimum exceeds maximum size.');
   resolved.set(type,style?Object.freeze(style):null);

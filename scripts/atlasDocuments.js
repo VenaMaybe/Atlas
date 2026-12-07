@@ -1,4 +1,5 @@
 // @ts-check
+import {densityOf} from './densityOwnership.js';
 import { compileAtlas, builtInStyleIds, validateAtlas } from '../libraries/atlas/styles.js';
 import { compatibilityMaterial, validateMaterial } from '../libraries/atlas/materials.js';
 import {parseDocument,isScalar,isMap} from 'yaml';
@@ -181,8 +182,8 @@ export function createAtlasDocuments({store,history,commands,atlasPresentation})
     });
     return {
         get,read,
-        list(){const p=store.getSnapshot();return [{key:'scene',name:'Scene outline'},...builtInStyleIds.map(id=>({key:'style:'+id,name:id==='builtin:atlas'?'Atlas (built-in)':'Compatibility (built-in)'})),...p.atlas.styles.map(s=>({key:'style:'+s.id,name:s.name})),{key:'material:'+compatibilityMaterial.id,name:compatibilityMaterial.name+' (built-in)'},...(p.atlas.materials??[]).map(m=>({key:'material:'+m.id,name:m.name})),...([...p.celestialObjects,...p.celestialGroups].map(e=>({key:'entity:'+e.id,name:e.name+' — presentation'}))),...p.celestialGroups.filter(g=>g.galaxy).flatMap(g=>[{key:'galaxy:'+g.id,name:g.name+' — galaxy definition'},...galaxyChildren(p,g.id).map(c=>({key:'galaxyPart:'+c.id,name:g.name+' / '+c.name}))])];},
-        /** @param {string} id */selectionTarget:id=>parseGalaxyTarget(id)?'galaxyPart:'+id:'entity:'+id,
+        list(){const p=store.getSnapshot();return [{key:'scene',name:'Scene outline'},...builtInStyleIds.map(id=>({key:'style:'+id,name:id==='builtin:atlas'?'Atlas (built-in)':'Compatibility (built-in)'})),...p.atlas.styles.map(s=>({key:'style:'+s.id,name:s.name})),{key:'material:'+compatibilityMaterial.id,name:compatibilityMaterial.name+' (built-in)'},...(p.atlas.materials??[]).map(m=>({key:'material:'+m.id,name:m.name})),...([...p.celestialObjects,...p.celestialGroups].map(e=>({key:'entity:'+e.id,name:e.name+' — presentation'}))),...p.celestialObjects.filter(o=>o.density).map(o=>({key:'galaxyPart:'+o.id,name:o.name+' density'})),...p.celestialGroups.filter(g=>densityOf(g)).flatMap(g=>[{key:'galaxy:'+g.id,name:g.name+' — density field'},...galaxyChildren(p,g.id).map(c=>({key:'galaxyPart:'+c.id,name:g.name+' / '+c.name}))])];},
+        /** @param {string} id */selectionTarget:id=>parseGalaxyTarget(id)||store.getCelestialObjects().some(o=>o.id===id&&o.density)?'galaxyPart:'+id:'entity:'+id,
         /** Shared asset lifecycle; storage and dependency policy live in the atlas library. */
         /** @param {string} key */
         assetState(key){return assetState(store.getSnapshot().atlas,key);},

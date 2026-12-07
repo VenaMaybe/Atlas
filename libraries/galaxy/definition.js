@@ -11,12 +11,19 @@ export const legacySamplerCapacity = 8;
 export const worldFieldUnitLy = 50000;
 /** @typedef {{version:1|2|3, fieldUnitLy:number, rotation:[number,number,number], field:import('./field.js').Field,
  * groups?:import('./operators.js').FieldGroup[],operators?:import('./operators.js').Operator[],emissivity?:number,channels?:import('./channelModel.js').ChannelModel}} GalaxyDefinition */
+/** Generic field recipe; the historical name is retained for lab/study compatibility.
+ * @typedef {GalaxyDefinition} DensityDefinition */
 
 /** A deterministic recipe, with component identities local to its owning group.
  * @returns {GalaxyDefinition} */
 export function templateGalaxy() {
     return { version: 1, fieldUnitLy: worldFieldUnitLy, rotation: [0, 0, 0], field: fieldFromStructure(defaultStructure) };
 }
+/** An empty, additive field for any owning group, with no implicit galaxy content.
+ * @param {number} [fieldUnitLy] @returns {DensityDefinition} */
+export function emptyDensityDefinition(fieldUnitLy=1){return readGalaxyDefinition({version:3,fieldUnitLy,rotation:[0,0,0],groups:[],operators:[],
+    channels:{version:1,mode:'normalized',bindings:[]},
+    field:{version:1,seed:1,irregularity:0,detail:{strength:0,octaves:3},edits:[],components:[]}});}
 
 /** Validate and normalize astronomical data; GPU resources never enter project JSON.
  * @param {unknown} value @returns {GalaxyDefinition} */

@@ -1,4 +1,7 @@
 // @ts-check
+import {createDensityPlacementPreview} from './densityPlacement.js';
+import {unitsPerPixel} from '../libraries/interaction/spatial.js';
+import {convertDistance} from './units.js';
 import * as THREE from 'three';
 import { getUnplacedItems } from './unplacedItems.js';
 import { createWorldStore, GALACTIC_SPACE_ID } from './worldStore.js';
@@ -74,7 +77,7 @@ export function createMapScene(report,reportError=report) {
         isBusy: () => galaxyAuthoring.active||move.isActive() || placement.isActive() || selectionTool.isActive(),
         onPlacementChosen: () => {galaxyAuthoring.cancelPlacement();toolState.set('interact');}
     });
-    const galaxyAuthoring=createGalaxyAuthoring({store,selection,history,commands,galaxyScene,invalidate:()=>rendering.invalidate()});
+    const galaxyAuthoring=createGalaxyAuthoring({store,selection,history,commands,galaxyScene,defaultDiameterLy:()=>{const view=views.find(v=>v.element.clientWidth&&v.element.clientHeight),units=view?unitsPerPixel(view.camera,getViewCanvas(view).clientHeight,view.controls.target):null;return units?convertDistance(units*160,context.rootUnit,'ly'):undefined;},previewPositions:positions=>{celestialScene.setMovePreview(positions);galaxyScene.setMovePreview(positions);},fieldUnitLy:()=>convertDistance(context.gridScale*10,context.rootUnit,'ly'),invalidate:()=>rendering.invalidate()});
     const galaxyHandles=createGalaxyHandles(galaxyAuthoring,selection,context,reportError);
     const moveTargets = { ...celestialScene,
         /** @param {Map<string,import('./projectData.js').Position>|null} positions */
@@ -84,10 +87,14 @@ export function createMapScene(report,reportError=report) {
         isEnabled: () => toolState.get() === 'move',
         isBlocked: () => placement.isActive() || selectionTool.isActive(),
         onStart: () => selectionTool.hideBox(), report:reportError });
+    const densityPreview=createDensityPlacementPreview(scene);
     const placement = createPositionPlacementTool({ scene, views, cursor, context,
         isEnabled: () => toolState.get() === 'interact',
-        onConfirm(position) {
-            try { if(!galaxyAuthoring.place(position))commands.placeEntity(position); }
+        sizing:()=>!!galaxyAuthoring.pending(),
+        onSizePreview(position,view,diameter){const kind=galaxyAuthoring.pending()?.kind;if(kind)densityPreview.show(kind,position,diameter);},
+        onPreviewEnd:()=>densityPreview.hide(),
+        onConfirm(position,details) {
+            try { if(!galaxyAuthoring.place(position,details?.diameter?convertDistance(details.diameter,context.rootUnit,'ly'):undefined,context.focusGroupId&&store.getEntity(context.focusGroupId)?.kind==='celestialGroup'?context.focusGroupId:''))commands.placeEntity(position); }
             catch (error) { reportError(error instanceof Error ? error.message : String(error)); }
         }
     });
@@ -159,7 +166,7 @@ export function createMapScene(report,reportError=report) {
         } catch (error) { reportError(error instanceof Error ? error.message : String(error)); }
     }
     /** @param {import('./views.js').View} view @param {{clientX:number,clientY:number}} event @param {string} data */
-    function placeGalaxyPartAt(view,event,data){try{const item=JSON.parse(data),position=cursor.readPosition(view,event);if(!position)throw Error('Drop on a visible editing plane.');commands.cancelPendingPlacement();galaxyAuthoring.cancelPlacement();galaxyAuthoring.add(item.kind,item.owner,position);report('Galaxy child placed.');}catch(error){reportError(String(error));}}
+    function placeGalaxyPartAt(view,event,data){try{const item=JSON.parse(data),position=cursor.readPosition(view,event);if(!position)throw Error('Drop on a visible editing plane.');commands.cancelPendingPlacement();galaxyAuthoring.cancelPlacement();const diameter=(unitsPerPixel(view.camera,getViewCanvas(view).clientHeight,position)??context.gridScale)*160;galaxyAuthoring.add(item.kind,context.focusGroupId&&store.getEntity(context.focusGroupId)?.kind==='celestialGroup'?context.focusGroupId:'',position,convertDistance(diameter,context.rootUnit,'ly'),item.target??null);report('Density child placed.');}catch(error){reportError(String(error));}}
     let frame = 0,renderingReady=true,startupMaps=false;
     /** @type {WeakSet<import('./views.js').View>} */let initialViews=new WeakSet();
     /** @param {boolean} ready */
@@ -217,8 +224,8 @@ export function createMapScene(report,reportError=report) {
     function dispose() {
         cancelAnimationFrame(frame);
         events.abort(); for (const unsubscribe of repaintSubscriptions) unsubscribe();
-        unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
+        unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose();densityPreview.dispose(); cursor.dispose();
         unsubscribeFonts();galaxyHandles.dispose();galaxyAuthoring.dispose();atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return {cancelInteractions(){galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel();placement.cancel();selectionTool.cancel();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, placeGalaxyPartAt, frameSelected, navigateGroup, navigateView, setTheme, setRenderingReady, dispose };
+    return {cancelInteractions(){galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel();placement.cancel();selectionTool.cancel();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, densityScene:galaxyScene, galaxyAuthoring, densityAuthoring:galaxyAuthoring, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, placeGalaxyPartAt, frameSelected, navigateGroup, navigateView, setTheme, setRenderingReady, dispose };
 }

@@ -165,7 +165,7 @@ const shortcuts = createEditorShortcuts({ commands: session.commands, save: save
 
 // Stable integration points for the next editor panels. World state never lives in a window.
 export const { store: worldStore, context: editingContext, selection: selectionState,
-    history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, rendering: mapRendering } = session;
+    history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, densityScene, densityAuthoring, rendering: mapRendering } = session;
 export { workspace };
 /** @param {string} id */
 export function focusOnEntity(id) { commands.focusEntity(id); }

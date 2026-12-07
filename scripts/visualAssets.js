@@ -115,16 +115,18 @@ const celestialMaterials = {
     moon: new THREE.MeshBasicMaterial({ color: "#d6d6d6" }),
     brownDwarf: new THREE.MeshBasicMaterial({ color: "#ce997b" }),
     smallBody: new THREE.MeshBasicMaterial({ color: "#b1bcaa" }),
+    density: new THREE.MeshBasicMaterial({ color: "#7fa9b5" }),
     other: new THREE.MeshBasicMaterial({ color: "#dab0ee" })
 };
 /** Marker presets: add shapes/sizes here without changing world records or tool code.
  * sizePixels is the nominal shape height; outlines are centered on its edges.
- * @type {Record<string, {shape: 'sphere' | 'triangle' | 'question', sizePixels: number, borderPixels: number, billboard: boolean}>}
+ * @type {Record<string, {shape: 'sphere' | 'triangle' | 'question' | 'diamond', sizePixels: number, borderPixels: number, billboard: boolean}>}
  */
 export const markerStyles = {
     body: { shape: "sphere", sizePixels: markerSizePixels, borderPixels: 0, billboard: false },
     celestialGroup: { shape: "triangle", sizePixels: 12, borderPixels: 2, billboard: true },
-    other: { shape: "question", sizePixels: 16, borderPixels: 0, billboard: true }
+    other: { shape: "question", sizePixels: 16, borderPixels: 0, billboard: true },
+    density: { shape: "diamond", sizePixels: 6, borderPixels: 0, billboard: true }
 };
 
 /** @param {string} type */
@@ -253,6 +255,11 @@ export function createCursorMarker() {
 /** Create a marker from its visual preset, sharing geometry and materials. @param {string} type */
 export function createCelestialMarker(type = "celestialGroup") {
     const style = getCelestialMarkerStyle(type);
+    if(style.shape==='diamond'){
+        let geometry=markerGeometries.get('diamond');
+        if(!geometry){geometry=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,.5),new THREE.Vector2(-.5,0),new THREE.Vector2(0,-.5),new THREE.Vector2(.5,0)]));markerGeometries.set('diamond',geometry);}
+        return new THREE.Mesh(geometry,flatMarkerMaterials.density);
+    }
     if (style.shape === "question") {
         let geometry = markerGeometries.get('question');
         if (!geometry) { geometry = questionMarkGeometry(); markerGeometries.set('question', geometry); }

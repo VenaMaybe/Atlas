@@ -10,7 +10,7 @@ export { GALACTIC_SPACE_ID } from "./projectData.js";
 /** @typedef {import('./projectData.js').CelestialGroup} CelestialGroup */
 /** @typedef {import('./projectData.js').CelestialObject} CelestialObject */
 /** @typedef {{type: 'entity-added' | 'entity-updated' | 'entity-removed' | 'project-updated' | 'project-replaced' | 'atlas-updated', entity?: CelestialEntity}} WorldChange */
-/** @typedef {{placed?: boolean, tags?: string[], name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition}} EntityChanges */
+/** @typedef {{placed?: boolean, tags?: string[], name?: string, notes?: string, position?: Position, type?: string, parentGroupId?: string | null, properties?: import('./projectData.js').PhysicalProperties, primaryObjectIds?: string[], displayMode?: import('./projectData.js').GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition, density?: import('../libraries/galaxy/definition.js').GalaxyDefinition, densityTarget?:string|null}} EntityChanges */
 
 /** Plain world records. Group membership and coordinate anchors are separate relationships. */
 export function createWorldStore() {
@@ -123,10 +123,10 @@ export function createWorldStore() {
         const entity = records.find(record => record.id === id);
         if (!entity) throw new Error("Unknown celestial entity.");
         Object.assign(entity, changes);
-        // Explicit type changes remove density; becoming a Galaxy creates a fresh template.
+        // Classification is independent of field ownership. Keep existing contributors.
         if (entity.kind === 'celestialGroup' && changes.type !== undefined) {
-            if (entity.type !== 'galaxy') delete entity.galaxy;
-            else entity.galaxy ??= templateGalaxy();
+            if (entity.type !== 'galaxy' && entity.galaxy) {entity.density=entity.galaxy;delete entity.galaxy;}
+            else if(entity.type==='galaxy'&&!entity.density)entity.galaxy ??= templateGalaxy();
         }
         if (changes.primaryObjectIds !== undefined) {
             const descendants = getDescendantIds(next, id);
@@ -199,6 +199,7 @@ export function createWorldStore() {
     function dissolveGroup(next, id) {
         const group = next.celestialGroups.find(group => group.id === id);
         if (!group) throw new Error("Select a celestialGroup to ungroup.");
+        if(next.celestialObjects.some(o=>o.densityTarget===id))throw Error("Retarget operations on this group before ungrouping it.");
         const resolver = createCoordinateResolver(next);
         const ownedSpaces = new Set(next.spaces.filter(space => space.parentGroupId === id).map(space => space.id));
         for (const entity of [...next.celestialGroups, ...next.celestialObjects]) {
@@ -228,6 +229,8 @@ export function createWorldStore() {
     function removeEntities(ids) {
         const next = getSnapshot();
         const removed = new Set(topLevelIds(ids));
+        // Targeted operations are deleted with their target, never widened to scene scope.
+        let grew=true;while(grew){grew=false;for(const body of next.celestialObjects)if(body.densityTarget&&removed.has(body.densityTarget)&&!removed.has(body.id)){removed.add(body.id);grew=true;}}
         for (const id of [...removed]) {
             if (getEntity(id)) {
                 for (const child of getDescendantIds(next, id)) removed.add(child);
@@ -241,6 +244,7 @@ export function createWorldStore() {
                 entity.spaceId = GALACTIC_SPACE_ID;
             }
         }
+        for(const body of next.celestialObjects)if(body.densityTarget&&removed.has(body.densityTarget))removed.add(body.id);
         next.spaces = next.spaces.filter(space => !removedSpaces.has(space.id));
         next.celestialGroups = next.celestialGroups.filter(group => !removed.has(group.id));
         next.celestialObjects = next.celestialObjects.filter(body => !removed.has(body.id));

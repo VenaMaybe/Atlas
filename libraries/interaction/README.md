@@ -301,3 +301,14 @@ ellipsoid controller), and parameter examples (operation support, paint stamp,
 channel weights). These categories describe reuse rather than separate engines.
 Spiral arm count starts at 1 in the shared profile controller, demo/atlas rails,
 inspector and validated galaxy recipe; use a disk profile for an unarmed base.
+
+### Optional sized placement
+
+`createPositionPlacementTool` accepts `sizing()` to enable diameter adjustment for a
+particular placement gesture. It begins at 160 screen pixels using the camera's local
+world-units-per-pixel conversion. Right/left dragging adjusts diameter exponentially;
+Shift applies the same fine-control factor as other object controllers. Wheel still
+changes height. `onSizePreview(position, view, diameter)` lets the host draw its own
+immediate preview without saving data. `onPreviewEnd()` clears it on release/cancel;
+`onConfirm(position, {view, diameter})` receives the final physical diameter after tool
+locks/capture are released. Without `sizing`, existing point placement is unchanged.

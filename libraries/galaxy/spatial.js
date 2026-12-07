@@ -2,7 +2,7 @@
 import { transformPoint } from './field.js';
 /** @typedef {[number,number,number]} Vector */
 /** @typedef {{min:number[],max:number[]}} Bounds */
-/** @typedef {{id:string,position:Vector,rotation:Vector,scale:number,bounds:Bounds,recipe:import('./operators.js').Recipe,key:string}} Source */
+/** @typedef {{id:string,position:Vector,rotation:Vector,scale:number,bounds:Bounds,sign?:number,recipe:import('./operators.js').Recipe,key:string}} Source */
 /** @param {Source} source @param {Vector} point @param {boolean} [inverse] @returns {Vector} */
 export function sourcePoint(source,point,inverse=false){return transformPoint(point,/** @type {import('./field.js').Component} */({center:source.position,rotation:source.rotation,scale:[source.scale,source.scale,source.scale]}),inverse);}
 /** @param {Bounds} bounds @param {(point:Vector)=>Vector} transform */

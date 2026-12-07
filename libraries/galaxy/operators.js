@@ -2,6 +2,7 @@
 import { sampleField, sampleComponent, componentBounds, multiscaleDetail, frequencyWeight, clampDensity, smoothstep, transformPoint } from './field.js';
 import { noise } from './density.js';
 import { curveSegments } from './curve.js';
+import {sourcePoint,createSourceIndex,transformedBounds} from './spatial.js';
 
 /** @typedef {[number,number,number]} Vector */
 /** @typedef {'stellar'|'emission'|'dust'} Channel */
@@ -11,7 +12,7 @@ import { curveSegments } from './curve.js';
  * @typedef {{id:string,owner:string|null,frame:'group'|'component'|'curve',channel:Channel,
  * kind:'add'|'carve'|'noise'|'warp'|'mask',position:Vector,radius:number,amount:number,
  * seed:number,frequency:number,octaves:number,roughness:number,referenceLength:number}} Operator */
-/** @typedef {{field:import('./field.js').Field,groups?:FieldGroup[],operators?:Operator[],emissivity?:number,channels?:import('./channelModel.js').ChannelModel,worldSources?:import('./spatial.js').Source[]}} Recipe */
+/** @typedef {{field:import('./field.js').Field,groups?:FieldGroup[],operators?:Operator[],emissivity?:number,channels?:import('./channelModel.js').ChannelModel,worldSources?:import('./spatial.js').Source[],sceneSources?:import('./spatial.js').Source[]}} Recipe */
 /** @typedef {{stellar:number,emission:number,dust:number}} Channels */
 
 /** @param {unknown} value @returns {Vector} */
@@ -72,16 +73,19 @@ export function curvePoint(curve,p,referenceLength){
 
 /** @param {Recipe} recipe @param {Vector} position @param {number} [footprint] @returns {Channels} */
 export function sampleChannels(recipe,position,footprint=0){
-    if(!recipe.channels||recipe.channels.mode==='legacy')return evaluateChannels(recipe,position,footprint,null);
+    if(!recipe.sceneSources&&(!recipe.channels||recipe.channels.mode==='legacy'))return evaluateChannels(recipe,position,footprint,null);
     return compileRecipeSampler(recipe)(position,footprint);
 }
 /** Compile outside a brick's inner loop. The direct canonical sampleChannels API
  * remains sensitive to ordinary in-place edits, rather than caching stale bindings.
  * @param {Recipe} recipe */
 export function compileRecipeSampler(recipe){
+    const children=recipe.sceneSources?new Map(recipe.sceneSources.map(source=>[source,compileRecipeSampler(source.recipe)])):null,index=children?createSourceIndex([...children.keys()]):null;
     const c=recipe.channels,bindings=c&&c.mode!=='legacy'?new Map(c.bindings.map(b=>[b.componentId,b.weights])):null,s=c?.mode==='calibrated'?c.calibration:{stellar:1,emission:1,dust:1};
+    /** @param {Vector} p @param {number} fp */
+    const external=children?(/** @type {Vector} */p,/** @type {number} */fp)=>{const sum={stellar:0,emission:0,dust:0};for(const source of index?.region({min:p,max:p})??[]){const sample=children.get(source);if(!sample)continue;const v=sample(sourcePoint(source,p,true),fp/source.scale);for(const channel of /** @type {Channel[]} */(['stellar','emission','dust']))sum[channel]+=v[channel]*(source.sign??1)/(s[channel]||1);}return sum;}:undefined;
     /** @param {Vector} position @param {number} [footprint] */
-    return (position,footprint=0)=>{const raw=evaluateChannels(recipe,position,footprint,bindings);return bindings?{stellar:raw.stellar*s.stellar,emission:raw.emission*s.emission,dust:raw.dust*s.dust}:raw;};
+    return (position,footprint=0)=>{const raw=evaluateChannels(recipe,position,footprint,bindings,external);return bindings?{stellar:raw.stellar*s.stellar,emission:raw.emission*s.emission,dust:raw.dust*s.dust}:raw;};
 }
 /** CPU reference for explicitly bound phenomena. Unlike legacy stellar occupancy,
  * source strengths add without a unit upper clamp. Calibration is applied by the
@@ -92,10 +96,10 @@ export function compileRecipeSampler(recipe){
 export function sampleBoundChannels(recipe,bindings,position,footprint=0){
     return evaluateChannels(recipe,position,footprint,bindings);
 }
-/** @param {Recipe} recipe @param {Vector} position @param {number} footprint @param {Map<string,Channels>|null} bindings */
-function evaluateChannels(recipe,position,footprint,bindings){
+/** @param {Recipe} recipe @param {Vector} position @param {number} footprint @param {Map<string,Channels>|null} bindings @param {((p:Vector,footprint:number)=>Channels)} [external] */
+function evaluateChannels(recipe,position,footprint,bindings,external){
     const legacy=bindings===null;
-    if(legacy&&!recipe.groups?.length&&!recipe.operators?.length){const stellar=sampleField(recipe.field,position,footprint);return {stellar,emission:stellar*(recipe.emissivity??0),dust:0};}
+    if(!external&&legacy&&!recipe.groups?.length&&!recipe.operators?.length){const stellar=sampleField(recipe.field,position,footprint);return {stellar,emission:stellar*(recipe.emissivity??0),dust:0};}
     /** @param {number} value @param {Channel} channel */
     const clamp=(value,channel)=>legacy&&channel==='stellar'?clampDensity(value):Math.max(0,value);
     const groups=recipe.groups??[],ops=recipe.operators??[],field=recipe.field;
@@ -113,7 +117,7 @@ function evaluateChannels(recipe,position,footprint,bindings){
         q=/** @type {Vector} */(q.map((n,i)=>n+a*operatorNoise(/** @type {Vector} */(q.map((x,j)=>x+(i+1)*(j+1)*17)),op,fp)));}return q;}
     /** @param {string|null} id @param {Vector} point @param {number} fp @returns {Channels} */
     function group(id,point,fp){
-        const localOps=ops.filter(o=>o.frame==='group'&&o.owner===id),p=warp(point,localOps,fp);let stellar=0,emission=0,dust=0;
+        const localOps=ops.filter(o=>o.frame==='group'&&o.owner===id),p=warp(point,localOps,fp);const base=id===null?external?.(p,fp):null;let stellar=base?.stellar??0,emission=base?.emission??0,dust=base?.dust??0;
         const coarse=(noise(p[0]*5,p[1]*10,p[2]*5,field.seed)-.5)*frequencyWeight(fp,10),fine=.5+(noise(p[0]*22,p[1]*32,p[2]*22,field.seed+9)-.5)*frequencyWeight(fp,32);
         const modulation=(.65+coarse*field.irregularity*.7+fine*.35)*(1+multiscaleDetail(p,field,fp));
         for(const c of field.components){if(!c.enabled||(/** @type {import('./field.js').Component & {groupId?:string}} */(c).groupId??null)!==id)continue;
@@ -140,12 +144,14 @@ function evaluateChannels(recipe,position,footprint,bindings){
 /** Conservative support includes edits and bounded coordinate warp reach.
  * @param {Recipe} recipe @param {{min:number[],max:number[]}} base */
 export function operatorBounds(recipe,base){
+    if(recipe.sceneSources?.length){const boxes=recipe.sceneSources.map(s=>transformedBounds(s.bounds,p=>sourcePoint(s,p)));base={min:base.min.map((n,i)=>Math.min(n,...boxes.map(b=>b.min[i]))),max:base.max.map((n,i)=>Math.max(n,...boxes.map(b=>b.max[i])))};}
     if(!recipe.groups?.length&&!recipe.operators?.length)return base;
     const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
     /** @param {Vector} point @param {string|null} parent */
     function ascend(point,parent){let p=point;while(parent){const group=recipe.groups?.find(g=>g.id===parent);if(!group)break;p=transformPoint(p,/** @type {import('./field.js').Component} */(/** @type {unknown} */(group)));parent=group.parentId;}return p;}
     /** @param {{min:number[],max:number[]}} box @param {(p:Vector)=>Vector} transform */
     function include(box,transform){for(const x of [box.min[0],box.max[0]])for(const y of [box.min[1],box.max[1]])for(const z of [box.min[2],box.max[2]]){const p=transform([x,y,z]);for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}}}
+    if(recipe.sceneSources?.length)include(base,p=>p);
     for(const c of recipe.field.components){if(!c.enabled)continue;const parent=/** @type {import('./field.js').Component & {groupId?:string}} */(c).groupId??null;
         include(componentBounds(c),p=>ascend(transformPoint(p,c),parent));}
     for(const b of recipe.field.edits)include({min:[b.x-b.radius,b.y-b.radius,b.z-b.radius],max:[b.x+b.radius,b.y+b.radius,b.z+b.radius]},p=>p);

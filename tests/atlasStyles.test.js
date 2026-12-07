@@ -71,7 +71,7 @@ test('atlas migration supports versions 1 through 4 and keeps old coordinates, p
         const current=validateProject(value);
         assert.deepEqual(current.celestialGroups,migrated.celestialGroups);
         assert.equal(current.sceneYAML,value.sceneYAML);
-        assert.equal(current.version,5);
+        assert.equal(current.version,7);
     }
     const v2={version:2,project:{title:'Old',description:''},sources:[],spaces:migrated.spaces.map(space=>({...space,parentSystemId:space.parentGroupId})),
         systems:[{...legacy.systems[0],notes:'Keep',source:null}]};

@@ -6,7 +6,7 @@
   "scripts": {
     "test": "npm run test:all",
     "test:all": "node --test tests/*.test.js libraries/blender-workspace/tests/*.test.js",
-    "test:interaction": "node --test tests/interaction.test.js tests/movement.test.js tests/place.test.js tests/selection.test.js tests/commands.test.js tests/editor.test.js tests/mapViews.test.js tests/orthographicZoom.test.js tests/screenProjection.test.js tests/cameraVisibility.test.js",
+    "test:interaction": "node --test tests/interaction.test.js tests/movement.test.js tests/place.test.js tests/selection.test.js tests/commands.test.js tests/editor.test.js tests/mapViews.test.js tests/orthographicZoom.test.js tests/screenProjection.test.js tests/cameraVisibility.test.js tests/framing.test.js",
     "test:workspace": "node --test libraries/blender-workspace/tests/*.test.js",
     "test:galaxy": "node --test tests/galaxy*.test.js tests/renderSettings.test.js",
     "test:atlas": "node --test tests/atlas*.test.js",

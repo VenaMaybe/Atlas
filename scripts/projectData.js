@@ -42,7 +42,7 @@ import { defaultAtlas, validateAtlas } from '../libraries/atlas/styles.js';
 /** @typedef {'stellarSystem' | 'planetarySystem' | 'association' | 'custom' | 'galaxy'} GroupType */
 /** @typedef {'star' | 'planet' | 'moon' | 'brownDwarf' | 'smallBody' | 'label' | 'other'} ObjectType */
 /** @typedef {'inherit' | 'expanded' | 'primary'} GroupDisplay */
-/** @typedef {EntityBase & {kind: 'celestialGroup', type: GroupType, primaryObjectIds: string[], displayMode: GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition}} CelestialGroup */
+/** @typedef {EntityBase & {kind: 'celestialGroup', type: GroupType, primaryObjectIds: string[], displayMode: GroupDisplay, galaxy?: import('../libraries/galaxy/definition.js').GalaxyDefinition, density?: import('../libraries/galaxy/definition.js').GalaxyDefinition}} CelestialGroup */
 /** @typedef {'celestialGroup' | 'galaxy' | ObjectType} PlacementType */
 /** Physical measurements are nullable when unknown; stored units are explicit in their names.
  * @typedef {object} PhysicalProperties
@@ -52,14 +52,14 @@ import { defaultAtlas, validateAtlas } from '../libraries/atlas/styles.js';
  * @property {number | null} radiusKm
  * @property {number | null} ageYears
  */
-/** @typedef {EntityBase & {kind: 'celestialObject', type: ObjectType, properties: PhysicalProperties}} CelestialObject */
+/** @typedef {EntityBase & {kind: 'celestialObject', type: ObjectType, properties: PhysicalProperties, density?: import('../libraries/galaxy/definition.js').GalaxyDefinition, densityTarget?: string|null}} CelestialObject */
 /** @typedef {CelestialGroup | CelestialObject} CelestialEntity */
 /** @typedef {{id: string, path: number[]}} SceneBinding */
 /**
  * @typedef {object} Project
  * @property {SceneBinding[]} [sceneBindings] Internal identity links for clean outline entries.
  * @property {string} [sceneYAML] Authored document, saved and undone alongside the scene.
- * @property {5} version
+ * @property {7} version
  * @property {import('../libraries/atlas/styles.js').Atlas} atlas
  * @property {{title: string, description: string}} project
  * @property {CoordinateSpace[]} spaces
@@ -81,7 +81,7 @@ export function unknownProperties() {
 
 /** @returns {Project} */
 export function emptyProject() {
-    return { version: 5, atlas: defaultAtlas(), project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
+    return { version: 7, atlas: defaultAtlas(), project: { title: "Untitled starmap", description: "" }, sources: [], celestialGroups: [], celestialObjects: [],
         spaces: [{ id: GALACTIC_SPACE_ID, name: "Galactic space", unit: "ly", parentGroupId: null,
             frame: "custom", origin: "Fictional origin (green cube)", axes: CUSTOM_AXES, epoch: null }] };
 }
@@ -153,7 +153,9 @@ export function validateProject(value) {
     // Version 3 groups have no density definition; migration introduces no galaxy content.
     if (data.version === 3) data = { ...data, version: 4 };
     if (data.version === 4) data = { ...data, version: 5, atlas: defaultAtlas() };
-    if (data.version !== 5) throw new Error("Unsupported project version. Expected version 5 (or legacy version 1/2/3/4).");
+    if (data.version === 5) data = { ...data, version: 6 };
+    if (data.version === 6) data = { ...data, version: 7 };
+    if (data.version !== 7) throw new Error("Unsupported project version. Expected version 7 (or legacy version 1/2/3/4/5/6).");
     const metadata = object(data.project, "Project metadata");
     const sources = array(data.sources, "Sources").map(value => {
         const s = object(value, "Catalog");
@@ -204,15 +206,18 @@ export function validateProject(value) {
         const primaryObjectIds = array(group.primaryObjectIds, "Primary object IDs").map(value => id(value, "Primary object"));
         if (new Set(primaryObjectIds).size !== primaryObjectIds.length) throw new Error("Duplicate primary object IDs.");
         if (group.type !== 'galaxy' && group.galaxy !== undefined) throw new Error('Only a Galaxy group may own a galaxy definition.');
+        if (group.galaxy !== undefined && group.density !== undefined) throw new Error('A group must have one density definition, not both legacy galaxy and density storage.');
         return { ...readEntity(group), kind: "celestialGroup", type: /** @type {GroupType} */ (group.type),
             displayMode: /** @type {GroupDisplay} */ (group.displayMode), primaryObjectIds,
-            ...(group.type === 'galaxy' ? { galaxy: readGalaxyDefinition(group.galaxy) } : {}) };
+            ...(group.density === undefined ? group.type === 'galaxy' ? { galaxy: readGalaxyDefinition(group.galaxy) } : {} : {density:readGalaxyDefinition(group.density)}) };
     });
-    if (celestialGroups.filter(g => g.type === 'galaxy').length > maxGalaxies) throw new Error(`This version supports up to ${maxGalaxies} galaxy groups; none were discarded.`);
+    if (celestialGroups.filter(g => g.galaxy||g.density).length > maxGalaxies) throw new Error(`This version supports up to ${maxGalaxies} density-owning groups; none were discarded.`);
     /** @type {CelestialObject[]} */
     const celestialObjects = array(data.celestialObjects, "Celestial objects").map(value => {
         const body = object(value, "Celestial object");
         if (body.kind !== "celestialObject" || !OBJECT_TYPES.includes(String(body.type))) throw new Error("Invalid celestial object type.");
+        if(body.galaxy!==undefined)throw Error('Legacy galaxy recipes belong to groups.');
+        if(body.densityTarget!==undefined&&!body.density)throw Error('An operation target requires a density operation.');
         const raw = object(body.properties, "Physical properties");
         const properties = unknownProperties();
         for (const key of /** @type {(keyof PhysicalProperties)[]} */ (Object.keys(properties))) {
@@ -222,8 +227,12 @@ export function validateProject(value) {
             }
             properties[key] = value;
         }
-        return { ...readEntity(body), kind: "celestialObject", type: /** @type {ObjectType} */ (body.type), properties };
+        return { ...readEntity(body), kind: "celestialObject", type: /** @type {ObjectType} */ (body.type), properties,
+            ...(body.density===undefined?{}:{density:readGalaxyDefinition(body.density)}),
+            ...(body.densityTarget===undefined?{}:{densityTarget:body.densityTarget===null?null:id(body.densityTarget,'Density operation target')}) };
     });
+    for(const body of celestialObjects)if(body.density){const r=body.density;if(r.field.components[0])r.field.components[0].name=body.name;if(r.groups?.length||r.field.components.length+(r.operators?.length??0)+r.field.edits.length!==1)throw Error('A density scene object stores one shape, operation or brush. Use celestial groups to combine objects.');}
+    if(celestialGroups.filter(g=>g.galaxy||g.density).length+celestialObjects.filter(o=>o.density).length>maxGalaxies)throw Error('Too many density scene objects.');
     const entities = [...celestialGroups, ...celestialObjects];
     unique(spaces, "space"); unique(entities, "entity"); unique(sources, "catalog");
     if (!spaces.some(s => s.id === GALACTIC_SPACE_ID && s.parentGroupId === null)) throw new Error("Missing root galaxy space.");
@@ -239,6 +248,11 @@ export function validateProject(value) {
             visited.add(parent);
             parent = group.parentGroupId;
         }
+    }
+    for(const body of celestialObjects)if(body.densityTarget!==undefined){
+        const target=body.densityTarget===null?null:entityById.get(body.densityTarget);
+        if(body.densityTarget!==null&&(!target||target.id===body.id||target.kind==='celestialObject'&&(!target.density||target.densityTarget!==undefined)))throw Error('Choose a shape or celestial group as the operation target.');
+        if(body.density?.groups?.length)throw Error('Native scene objects use celestial groups for nesting.');
     }
     for (const group of celestialGroups) {
         for (const primaryId of group.primaryObjectIds) {
@@ -273,7 +287,7 @@ export function validateProject(value) {
         unique(sceneBindings, "outline binding");
         if (new Set(sceneBindings.map(binding => binding.path.join('.'))).size !== sceneBindings.length) throw new Error("Duplicate outline paths.");
     }
-    return { version: 5, atlas: validateAtlas(data.atlas, new Set(entities.map(entity=>entity.id)),new Map(entities.map(entity=>[entity.id,entity.kind==='celestialGroup'?'celestialGroup':entity.type]))), project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
+    return { version: 7, atlas: validateAtlas(data.atlas, new Set(entities.map(entity=>entity.id)),new Map(entities.map(entity=>[entity.id,entity.kind==='celestialGroup'?'celestialGroup':entity.type]))), project: { title: id(metadata.title, "Project title"), description: string(metadata.description, "Description") },
         spaces, celestialGroups, celestialObjects, sources,
         ...(sceneBindings === undefined ? {} : { sceneBindings }),
         ...(data.sceneYAML === undefined ? {} : { sceneYAML: string(data.sceneYAML, "Scene YAML") }) };

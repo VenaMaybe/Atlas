@@ -46,9 +46,9 @@ test('distant galaxies retain local support and moving previews leave no old con
  assert.deepEqual(store.getEntity(a.id).position,a.position);
 });
 test('current project version validates recipes atomically, preserves old migrations and excludes transient resources',()=>{
- const {store,a}=fixture(),snapshot=store.getSnapshot();assert.equal(snapshot.version,5);
+ const {store,a}=fixture(),snapshot=store.getSnapshot();assert.equal(snapshot.version,7);
  assert.deepEqual(parseProject(serializeProject(snapshot)),snapshot);
- const old={...emptyProject(),version:3};assert.equal(validateProject(old).version,5);assert.equal(validateProject(old).celestialGroups.length,0);
+ const old={...emptyProject(),version:3};assert.equal(validateProject(old).version,7);assert.equal(validateProject(old).celestialGroups.length,0);
  const malformed=structuredClone(snapshot);malformed.celestialGroups[0].galaxy.fieldUnitLy=0;
  assert.throws(()=>store.replaceProject(malformed),/galaxy definition/);assert.deepEqual(store.getSnapshot(),snapshot);
  const definition=templateGalaxy();definition.field.components[0].density=-1;definition.gpuTexture='discard';
@@ -60,13 +60,14 @@ test('project capacity is independent of the old eight-sampler renderer',()=>{
  const malformed=structuredClone(snapshot);malformed.celestialGroups[1000].galaxy.fieldUnitLy=0;
  assert.throws(()=>store.replaceProject(malformed),/galaxy definition/);assert.deepEqual(store.getSnapshot(),snapshot);
 });
-test('clean YAML renames, reorders and reparents galaxies without losing recipes; reclassification removes and undo restores density',()=>{
+test('clean YAML renames, reorders, reparents and reclassifies groups without losing density; undo restores legacy storage',()=>{
  const {store,a,b}=fixture();store.updateEntity(a.id,{galaxy:{...templateGalaxy(),fieldUnitLy:24000}});
  const clean=synchronizeOutline(store.getSnapshot());const changed=projectFromOutline(clean.sceneYAML.replace('name: A','name: Renamed'),clean,new Map(),new Map([['0',a.id]]));
  assert.deepEqual(changed.celestialGroups.find(g=>g.id===a.id).galaxy,clean.celestialGroups.find(g=>g.id===a.id).galaxy);
  assert.ok(!changed.sceneYAML.includes('fieldUnitLy'));
  const reclassified=projectFromOutline(changed.sceneYAML.replace(/type: \[Group, galaxy\]/,'type: [Group]'),changed);
  assert.equal(reclassified.celestialGroups.find(g=>g.id===a.id).galaxy,undefined);
+ assert.deepEqual(reclassified.celestialGroups.find(g=>g.id===a.id).density,changed.celestialGroups.find(g=>g.id===a.id).galaxy);
  const selection=createSelectionState(),history=createHistory(store,selection);history.execute('reclassify',()=>store.restoreSnapshot(reclassified));history.undo();assert.ok(store.getEntity(a.id).galaxy);
  history.execute('delete galaxy',()=>store.removeEntities([a.id]));assert.equal(store.getEntity(a.id),null);history.undo();assert.ok(store.getEntity(a.id).galaxy);assert.ok(store.getEntity(b.id));
 });
@@ -84,12 +85,12 @@ test('reparenting and reordering clean Galaxy entries preserves anchored world p
  assert.equal(after.length,2);
 });
 
-test('new unplaced YAML galaxies wait for placement; reclassifying or deleting an entry removes its contribution',()=>{
+test('new unplaced YAML galaxies wait for placement; classification preserves fields and deleting removes them',()=>{
  const base=emptyProject(),created=projectFromOutline('Locations:\n    - name: New galaxy\n      type: [Galaxy]\n',base);
  assert.equal(created.celestialGroups[0].type,'galaxy');assert.ok(created.celestialGroups[0].galaxy);
  assert.equal(resolveGalaxies(created).length,0);
  const store=createWorldStore();store.replaceProject(created);const id=created.celestialGroups[0].id;
  store.updateEntity(id,{position:{x:0,y:0,z:0},placed:true});assert.equal(resolveGalaxies(store.getSnapshot()).length,1);
- store.updateEntity(id,{type:'custom'});assert.equal(store.getEntity(id).galaxy,undefined);assert.equal(resolveGalaxies(store.getSnapshot()).length,0);
+ store.updateEntity(id,{type:'custom'});assert.equal(store.getEntity(id).galaxy,undefined);assert.ok(store.getEntity(id).density);assert.equal(resolveGalaxies(store.getSnapshot()).length,1);
  store.removeEntities([id]);assert.equal(store.getEntities().length,0);
 });

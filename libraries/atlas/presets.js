@@ -19,7 +19,7 @@ function referenceVariant(variant){
    // Unknown luminosity remains visible as a 3px disc. All policies stay editable.
    star:{sizing:'luminosity',sizePixels:3,referenceLuminosityW:3.828e26,exponent:.12,minPixels:1.5,maxPixels:9,missing:'screen',band:'bolometric',haloColor:paper,haloPixels:.6},
    celestialGroup:{shape:'ring',sizePixels:10,color:light?'#668d9f':'#a5bbc1'},
-   planet:{sizePixels:4.5},moon:{sizePixels:3},brownDwarf:{sizePixels:3},smallBody:{shape:'diamond',sizePixels:3},other:{sizePixels:4}
+   planet:{sizePixels:4.5},moon:{sizePixels:3},brownDwarf:{sizePixels:3},smallBody:{shape:'diamond',sizePixels:3},other:{sizePixels:4},density:{shape:'diamond',sizing:'screen',sizePixels:6}
   }
  };
 }
