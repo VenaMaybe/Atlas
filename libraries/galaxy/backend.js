@@ -28,7 +28,7 @@ const emptyChannels=()=>({legacy:{stellar:0,emission:0,dust:0},normalized:{stell
 /** @typedef {import('./planner.js').View} View */
 /** @typedef {{renderMode:'sparse'|'reference',pixelBudget:number,pixelBudgetUnit:'pixels'|'percent',maxLevel:number|null,densityBlocks:number,steps:number,errorPixels:number,exposure:number,fade:boolean,symbols:boolean,pigment:number,contours:number,grain:number,color:string,washOpacity:number,quantization:number,bandCount:number,debugMode:number,debugLayers:number,debugRayCount:number,debugCull:boolean,debugBackfaces:boolean,debugOpacity:number,debugFirstHit:boolean,debugSlice:number,debugDensity:number,debugVoxelLimit:number,maxInFlight:number}} Settings */
 /** @type {Readonly<Settings>} */
-export const defaultBackendSettings=Object.freeze({renderMode:'sparse',pixelBudget:1200000,pixelBudgetUnit:'pixels',maxLevel:null,densityBlocks:512,steps:64,errorPixels:1.5,exposure:1,fade:false,symbols:false,pigment:.65,contours:.28*.28/.85,grain:.25,color:'#7fa9b5',washOpacity:1,quantization:0,bandCount:7,debugMode:0,debugLayers:0,debugRayCount:25,debugCull:false,debugBackfaces:true,debugOpacity:1,debugFirstHit:false,debugSlice:.5,debugDensity:.05,debugVoxelLimit:30000,maxInFlight:1});
+export const defaultBackendSettings=Object.freeze({renderMode:'sparse',pixelBudget:120000,pixelBudgetUnit:'pixels',maxLevel:null,densityBlocks:512,steps:32,errorPixels:3,exposure:1,fade:false,symbols:false,pigment:.65,contours:.28*.28/.85,grain:.25,color:'#7fa9b5',washOpacity:1,quantization:0,bandCount:7,debugMode:0,debugLayers:0,debugRayCount:25,debugCull:false,debugBackfaces:true,debugOpacity:1,debugFirstHit:false,debugSlice:.5,debugDensity:.05,debugVoxelLimit:30000,maxInFlight:1});
 /** @param {Settings} input */
 export function validateBackendSettings(input){const next={...input};if(!['sparse','reference'].includes(next.renderMode)||typeof next.color!=='string'||!/^#[0-9a-f]{6}$/i.test(next.color)||!Number.isInteger(next.bandCount)||next.bandCount<2||next.bandCount>256||!['pixels','percent'].includes(next.pixelBudgetUnit)||next.maxLevel!==null&&(!Number.isInteger(next.maxLevel)||next.maxLevel<0||next.maxLevel>2147483647)||['debugCull','debugBackfaces','debugFirstHit'].some(k=>typeof next[/** @type {'debugCull'|'debugBackfaces'|'debugFirstHit'} */(k)]!=='boolean')||next.debugOpacity<0||next.debugOpacity>1||!Number.isInteger(next.debugLayers)||next.debugLayers<0||next.debugLayers>31||!Number.isInteger(next.debugRayCount)||next.debugRayCount<1||next.debugRayCount>1024||!Number.isInteger(next.debugVoxelLimit)||next.debugVoxelLimit<1||next.debugVoxelLimit>250000||!Number.isInteger(next.densityBlocks)||next.densityBlocks<1||next.densityBlocks>2048||Object.keys(next).some(k=>!(k in defaultBackendSettings))||typeof next.fade!=='boolean'||typeof next.symbols!=='boolean'||!Object.entries(next).every(([k,v])=>k==='renderMode'?v==='sparse'||v==='reference':k==='maxLevel'?v===null||typeof v==='number'&&Number.isFinite(v):k==='color'?typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v):k==='pixelBudgetUnit'?v==='pixels'||v==='percent':['fade','symbols','debugCull','debugBackfaces','debugFirstHit'].includes(k)?typeof v==='boolean':typeof v==='number'&&Number.isFinite(v))||![1,2].includes(next.maxInFlight)||!Number.isInteger(next.debugMode)||next.debugMode<0||next.debugMode>6||next.debugDensity<0||next.debugDensity>1||next.debugSlice<0||next.debugSlice>1||(next.pixelBudgetUnit==='pixels'?(!Number.isInteger(next.pixelBudget)||next.pixelBudget<1||next.pixelBudget>16000000):(next.pixelBudget<=0||next.pixelBudget>100))||!Number.isInteger(next.steps)||next.steps<1||next.steps>2147483647||next.errorPixels<.25||next.errorPixels>16||next.exposure<=0||next.exposure>1e20||['pigment','contours','grain','washOpacity','quantization'].some(k=>next[/** @type {'pigment'|'contours'|'grain'|'washOpacity'|'quantization'} */(k)]<0||next[/** @type {'pigment'|'contours'|'grain'|'washOpacity'|'quantization'} */(k)]>1))throw Error('Invalid galaxy backend settings.');return {...next};}
 /** Legacy single-mode callers can coexist with independent debug flags.
@@ -45,8 +45,9 @@ const tableSize=texture=>new THREE.Vector2(texture.image.width,texture.image.hei
 
 /** A reusable host-supplied-renderer backend. Recipes and physical transforms enter
  * through setSources; the workspace, history, tools and project schema live outside.
- * @param {THREE.WebGLRenderer} renderer @param {()=>void} changed */
-export function createGalaxyBackend(renderer,changed){
+ * @param {THREE.WebGLRenderer} renderer @param {()=>void} changed
+ * @param {(event:import('./pageCache.js').WorkerStartupEvent)=>void} [workerEvent] */
+export function createGalaxyBackend(renderer,changed,workerEvent){
     let revision=0,disposed=false,compileStarted=false,prepared=false,compileEpoch=0,failure='',visibleCount=1,frameUnit=50000;
     let settings={...defaultBackendSettings},channelPreview=0;
     let lastTiming={submissionMs:0,gpuMs:/** @type {number|null} */(null),completionMs:0};
@@ -59,7 +60,7 @@ export function createGalaxyBackend(renderer,changed){
     /** @param {View} view @param {number} width @param {number} height */
     function captureLod(view,width,height){const camera=view.camera.clone();camera.updateMatrixWorld();const snapshot={view:{camera,controls:{target:view.controls.target.clone()},element:view.element},width,height,spanLy:lodSpans.get(view)??0};lodCameras.set(view,snapshot);virtualSpecs.set(snapshot.view,snapshot);changed();return snapshot;}
 
-    let cache=createPageCache({slots:settings.densityBlocks,changed:()=>{atlas.changed();dirty();},produced:page=>atlas.produced(page)}),atlas=createBrickAtlas(cache);
+    let cache=createPageCache({slots:settings.densityBlocks,changed:()=>{atlas.changed();dirty();},produced:page=>atlas.produced(page),workerEvent}),atlas=createBrickAtlas(cache);
     /** @type {import('./spatial.js').Source[]} */let sources=[];
     /** @type {import('./spatial.js').Source[]} */let worlds=[];
     /** Compact session IDs keep world keys small while dragging distinct recipes. */
@@ -115,7 +116,17 @@ void main(){${retainedImageClip}gl_FragColor=texture2D(map,uv);
         return inFlight.length<settings.maxInFlight;}
     function compile(){compileStarted=true;const epoch=++compileEpoch;prepared=false;
         if(!gl.getExtension('EXT_color_buffer_float')||!gl.getExtension('OES_texture_float_linear')){failure='Floating-point channel accumulation is unavailable.';return;}
-        Promise.all([renderer.compileAsync(scene,camera),renderer.compileAsync(compositeScene,camera),renderer.compileAsync(farScene,camera)]).then(()=>{if(disposed||compileEpoch!==epoch)return;prepared=true;dirty();},error=>{failure=String(error);changed();});}
+        const current=()=>!disposed&&compileEpoch===epoch;
+        // Three.js keys programs by output color space. Preparing the field for
+        // the screen compiles the wrong variant and stalls again on its first
+        // float-target draw. Prepare each pass for its actual destination.
+        const target=new THREE.WebGLRenderTarget(1,1,{type:THREE.FloatType,depthBuffer:false,stencilBuffer:false});
+        try{withRenderState(renderer,()=>{
+            renderer.setRenderTarget(null);const screen=renderer.compileAsync(compositeScene,camera);
+            renderer.setRenderTarget(target);
+            Promise.all([screen,renderer.compileAsync(scene,camera),renderer.compileAsync(farScene,camera)])
+                .then(()=>{if(!current())return;prepared=true;dirty();},error=>{if(!current())return;failure=String(error);changed();});
+        });}finally{target.dispose();}}
     function restore(){inFlight.length=0;atlas.reset();for(const image of images.values())image.key='';compile();changed();}
     renderer.domElement.addEventListener('webglcontextrestored',restore);
     /** @param {View} view */
@@ -232,7 +243,7 @@ void main(){${retainedImageClip}gl_FragColor=texture2D(map,uv);
             if(!changes.length)return;
             if(next.densityBlocks!==settings.densityBlocks){
                 // Construct replacement storage before releasing the current cache.
-                const nextCache=createPageCache({slots:next.densityBlocks,changed:()=>{atlas.changed();dirty();},produced:page=>atlas.produced(page)});
+                const nextCache=createPageCache({slots:next.densityBlocks,changed:()=>{atlas.changed();dirty();},produced:page=>atlas.produced(page),workerEvent});
                 const nextAtlas=createBrickAtlas(nextCache);
                 cache.dispose();atlas.dispose();cache=nextCache;atlas=nextAtlas;
                 uniforms.atlas.value=atlas.texture;uniforms.nodes.value=atlas.nodes;

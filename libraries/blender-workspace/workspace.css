@@ -99,6 +99,7 @@
 .modal .editor-host { pointer-events: none; }
 .area-menu { position: fixed; z-index: 200; min-width: 235px; padding: 5px; border: 1px solid #606069; background: #252529; box-shadow: 0 6px 24px #0008; border-radius: 5px; }
 .area-menu button { display: block; text-align: left; width: 100%; border: 0; background: transparent; padding: 6px 10px; font-size: 12px; }
+.area-menu-separator { height: 1px; margin: 4px 6px; background: var(--workspace-divider, #48484e); }
 .area-menu button:hover:not(:disabled), .area-menu button:focus-visible { background: #47628b; }
 
 .blender-workspace *, .area-menu, .area-menu * { box-sizing: border-box; }

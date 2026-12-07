@@ -440,23 +440,30 @@ export function createWorkspace(root, options) {
             button.addEventListener('click', () => { closeMenu(); run(action); }, { signal: currentMenuEvents.signal });
             menu?.append(button);
         }
+        function separator() {
+            const divider = document.createElement('div'); divider.className = 'area-menu-separator';
+            divider.setAttribute('role', 'separator'); menu?.append(divider);
+        }
         const maximized = layout.maximized !== null;
         const floating = isFloating(id);
+        item('Close area', () => closeWindow(id), maximized || (!floating && layout.areas.length === 1 && layout.floating === undefined));
+        item('Close active tab', () => { const area = findArea(layout, id); closeEditorRequest({ areaId: id, tabId: area.activeTab ?? '' }); });
+        separator();
+        item('New editor tab', () => { const before = snapshot(); commit(addTab(before, id, findArea(before, id).editor), before); });
+        item('Duplicate active tab', () => { const before = snapshot(), area = findArea(before, id); commit(addTab(before, id, area.editor, area.states), before); });
+        separator();
         item('Split vertically', () => arm('split', id, 'x'), maximized || floating);
         item('Split horizontally', () => arm('split', id, 'y'), maximized || floating);
         item('Join into neighbor…', () => arm('join', id), maximized || floating || layout.areas.length === 1);
-        item('Close area', () => closeWindow(id), maximized || (!floating && layout.areas.length === 1 && layout.floating === undefined));
         item('Swap with area…', () => { arm('move', id); if (interaction) interaction.shift = true; }, maximized || floating || layout.areas.length === 1);
+        separator();
         if (!floating) item('Make floating', () => makeFloating(id));
         else {
             item('Dock to workspace', () => attachWindow(id, layout.areas[0]?.id, layout.areas.length ? 'right' : undefined));
-            item('Close floating window', () => closeWindow(id));
         }
         item(maximized ? 'Restore area    Ctrl Space' : 'Maximize area    Ctrl Space', () => toggleMaximize(id));
-        item('New editor tab', () => { const before = snapshot(); commit(addTab(before, id, findArea(before, id).editor), before); });
-        item('Duplicate active tab', () => { const before = snapshot(), area = findArea(before, id); commit(addTab(before, id, area.editor, area.states), before); });
-        item('Close active tab', () => { const area = findArea(layout, id); closeEditorRequest({ areaId: id, tabId: area.activeTab ?? '' }); });
         if (options.onPopout) item('Duplicate into new window', () => { options.onPopout?.(structuredClone(findArea(snapshot(), id))); });
+        separator();
         item('Undo workspace change', () => undo(), !past.length);
         item('Redo workspace change', () => undo(true), !future.length);
         document.body.append(menu);

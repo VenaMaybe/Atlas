@@ -13,7 +13,7 @@ export function createReferenceImages(changed){
  /** @type {{id:number,view:View,key:string,projection:ReturnType<typeof captureProjection>}|null} */let active=null;
  let sequence=0;
  function schedule(){if(active||!queue.size)return;const [view,request]=/** @type {[View,{key:string,job:import('./reference.js').Job,projection:ReturnType<typeof captureProjection>}]} */(queue.entries().next().value);queue.delete(view);
-  worker??=new Worker(new URL('./referenceWorker.js',import.meta.url),{type:'module'});
+  worker??=new Worker(new URL('./referenceWorker.js',import.meta.url).href,{type:'module'});
   worker.onmessage=event=>{const running=active;if(!running||event.data.id!==running.id)return;const image=images.get(running.view);if(!image)return;
    if(event.data.progress!==undefined){image.progress=event.data.progress;changed();return;}
    if(image.requested===running.key){if(event.data.error){image.error=event.data.error;}else{image.texture?.dispose();image.texture=new THREE.DataTexture(event.data.data,event.data.width,event.data.height,THREE.RGBAFormat,THREE.FloatType);image.texture.minFilter=image.texture.magFilter=THREE.LinearFilter;image.texture.needsUpdate=true;image.texture.generateMipmaps=false;image.key=running.key;image.width=event.data.width;image.height=event.data.height;image.projection=running.projection;image.milliseconds=event.data.milliseconds;image.progress=1;image.draws++;}}

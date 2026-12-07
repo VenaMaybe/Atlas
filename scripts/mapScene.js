@@ -160,15 +160,23 @@ export function createMapScene(report,reportError=report) {
     }
     /** @param {import('./views.js').View} view @param {{clientX:number,clientY:number}} event @param {string} data */
     function placeGalaxyPartAt(view,event,data){try{const item=JSON.parse(data),position=cursor.readPosition(view,event);if(!position)throw Error('Drop on a visible editing plane.');commands.cancelPendingPlacement();galaxyAuthoring.cancelPlacement();galaxyAuthoring.add(item.kind,item.owner,position);report('Galaxy child placed.');}catch(error){reportError(String(error));}}
-    let frame = 0;
+    let frame = 0,renderingReady=true,startupMaps=false;
+    /** @type {WeakSet<import('./views.js').View>} */let initialViews=new WeakSet();
+    /** @param {boolean} ready */
+    function setRenderingReady(ready){renderingReady=ready;startupMaps=ready;initialViews=new WeakSet();galaxyScene.setRenderingReady(false);}
     function animate(/** @type {number} */ time) {
         frame = requestAnimationFrame(animate);
         cube.rotation.x = time / 2000; cube.rotation.y = time / 1000;
         for (const view of views) view.controls.update();
         cursor.update(); placement.update();
-        if(views.length)galaxyScene.prepare(views.length);
+        if(!renderingReady)return;
+        if(startupMaps&&views.some(view=>view.element.clientWidth&&view.element.clientHeight)&&views.every(view=>initialViews.has(view)||!view.element.clientWidth||!view.element.clientHeight)){
+            startupMaps=false;performance.mark('map-startup-base-ready');galaxyScene.setRenderingReady(true);
+        }
+        if(views.length&&!startupMaps)galaxyScene.prepare(views.length);
         for (const view of views) {
             if (!view.element.clientWidth || !view.element.clientHeight) continue;
+            if(startupMaps&&initialViews.has(view))continue;
             // Sync display density before preparing pixel-sized text and markers.
             resizeMapViews([view]);
             celestialScene.prepareForView(view); gridController.prepareForView(view);
@@ -180,6 +188,9 @@ export function createMapScene(report,reportError=report) {
             // A stationary view without visible animation can retain its complete image.
             cube.updateMatrixWorld(); view.camera.updateMatrixWorld();
             rendering.render(view, scene, cube.visible && createCameraVisibility(view.camera).intersectsObject(cube));
+            // First-use shaders and text uploads must not pile up across all maps
+            // before the browser gets another chance to paint or handle input.
+            if(startupMaps){initialViews.add(view);break;}
         }
     }
     frame = requestAnimationFrame(animate);
@@ -209,5 +220,5 @@ export function createMapScene(report,reportError=report) {
         unsubscribeSpace(); move.dispose(); selectionTool.dispose(); placement.dispose(); cursor.dispose();
         unsubscribeFonts();galaxyHandles.dispose();galaxyAuthoring.dispose();atlasPresentation.dispose();galaxyScene.dispose();celestialScene.dispose(); gridController.dispose(); cube.removeFromParent(); rendering.dispose();
     }
-    return {cancelInteractions(){galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel();placement.cancel();selectionTool.cancel();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, placeGalaxyPartAt, frameSelected, navigateGroup, navigateView, setTheme, dispose };
+    return {cancelInteractions(){galaxyAuthoring.cancel();galaxyAuthoring.cancelPlacement();move.cancel();placement.cancel();selectionTool.cancel();commands.cancelPendingPlacement();}, store, context, selection, history, commands, renderSettings, atlasPresentation, celestialScene, galaxyScene, galaxyAuthoring, toolState, rendering, views, addView, removeView, placePaletteItemAt, placeExistingItemAt, placeGalaxyPartAt, frameSelected, navigateGroup, navigateView, setTheme, setRenderingReady, dispose };
 }

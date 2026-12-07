@@ -1,19 +1,19 @@
 // @ts-check
-import {galaxyChildren,resolveGalaxyTarget,parseGalaxyTarget} from './galaxyTargets.js';
+import {resolveGalaxyTarget,parseGalaxyTarget} from './galaxyTargets.js';
 import {galaxyAddKinds} from './galaxyAuthoring.js';
 import {createLiveDocumentForm,shouldSyncDocumentInput} from './liveDocumentForm.js';
 import {createScalarController,createCompositeController} from '../libraries/interaction/index.js';
 import {createDropdown} from '../libraries/blender-workspace/dropdown.js';
-/** A live inspector and hierarchy for reference-backed recipe children. All forms
+/** A live inspector for reference-backed recipe children. All forms
  * patch the same comment-preserving YAML documents; they own no field state.
  * @param {ReturnType<import('./mapScene.js').createMapScene>} session
  * @param {import('./atlasDocuments.js').AtlasDocuments} documents
+ * @param {{embedded?:boolean}} [options]
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
-export function createGalaxyEditor(session,documents){return {label:'Galaxy editor',icon:'',symbol:'blur_circular',create(host,saved,context){
+export function createGalaxyEditor(session,documents,options={}){return {label:'Galaxy editor',icon:'',symbol:'blur_circular',create(host,saved,context){
     host.classList.add('galaxy-editor','atlas-options');host.dataset.editorUi='';const events=new AbortController(),service=session.galaxyAuthoring;
-    const owner=document.createElement('select');owner.setAttribute('aria-label','Galaxy to edit');context.header.append(owner);
-    context.header.dataset.editorUi='';const ownerDropdown=createDropdown(owner);
-    const tree=document.createElement('div');tree.className='galaxy-tree';tree.setAttribute('role','tree');tree.setAttribute('aria-label','Galaxy component hierarchy');
+    const owner=document.createElement('select');owner.setAttribute('aria-label','Galaxy to edit');if(!options.embedded)context.header.append(owner);
+    context.header.dataset.editorUi='';const ownerDropdown=options.embedded?null:createDropdown(owner);
     const actions=document.createElement('div'),kind=document.createElement('select');kind.setAttribute('aria-label','Galaxy child to add');for(const k of galaxyAddKinds)kind.add(new Option(k,k));
     const form=document.createElement('div'),status=document.createElement('p');status.setAttribute('role','status');
     actions.className='atlas-asset-actions';form.className='atlas-option-fields';
@@ -24,10 +24,11 @@ export function createGalaxyEditor(session,documents){return {label:'Galaxy edit
     const live=createLiveDocumentForm(()=>doc,host);
     /** @param {()=>void} action */function run(action){try{action();status.textContent='';}catch(error){status.textContent=String(error);}}
     /** @param {string} label @param {()=>void} action @param {HTMLElement} [parent] */function button(label,action,parent=actions){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>run(action),{signal:parent===form?formEvents.signal:events.signal});parent.append(b);return b;}
-    actions.append(kind);button('Add child',()=>service.add(kind.value,target||ownerId));button('Duplicate',()=>service.duplicate(target));button('Delete',()=>session.commands.deleteSelected());button('Earlier',()=>service.reorder(target,-1));button('Later',()=>service.reorder(target,1));button('Frame',()=>session.commands.frameSelected());
+    actions.append(kind);button('Add child',()=>service.add(kind.value,target||ownerId));button('Duplicate',()=>service.duplicate(target));if(!options.embedded){button('Delete',()=>session.commands.deleteSelected());button('Frame',()=>session.commands.frameSelected());}button('Earlier',()=>service.reorder(target,-1));button('Later',()=>service.reorder(target,1));
+    button('Scene Outliner',()=>context.openEditor({editor:'outliner',placement:'floating',key:'scene-outliner',position:'center',size:{width:320,height:500}}));
     button('Edit YAML',()=>context.openEditor({editor:'yaml',placement:'floating',key:'galaxy-yaml',state:{target:target?'galaxyPart:'+target:'galaxy:'+ownerId,followSelection:!!target},size:{width:560,height:650}}));
     const preview=document.createElement('select');preview.setAttribute('aria-label','Galaxy channel preview');for(const c of ['all','stellar','emission','dust'])preview.add(new Option(c,c));preview.addEventListener('change',()=>run(()=>session.galaxyScene.setChannelPreview(/** @type {'all'|'stellar'|'emission'|'dust'} */(preview.value))),{signal:events.signal});actions.append(preview);
-    host.append(tree,actions,form,status);
+    host.append(actions,form,status);
     /** @param {string[]} path @returns {unknown} */function get(path){
         let value=/** @type {unknown} */(doc?.getState().value);
         for(const key of path)value=/** @type {Record<string,unknown>|null} */(value)?.[key];return value;
@@ -48,7 +49,7 @@ export function createGalaxyEditor(session,documents){return {label:'Galaxy edit
     /** @param {string} label @param {{label:string,value:string}[]} choices @param {()=>string} read @param {(value:string)=>void} write */
     function choice(label,choices,read,write){const row=document.createElement('label'),control=document.createElement('select');control.setAttribute('aria-label',label);for(const c of choices)control.add(new Option(c.label,c.value));row.append(label,control);form.append(row);control.addEventListener('change',()=>run(()=>write(control.value)),{signal:formEvents.signal});sync.push(()=>{control.value=read();control.disabled=live.getState().blocked||service.active;});}
     function build(){formEvents.abort();formEvents=new AbortController();form.replaceChildren();sync=[];if(!doc)return;const value=doc.getState().value;if(!value)return;
-        if(!target){const help=document.createElement('p');help.textContent='Select a child to edit its shape. Local lengths use the galaxy field unit; rotations are XYZ radians. Shape guides show the authored scales. Density bounds follow those dimensions; spiral outer radius sets its extent.';form.append(help);
+        if(!target){const help=document.createElement('p');help.textContent='Select a child in the Scene Outliner or map to edit its shape. Local lengths use the galaxy field unit; rotations are XYZ radians. Shape guides show the authored scales. Density bounds follow those dimensions; spiral outer radius sets its extent.';form.append(help);
             input('Field unit (ly)',['definition','fieldUnitLy']);vector('Galaxy rotation',['definition','rotation']);input('Field seed',['definition','field','seed']);input('Irregularity',['definition','field','irregularity']);input('Detail strength',['definition','field','detail','strength']);input('Detail octaves',['definition','field','detail','octaves']);
             const current=session.store.getEntity(ownerId);if(current?.kind==='celestialGroup'&&(!current.galaxy?.channels||current.galaxy.channels.mode==='legacy')){button('Enable independent normalized channels',()=>service.enableChannels(ownerId,'normalized'),form);button('Enable calibrated channels',()=>service.enableChannels(ownerId,'calibrated'),form);const p=document.createElement('p');p.textContent='These actions deliberately replace legacy stellar saturation with additive source strengths. Undo restores compatibility.';form.append(p);}
             else if(current?.kind==='celestialGroup'&&current.galaxy?.channels?.mode==='calibrated')for(const channel of ['stellar','emission','dust'])input('Calibration '+channel,['definition','channels','calibration',channel]);
@@ -74,11 +75,9 @@ export function createGalaxyEditor(session,documents){return {label:'Galaxy edit
         owner.replaceChildren(new Option('Choose Galaxy',''));for(const g of p.celestialGroups.filter(g=>g.galaxy))owner.add(new Option(g.name,g.id));owner.value=ownerId;
         target=ref?.galaxyId===ownerId&&resolveGalaxyTarget(p,selected)?selected:'';const nextKey=ownerId?(target?'galaxyPart:'+target:'galaxy:'+ownerId):'';
         doc=nextKey?documents.get(nextKey):null;const t=target?resolveGalaxyTarget(p,target):null,c=/** @type {import('../libraries/galaxy/field.js').Component|null} */(t?.value),nextStructure=JSON.stringify([nextKey,c?.kind,c?.curve?.points.length,service.pointIndex,!!doc?.getState().value?.binding,p.celestialGroups.find(g=>g.id===ownerId)?.galaxy?.channels?.mode,t?.recipe.groups?.map(g=>g.id),t?.recipe.field.components.map(c=>[c.id,c.kind])]);if(nextStructure!==structure){structure=nextStructure;build();}
-        tree.replaceChildren();if(ownerId){const root=document.createElement('button');root.textContent=p.celestialGroups.find(g=>g.id===ownerId)?.name??'Galaxy';root.setAttribute('role','treeitem');root.setAttribute('aria-selected',String(!target));root.addEventListener('click',()=>session.selection.setIds([ownerId]));tree.append(root);const children=galaxyChildren(p,ownerId),visited=new Set();
-            const walk=(/** @type {string} */parent,/** @type {number} */depth)=>{for(const child of children.filter(c=>c.parentId===parent)){if(visited.has(child.id))continue;visited.add(child.id);const b=document.createElement('button');b.textContent=child.name;b.style.paddingLeft=(depth*14+8)+'px';b.setAttribute('role','treeitem');b.setAttribute('aria-level',String(depth+1));b.setAttribute('aria-selected',String(session.selection.getIds().includes(child.id)));b.dataset.galaxyTarget=child.id;b.addEventListener('click',()=>session.selection.setIds([child.id]));tree.append(b);walk(child.id,depth+1);}};walk(ownerId,1);}
         for(const update of sync)update();preview.value=session.galaxyScene.channelPreview();if(live.getState().blocked)status.textContent=live.getState().status;else if(!ownerId)status.textContent='Add or select a Galaxy to edit its children.';
     }
     owner.addEventListener('change',()=>{ownerId=owner.value;if(ownerId)session.selection.setIds([ownerId]);context.changed();render();},{signal:events.signal});
     const unsubs=[session.store.subscribe(render),session.selection.subscribe(render),service.subscribe(render),documents.subscribe(render),session.galaxyScene.subscribeSettings(render)];render();
-    return {save:()=>({ownerId}),dispose(){events.abort();formEvents.abort();for(const u of unsubs)u();ownerDropdown.dispose();owner.remove();}};
+    return {save:()=>({ownerId}),dispose(){events.abort();formEvents.abort();for(const u of unsubs)u();ownerDropdown?.dispose();owner.remove();}};
 }};}

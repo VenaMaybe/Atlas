@@ -35,6 +35,12 @@ vec4 sampleSlot(int slot,vec3 lo,vec3 hi,vec3 p){float side=atlasSide;vec3 base=
         vec3 uv=vec3(x==0?h0.x:h1.x,y==0?h0.y:h1.y,z==0?h0.z:h1.z)/atlasSize;
         value+=textureLod(atlas,uv,0.)*(x==0?g0.x:g1.x)*(y==0?g0.y:g1.y)*(z==0?g0.z:g1.z);
     }return value;}
+// Quadrature always uses trilinear filtering. Keep its entry point explicit so
+// drivers cannot expand the cubic peak filter again for both ancestor samples.
+vec4 sampleLinearSlot(int slot,vec3 lo,vec3 hi,vec3 p){float side=atlasSide;
+    vec3 base=vec3(float(slot%int(side)),float((slot/int(side))%int(side)),float(slot/int(side*side)))*${brickSize}.;
+    vec3 q=vec3(${brickBorder}.)+(p-lo)/(hi-lo)*${brickInterior}.;
+    return textureLod(atlas,(base+q)/atlasSize,0.);}
 vec4 sampleSource(int id,vec3 world){sampledLevel=-1;mat4 frame=local(id);vec3 p=(frame*vec4(world,1.)).xyz,lo=source(id,4).xyz,hi=source(id,5).xyz;
     if(any(lessThan(p,source(id,7).xyz))||any(greaterThan(p,source(id,8).xyz)))return vec4(0.);
     if(any(lessThan(p,lo))||any(greaterThan(p,hi)))return vec4(0.);
@@ -52,26 +58,13 @@ vec4 sampleSource(int id,vec3 world){sampledLevel=-1;mat4 frame=local(id);vec3 p
         if(entry.y<0.||(maxLevel>=0&&int(entry.z)>=maxLevel)||rootError*(hi.x-lo.x)<=cone*lodError)break;vec3 center=(lo+hi)*.5;if(any(lessThanEqual(center,lo))||any(greaterThanEqual(center,hi)))break;ivec3 child=ivec3(greaterThanEqual(p,center));node=int(entry.y)+child.x+2*child.y+4*child.z;
         lo=mix(lo,center,vec3(child));hi=mix(center,hi,vec3(child));}
     if(smoothPeak)return smoothValue;
-    if(slot<0)return vec4(0.);vec4 value=sampleSlot(slot,savedLow,savedHigh,p);
-    if(parentSlot>=0&&lodError>0.){float blend=clamp((desiredLevel-parentLevel)/max(1.,level-parentLevel),0.,1.);value=mix(sampleSlot(parentSlot,parentLow,parentHigh,p),value,blend);}
+    if(slot<0)return vec4(0.);vec4 value=sampleLinearSlot(slot,savedLow,savedHigh,p);
+    if(parentSlot>=0&&lodError>0.){float blend=clamp((desiredLevel-parentLevel)/max(1.,level-parentLevel),0.,1.);value=mix(sampleLinearSlot(parentSlot,parentLow,parentHigh,p),value,blend);}
     return value;}
 
 // Contours use a ray maximum, not an integral. Uniform quadrature samples can
 // slide past a thin ridge as the camera tilts, producing repeated false ripples.
 // Refine only bracketed maxima; the optical/emission/dust quadrature is unchanged.
-float stellarAt(vec3 p,int offset,int count){float legacy=0.,additive=0.;
-    for(int j=0;j<count;j++){int id=int(fetch(references,referenceSize,offset+j).x);float value=sourcePreview(id,sampleSource(id,p).rgb).r;if(source(id,5).w<.5)legacy+=value;else additive+=value;}
-    return clamp(legacy,0.,1.)+additive;}
-float refinePeak(vec3 origin,vec3 direction,float a,float b,int offset,int count){
-    const float ratio=.61803398875;float x=b-ratio*(b-a),y=a+ratio*(b-a);
-    float fx=0.,fy=0.,best=0.;smoothPeak=true;
-    for(int i=0;i<10;i++){
-        bool right=i==1||(i>=2&&fx<fy);
-        if(i>=2){if(right){a=x;x=y;fx=fy;y=a+ratio*(b-a);}else{b=y;y=x;fy=fx;x=b-ratio*(b-a);}}
-        float value=stellarAt(origin+direction*(right?y:x),offset,count);best=max(best,value);
-        if(right)fy=value;else fx=value;
-    }smoothPeak=false;return best;}
-
 void main(){
     vec3 origin=cameraFrame,direction;
     if(orthographic){origin+=basis*vec3((screen-lens.zw)*lens.xy,0.);direction=basis*vec3(0.,0.,-1.);}
@@ -86,18 +79,44 @@ void main(){
         if(b<=a)break;
         for(int merge=0;merge<count;merge++){float previous=b;for(int j=0;j<count;j++){int id=int(fetch(references,referenceSize,offset+j).x);vec2 r=range(id,origin,direction);if(r.y>r.x&&r.x<=b&&r.y>=a)b=max(b,r.y);}if(previous==b)break;}
         float ds=(b-a)/float(steps),intervalPeak=0.,peakPosition=a,previous=0.,beforePrevious=0.,refined=0.;
-        for(int step=0;step<steps;step++){vec3 p=origin+direction*(a+(float(step)+.5)*ds);vec3 channels=vec3(0.),additive=vec3(0.);
-            for(int j=0;j<count;j++){int id=int(fetch(references,referenceSize,offset+j).x);vec3 value=sampleSource(id,p).rgb,preview=sourcePreview(id,value);if(source(id,5).w<.5)channels+=preview;else additive+=preview;if(value.r>debugPeak){debugPeak=value.r;debugLevel=sampledLevel;}}
-            channels.r=clamp(channels.r,0.,1.);
-            channels+=additive;
-            optical+=channels.r*ds;emission+=channels.g*ds;dust+=channels.b*ds;
-            if(channels.r>intervalPeak){intervalPeak=channels.r;peakPosition=a+(float(step)+.5)*ds;}
-            if(contourPeaks&&debugMode==0&&step>=1&&previous>=max(beforePrevious,channels.r)&&previous>min(beforePrevious,channels.r)&&previous>.035){
-                float center=a+(float(step)-.5)*ds;refined=max(refined,refinePeak(origin,direction,max(a,center-ds),center+ds,offset,count));}
-            beforePrevious=previous;previous=channels.r;}
-        if(contourPeaks&&debugMode==0){
-            if(previous>=beforePrevious&&previous>.035)refined=max(refined,refinePeak(origin,direction,max(a,b-1.5*ds),b,offset,count));
-            else if(intervalPeak>.035&&refined==0.)refined=refinePeak(origin,direction,max(a,peakPosition-ds),min(b,peakPosition+ds),offset,count);}
+        // Quadrature and golden-section searches share a single sparse sampler
+        // call site. Duplicating it makes drivers inline the full tree traversal
+        // and cubic filter repeatedly, causing very long cold shader compilation.
+        int step=0,search=-1;bool beginSearch=false,terminal=false;
+        float left=0.,right=0.,x=0.,y=0.,fx=0.,fy=0.,best=0.;
+        const float ratio=.61803398875;
+        for(;;){
+            if(search<0&&!beginSearch&&step==steps){
+                if(!contourPeaks||debugMode!=0)break;
+                if(previous>=beforePrevious&&previous>.035){left=max(a,b-1.5*ds);right=b;}
+                else if(intervalPeak>.035&&refined==0.){left=max(a,peakPosition-ds);right=min(b,peakPosition+ds);}
+                else break;
+                beginSearch=true;terminal=true;
+            }
+            if(beginSearch){search=0;x=right-ratio*(right-left);y=left+ratio*(right-left);fx=0.;fy=0.;best=0.;beginSearch=false;}
+            bool searching=search>=0,chooseRight=search==1||(search>=2&&fx<fy);
+            if(search>=2){
+                if(chooseRight){left=x;x=y;fx=fy;y=left+ratio*(right-left);}
+                else{right=y;y=x;fy=fx;x=right-ratio*(right-left);}
+            }
+            float distance=searching?(chooseRight?y:x):a+(float(step)+.5)*ds;
+            vec3 p=origin+direction*distance,channels=vec3(0.),additive=vec3(0.);
+            smoothPeak=searching;
+            for(int j=0;j<count;j++){int id=int(fetch(references,referenceSize,offset+j).x);vec3 value=sampleSource(id,p).rgb,preview=sourcePreview(id,value);if(source(id,5).w<.5)channels+=preview;else additive+=preview;if(!searching&&value.r>debugPeak){debugPeak=value.r;debugLevel=sampledLevel;}}
+            channels.r=clamp(channels.r,0.,1.);channels+=additive;
+            if(searching){
+                best=max(best,channels.r);if(chooseRight)fy=channels.r;else fx=channels.r;
+                search++;
+                if(search==10){refined=max(refined,best);search=-1;if(terminal)break;}
+            }else{
+                optical+=channels.r*ds;emission+=channels.g*ds;dust+=channels.b*ds;
+                if(channels.r>intervalPeak){intervalPeak=channels.r;peakPosition=distance;}
+                if(contourPeaks&&debugMode==0&&step>=1&&previous>=max(beforePrevious,channels.r)&&previous>min(beforePrevious,channels.r)&&previous>.035){
+                    float center=a+(float(step)-.5)*ds;left=max(a,center-ds);right=center+ds;beginSearch=true;}
+                beforePrevious=previous;previous=channels.r;step++;
+            }
+        }
+        smoothPeak=false;
         peak=max(peak,refined>0.?refined:intervalPeak);
         cursor=b+max(1e-7,abs(b)*1e-7);
     }

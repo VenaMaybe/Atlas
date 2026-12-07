@@ -33,6 +33,32 @@ for UI or integration changes. Run GPU measurement scripts sequentially, and onl
 rendering or performance changes need measurement. Unit-suite commands do not launch
 browsers or GPU benchmarks.
 
+Startup restores editors and preferences synchronously, then yields for a browser paint
+before drawing the initial maps one view per frame. Galaxy GPU initialization follows
+those base views and runs outside placement handlers and statistics updates. Inspecting
+a saved galaxy from YAML or settings alone does not initialize its density backend.
+The field shader shares sampling code between integration and peak searches, and
+precompiles against its floating-point destination to avoid compiling again on the
+first draw. Cold driver compilation can still take seconds. Run
+`node tests/startup.browser.mjs` to check restoration and completed galaxy rendering.
+Performance marks `map-startup-ui-ready`, `map-startup-render-start` and
+`map-startup-base-ready` separate restored panels, the post-paint render start and base
+map rendering; none means density streaming is done.
+
+Density workers start one at a time, waiting for each module's import-ready
+handshake before starting the next. Once started, they produce density in parallel.
+This avoids the concurrent module-start failure observed in Firefox diagnostics.
+A startup failure triggers one delayed replacement of the failed worker; healthy
+workers keep running and can take over interrupted jobs. Numerical producer errors
+remain stopped until their recipe changes.
+`node tests/galaxyWorkers.browser.mjs --firefox --single --fail-startup` checks
+recovery from a failed first worker, actual density rendering, and saved-project reload.
+Worker startup traces retain the first error, import-ready handshake and recovery
+events. After reproducing an error in the main app, open
+`test/worker-diagnostics/` to copy its persisted trace alongside script-download,
+sequential-worker, concurrent-worker and staggered-pool probes. The trace is local diagnostic
+storage and does not join or modify the saved project.
+
 The separate [galaxy atlas material study](test/galaxy-atlas/README.md) is available at
 <http://localhost:8000/test/galaxy-atlas/>.
 It tests volumetric pigment, density painting and different map scales in our workspace
@@ -66,7 +92,27 @@ windows is not supported. The bridge is [liveMapSession.js](scripts/liveMapSessi
 Run `node tests/mapPopout.browser.mjs` for the real two-window acceptance check.
 
 The main page now uses [our workspace library](libraries/blender-workspace/README.md).
-Windows offer **Map view**, **Add**, **YAML editor**, and **Theme** in the editor-type dropdown at the left of each header.
+**Scene Outliner** provides a simple indented hierarchy of scene groups, objects and
+galaxy recipe children. Click a row to share selection with maps and inspectors; Up/Down
+and Home/End navigate the list. Multiple outliner windows follow the same selection.
+The **Properties** window follows the selected object or density child and shows relevant
+collapsible sections: identity/position/physical data, density parameters and appearance
+overrides. Pin a target to keep inspecting it while selecting something else; each window
+remembers its target, follow/pin state and expanded sections. Choose shared atlas styles or
+density materials in the same target menu, or follow the links under **Shared styles and
+materials**. Scope text distinguishes object overrides from shared asset edits; **Inherit**
+restores shared appearance settings. Shared assets stay pinned while scene selection changes.
+Object movement uses the same physical translation as the map tools, including descendants;
+positions show their coordinate-space units. Catalog provenance is read only.
+The former Galaxy editor, Object presentation, Atlas Style and Galaxy appearance window
+types migrate to Properties, including tiled/floating tabs and their saved asset targets.
+Their existing forms remain reusable inspectors over the same YAML documents and history.
+Hierarchy browsing and inspector consolidation do not change density recipe ownership.
+Run `node tests/sceneOutliner.browser.mjs` to check hierarchy, selection, editing and undo.
+Run `node tests/properties.browser.mjs` for inspector follow/pin, scoped edits, inheritance,
+physical movement, undo and workspace restoration; migration unit tests are in `tests/atlasProperties.test.js`.
+Windows offer **Map view**, **Add**, **Place**, **Scene Outliner**, **Properties**, **YAML editor**,
+**Atlas key**, **Theme**, **Render Settings**, and **Render Debug** in the editor-type dropdown.
 The **Theme** window has independent **UI** and **Atlas** Dark/Light switches, remembered
 locally. UI controls the window chrome, menus, placement shelf and YAML editor. Atlas
 controls the map background, grid and text, using the lab's warm paper and muted teal

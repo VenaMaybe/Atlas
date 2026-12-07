@@ -11,3 +11,6 @@ scope.onmessage=/** @param {MessageEvent<{id:number,key:number,bounds:import('./
     try{if(!recipe)throw Error('Unknown producer recipe generation.');const started=performance.now(),result=produceBrick(recipe,bounds);scope.postMessage({id,result,milliseconds:performance.now()-started},[result.data.buffer]);}
     catch(error){scope.postMessage({id,error:String(error)});}
 };
+// This is emitted only after the complete static import graph has loaded and
+// evaluated. It distinguishes startup/load failure from a failing density job.
+scope.postMessage({type:'ready',url:scope.location.href});

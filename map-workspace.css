@@ -180,6 +180,7 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_sc
 .render-settings-editor label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; }
 .render-settings-editor :is(input,select) { min-width: 0; max-width: 190px; color: inherit; background: var(--workspace-content); border: 1px solid var(--workspace-border); }
 .render-settings-editor input { width: 100px; }
+.render-settings-editor label:has(input:disabled) { opacity: 0.5; }
 .render-settings-editor p { color: var(--workspace-muted); font-size: 11px; line-height: 1.5; }
 .render-settings-editor dl { display: grid; grid-template-columns: minmax(95px,1fr) minmax(0,2fr); gap: 8px 12px; }
 .render-settings-editor dd { margin: 0; overflow-wrap: anywhere; }
@@ -196,6 +197,24 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_sc
 .atlas-document-target label { display:flex; gap:4px; align-items:center; white-space:nowrap; }
 .atlas-document-target input { margin:0; }
 .atlas-options { overflow:auto; padding:12px; box-sizing:border-box; font-size:13px; }
+.properties-editor { overflow: auto; padding: 10px; color: var(--workspace-text); }
+.properties-target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.properties-target > .workspace-dropdown-trigger { flex: 1 1 170px; min-width: 0; }
+.properties-target > label { display: inline-flex; align-items: center; gap: 4px; }
+.properties-editor h3 { margin: 12px 0 4px; }
+.properties-scope { color: var(--workspace-muted); font-size: 11px; }
+.properties-body > details { border-top: 1px solid var(--workspace-border); margin-top: 10px; padding-top: 8px; }
+.properties-body > details > summary { cursor: pointer; font-weight: 600; }
+.properties-body > details > div { padding: 8px 0; }
+.properties-body .atlas-options, .properties-body .galaxy-editor { padding: 0; overflow: visible; }
+.properties-body .atlas-option-fields > label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.properties-body :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+#map-workspace .properties-editor :is(input,select,textarea,button) { color: var(--workspace-text); background-color: var(--workspace-content); border: 1px solid var(--workspace-border); font: inherit; }
+.properties-editor button { cursor: pointer; padding: 3px 6px; }
+.properties-editor :is(input,select,textarea,button):disabled { opacity: .55; cursor: default; }
+.properties-editor :is(input,select,textarea,button):focus-visible { outline: 1px solid var(--workspace-active-tab); outline-offset: 1px; }
+.properties-body textarea { width: 100%; min-height: 60px; }
+.properties-source { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10px; }
 .atlas-options > select { max-width:100%; margin-bottom:8px; }
 .atlas-asset-actions { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
 .atlas-option-fields > label { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 0; }
@@ -213,9 +232,12 @@ html[data-map-theme="light"] .yaml-workspace-editor .ace-tm .ace_scroller.ace_sc
 .atlas-option-fields input[type="checkbox"], .atlas-option-fields input[type="color"] { flex:0 0 auto; min-width:0; }
 .atlas-option-fields input[type="color"] { width:40px; height:26px; padding:2px; }
 .galaxy-editor { overflow: auto; padding: 8px; }
-.galaxy-tree { display: flex; flex-direction: column; max-height: 35vh; overflow: auto; margin-bottom: 8px; }
-.galaxy-tree button { text-align: left; }
-.galaxy-tree [aria-selected="true"] { background: var(--workspace-accent, #236474); color: white; }
+.scene-outliner { overflow: auto; padding: 8px; color: var(--workspace-text); }
+.scene-outliner-tree { display: flex; flex-direction: column; }
+.scene-outliner-tree button { flex-shrink: 0; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; padding: 4px 8px; cursor: pointer; }
+.scene-outliner-tree button:hover { background: var(--workspace-icon-hover); }
+.scene-outliner-tree [aria-selected="true"] { background: var(--workspace-dropdown-selection); }
+.scene-outliner-tree button:focus-visible { outline: 1px solid var(--workspace-active-tab); outline-offset: -1px; }
 .galaxy-editor label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 5px 0; }
 .galaxy-editor label input:not([type="checkbox"]), .galaxy-editor label select { min-width: 90px; max-width: 55%; }
 .galaxy-edit-handles { position: absolute; overflow: hidden; pointer-events: none; z-index: 4; }

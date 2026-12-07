@@ -12,8 +12,9 @@ import {createLabelControls} from './atlasLabelControls.js';
  * @param {ReturnType<import('./mapScene.js').createMapScene>} session
  * @param {ReturnType<import('./mapTheme.js').createMapTheme>} theme
  * @param {import('./editorUI.js').PanelActions} actions
+ * @param {{embedded?:boolean,onTargetChange?:(target:string)=>void}} [options]
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
-export function createAtlasOptionsEditor(kind,documents,session,theme,actions){
+export function createAtlasOptionsEditor(kind,documents,session,theme,actions,options={}){
  return {label:kind==='style'?'Atlas Style':'Galaxy appearance',icon:'',symbol:kind==='style'?'brush':'texture',create(host,saved,context){
     host.classList.add('atlas-options');host.dataset.editorUi='';
     const state=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
@@ -22,11 +23,13 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions){
     let variant=state.variant==='light'||state.variant==='dark'?state.variant:theme.get('atlas');
     const events=new AbortController();
     let formError='';
-    const heading=document.createElement('h3');heading.textContent=kind==='style'?'Atlas style':'Galaxy appearance';
+    const heading=document.createElement('h3');heading.textContent=kind==='style'?'Atlas style':'Density material';
     const introduction=document.createElement('p');introduction.textContent=kind==='style'?'Choose the map’s symbols, background, grid and object-name colors. These settings change the atlas in every map view.':'Change the watercolor wash used to draw galaxies. These settings affect galaxy clouds, rather than star symbols or the map background.';
     const appearanceState=document.createElement('p');appearanceState.className='atlas-appearance-state';
     host.append(heading,introduction,appearanceState);
+    if(options.embedded)heading.hidden=true;
     const select=document.createElement('select');select.setAttribute('aria-label',kind==='style'?'Style asset':'Material asset');host.append(select);
+    if(options.embedded)select.hidden=true;
     const start=document.createElement('div');start.className='atlas-get-started';const startText=document.createElement('p');start.append(startText);host.append(start);
     const controls=document.createElement('div');controls.className='atlas-asset-actions';host.append(controls);
     const feedback=document.createElement('p');feedback.setAttribute('role','status');
@@ -40,11 +43,11 @@ export function createAtlasOptionsEditor(kind,documents,session,theme,actions){
     /** @type {import('./atlasDocuments.js').AtlasDocument} */let model=documents.get(target);
     const live=createLiveDocumentForm(()=>model,host);
     /** @type {()=>void} */let unsubscribe=()=>{};
-    /** @param {string} next */function choose(next){unsubscribe();target=next;model=documents.get(target);unsubscribe=model.subscribe(render);render();context.changed();}
+    /** @param {string} next */function choose(next){unsubscribe();target=next;model=documents.get(target);unsubscribe=model.subscribe(render);render();context.changed();options.onTargetChange?.(next);}
     button(controls,'New',()=>choose(documents.create(kind)));
     if(kind==='style'){
         button(controls,'Create Leuven preset',()=>choose(documents.createReferencePreset()));
-        const help=document.createElement('p');help.className='atlas-field-help';help.textContent='Create and use an editable Leuven-inspired atlas style (light and dark) and Leuven blue bands galaxy material. Existing assets and object overrides are kept. Switch map light/dark mode in Theme; refine the wash in Galaxy appearance. Undo restores the previous pair.';host.insertBefore(help,controls);
+        const help=document.createElement('p');help.className='atlas-field-help';help.textContent='Create and use an editable Leuven-inspired atlas style (light and dark) and Leuven blue bands galaxy material. Existing assets and object overrides are kept. Switch map light/dark mode in Theme; refine its density material in Properties. Undo restores the previous pair.';host.insertBefore(help,controls);
     }
     button(controls,'Duplicate',()=>choose(documents.create(kind,target,true)));
     const activate=button(controls,'Use in atlas',()=>documents.activate(target));

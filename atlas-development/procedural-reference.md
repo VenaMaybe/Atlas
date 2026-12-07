@@ -10,7 +10,7 @@ direct evaluation, 512 ray samples per occupied interval and 60,000 shared image
 pixels. Pause camera movement while the reference finishes. Statistics show the
 active job's progress, queued views and the last completed worker render time.
 
-The separate **Galaxy renderer** selector changes between **Cached volume** and
+The separate **Advanced → Density evaluation** selector changes between **Cached volume** and
 **Procedural reference** while keeping the current sample count and image budget.
 Selecting Integrated graphics, Balanced or High / native resolution also returns
 to Cached volume with that preset's quality settings.

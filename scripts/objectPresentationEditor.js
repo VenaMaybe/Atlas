@@ -5,14 +5,16 @@ import {getViewCanvas} from './viewSurface.js';
 import {createLiveDocumentForm,shouldSyncDocumentInput} from './liveDocumentForm.js';
 import {createLabelControls} from './atlasLabelControls.js';
 /** @param {import('./atlasDocuments.js').AtlasDocuments} documents @param {ReturnType<import('./mapScene.js').createMapScene>} session
+ * @param {{embedded?:boolean}} [options]
  * @returns {import('../libraries/blender-workspace/workspace.js').EditorDefinition} */
-export function createObjectPresentationEditor(documents,session){return {label:'Object presentation',icon:'',symbol:'category',create(host,saved,context){
+export function createObjectPresentationEditor(documents,session,options={}){return {label:'Object presentation',icon:'',symbol:'category',create(host,saved,context){
  host.classList.add('atlas-options');host.dataset.editorUi='';const events=new AbortController();
  const title=document.createElement('h3'),status=document.createElement('p'),content=document.createElement('div'),actions=document.createElement('div');title.textContent='Object presentation';actions.className='atlas-asset-actions';host.append(title,status,actions,content);
  content.className='atlas-option-fields';
  const objectControls=document.createElement('div');objectControls.className='atlas-option-fields';
  const objectRow=document.createElement('label'),objectSelect=document.createElement('select');objectSelect.setAttribute('aria-label','Presentation object');objectRow.append('Object ',objectSelect);objectControls.append(objectRow);host.insertBefore(objectControls,status);
  objectSelect.addEventListener('change',()=>session.selection.setIds(objectSelect.value?[objectSelect.value]:[]),{signal:events.signal});
+ if(options.embedded){title.hidden=true;objectControls.hidden=true;}
  const help=document.createElement('p');help.textContent='Choose an object or follow selection in a map. Settings and YAML are live views of the same document. Changes are saved immediately; use Undo to revert. Designations are authored explicitly; original catalog provenance stays unchanged.';content.append(help);
  /** @type {import('./atlasDocuments.js').AtlasDocument|null} */let model=null;
  let id='',error='',unsubscribe=()=>{};
@@ -48,7 +50,7 @@ export function createObjectPresentationEditor(documents,session){return {label:
   reload.hidden=!state?.dirty;yaml.disabled=!model;metricText();
  }
  function choose(){const next=session.selection.getIds()[0]??'';if(next===id&&model){render();return;}unsubscribe();id=next;model=session.store.getEntity(id)?documents.get('entity:'+id):null;unsubscribe=model?.subscribe(render)??(()=>{});render();}
- const unselect=session.selection.subscribe(choose),unlist=documents.subscribe(render),unstore=session.store.subscribe(render);choose();const timer=setInterval(metricText,500);
- return {dispose(){clearInterval(timer);unsubscribe();unselect();unlist();unstore();events.abort();}};
+ const unselect=session.selection.subscribe(choose),unlist=documents.subscribe(render),unstore=session.store.subscribe(render),unappearance=session.atlasPresentation.subscribe(render);choose();const timer=setInterval(metricText,500);
+ return {dispose(){clearInterval(timer);unsubscribe();unselect();unlist();unstore();unappearance();events.abort();}};
 }};}
 import {parseSource} from '../libraries/atlas/documents.js';

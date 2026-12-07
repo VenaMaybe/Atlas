@@ -47,11 +47,11 @@ try{
  await evaluate(`app.commands.undo();true`);
  assert.deepEqual(await evaluate(`app.worldStore.getSnapshot()`),await evaluate(`styleBeforeDelete`));
  await evaluate(`app.workspace.addTab('editor','material');window.form=()=>document.querySelector('[aria-label="Pigment"]').closest('.atlas-options');true`);
- assert.equal(await evaluate(`form().querySelector('h3').textContent`),'Galaxy appearance');
+ assert.equal(await evaluate(`form().querySelector('h3').textContent`),'Density material');
  assert.match(await evaluate(`form().textContent`),/Add a Galaxy/);
  await evaluate(`document.fonts.ready.then(()=>true)`);
- const glyph=await evaluate(`(()=>{const c=document.createElement('canvas').getContext('2d');c.font='20px "Workspace Material Symbols"';return {good:c.measureText('tune').width,raw:c.measureText('water_drop').width};})()`);
- assert.ok(glyph.good<30&&glyph.raw>glyph.good*2,'replacement icon renders as a glyph in the bundled subset');
+ const glyph=await evaluate(`(()=>{const c=document.createElement('canvas').getContext('2d');c.font='20px "Workspace Material Symbols"';return ['edit_note','blur_circular','water_drop'].map(name=>c.measureText(name).width);})()`);
+ assert.ok(glyph.every(width=>width<30),'Properties and density icons render as glyphs in the full local collection');
  assert.equal(await evaluate(`!!document.querySelector('[data-icon="water_drop"]')`),false);
  await evaluate(`clickForm('Make an editable copy');true`);
  assert.equal(await evaluate(`form().querySelector('[aria-label="Pigment"]').disabled`),false);

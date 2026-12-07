@@ -6,7 +6,11 @@ import { brickSize } from './producer.js';
  * @param {ReturnType<import('./pageCache.js').createPageCache>} cache */
 export function createBrickAtlas(cache){
     const side=Math.ceil(Math.cbrt(cache.stats().slots)),size=side*brickSize;
-    const data=new Float32Array(size**3*4),texture=new THREE.Data3DTexture(data,size,size,size);
+    // Allocate GPU storage without creating and uploading an empty CPU copy of
+    // the entire atlas. Only produced bricks are uploaded below. Page readiness
+    // prevents the renderer from sampling any uninitialized slot.
+    const storageBytes=size**3*4*Float32Array.BYTES_PER_ELEMENT;
+    const texture=new THREE.Data3DTexture(null,size,size,size);texture.source.dataReady=false;
     texture.type=THREE.FloatType;texture.format=THREE.RGBAFormat;texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.unpackAlignment=1;texture.needsUpdate=true;
     const nodeData=new Float32Array(65536*4),nodes=new THREE.DataTexture(nodeData,256,256,THREE.RGBAFormat,THREE.FloatType);nodes.needsUpdate=true;
     /** @type {Map<number,import('./pageCache.js').Page>} */const pending=new Map();
@@ -41,7 +45,7 @@ export function createBrickAtlas(cache){
         },
         ready:/** @param {number} id */(id)=>!!cache.nodes[id]?.data&&uploaded.get(cache.nodes[id].slot)===cache.nodes[id].data,
         reset(){uploaded.clear();pending.clear();texture.needsUpdate=true;for(const page of cache.nodes)if(page.slot>=0&&page.data)pending.set(page.id,page);dirty=true;},
-        stats:()=>({bytes:data.byteLength+nodeData.byteLength,uploads:uploadCount,queuedUploads:pending.size,ready:uploaded.size}),
+        stats:()=>({bytes:storageBytes+nodeData.byteLength,uploads:uploadCount,queuedUploads:pending.size,ready:uploaded.size}),
         dispose(){disposed=true;texture.dispose();nodes.dispose();pending.clear();uploaded.clear();}
     };
 }

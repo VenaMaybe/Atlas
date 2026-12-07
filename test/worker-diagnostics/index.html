@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galaxy worker diagnostics</title>
+<style>
+body{font:15px system-ui,sans-serif;max-width:900px;margin:32px auto;padding:0 20px;background:#202124;color:#eee}
+button{font:inherit;padding:8px 14px;cursor:pointer}pre{padding:16px;background:#141516;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<h1>Galaxy worker diagnostics</h1>
+<p>This tests script downloads and background workers. It does not read or change your saved project or settings.</p>
+<button id="run">Run tests again</button> <button id="copy">Copy results</button>
+<pre id="results" role="status">Starting…</pre>
+<script type="module" src="./run.js"></script>
+</html>

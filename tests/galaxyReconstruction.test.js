@@ -7,6 +7,16 @@ import {templateGalaxy} from '../libraries/galaxy/definition.js';
 
 const brick=()=>({data:new Float32Array(brickSize**3*4),mass:[0,0,0],center:[0,0,0],covariance:[0,0,0,0,0,0],peak:0,footprint:1});
 
+test('density atlas allocates GPU storage without an empty whole-volume CPU payload',()=>{
+ const atlas=createBrickAtlas({stats:()=>({slots:512}),nodes:[],recipes:new Map()});
+ try{
+  assert.equal(atlas.texture.image.data,null);
+  assert.equal(atlas.texture.source.dataReady,false,'allocate storage without uploading nonexistent image data');
+  assert.equal(atlas.stats().bytes,atlas.size**3*16+256*256*16,'statistics still include the actual GPU capacity');
+  atlas.reset();assert.equal(atlas.texture.source.dataReady,false,'restoration also uploads only produced bricks');
+ }finally{atlas.dispose();}
+});
+
 test('contour neighbor masks follow actual uploads, invalidation and replacement',()=>{
  const pages=[0,1].map(x=>({id:x,key:'r',slot:x,level:1,children:-1,bounds:{min:[x-1,-1,-1],max:[x,0,0]},data:brick()}));
  const cache={nodes:pages,recipes:new Map([['r',{epoch:1}]]),stats:()=>({slots:8})},atlas=createBrickAtlas(cache),renderer={getContext:()=>({isContextLost:()=>false}),initTexture(){},copyTextureToTexture(){}};

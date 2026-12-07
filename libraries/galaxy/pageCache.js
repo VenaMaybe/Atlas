@@ -4,22 +4,28 @@ import { cacheDomain } from './invalidation.js';
 import { brickInterior,brickBorder } from './producer.js';
 /** @typedef {ReturnType<import('./producer.js').produceBrick>} Brick */
 /** @typedef {{id:number,key:string,bounds:import('./spatial.js').Bounds,level:number,children:number,slot:number,data:Brick|null,used:number,pending:boolean,epoch:number,empty:boolean}} Page */
+/** @typedef {{type:string,time:number,worker:number,attempt:number,url:string,details:Record<string,unknown>}} WorkerStartupEvent */
 /** Bounded, host-independent page residency and asynchronous production. A coarse
  * parent remains usable while children arrive. Published pages always match their
  * recipe revision; moving a source does not touch this cache.
- * @param {{slots?:number,maxNodes?:number,workers?:number,changed?:()=>void,produced?:(page:Page)=>void}} [options] */
+ * @param {{slots?:number,maxNodes?:number,workers?:number,changed?:()=>void,produced?:(page:Page)=>void,workerEvent?:(event:WorkerStartupEvent)=>void}} [options] */
 export function createPageCache(options={}){
     const slots=options.slots??512,maxNodes=options.maxNodes??65536,changed=options.changed??(()=>{});
     /** @type {Map<string,{recipe:import('./operators.js').Recipe,root:number,epoch:number,moments:Brick|null}>} */const recipes=new Map();
     /** @type {Page[]} */const nodes=[];
-    /** @type {{worker:Worker,busy:number|null,keys:number[]}[]} */const workers=[];
+    /** @type {{worker:Worker,busy:number|null,keys:number[],ready:boolean}[]} */const workers=[];
+    let workerLimit=options.workers??2,nextWorker=0;
     /** @type {Map<number,{page:Page,recipe:import('./operators.js').Recipe,priority:number}>} */const queue=new Map();
-    let clock=0,serial=0,generation=0,disposed=false,started=0,published=0,cancelled=0,evicted=0,error='',producerMilliseconds=0;
+    let clock=0,serial=0,generation=0,disposed=false,started=0,published=0,cancelled=0,evicted=0,error='',producerMilliseconds=0,startupRestarts=0;
+    /** @type {ReturnType<typeof setTimeout>|null} */let restartTimer=null;
+    /** @type {WorkerStartupEvent[]} */const workerStartup=[];
+    /** @param {string} type @param {number} worker @param {string} url @param {Record<string,unknown>} [details] @param {number} [attempt] */
+    function trace(type,worker,url,details={},attempt=startupRestarts){const event={type,time:performance.now(),worker,attempt,url,details};workerStartup.push(event);if(workerStartup.length>24)workerStartup.shift();options.workerEvent?.(event);}
     /** Plans persist between draws. Only their bounded union may consume slots. */
     /** @type {Map<object,Map<number,number>>} */const plans=new Map();
     /** @type {Set<number>} */let desired=new Set();
     /** @type {Map<number,number>|null} */let planning=null;
-    /** @type {Map<number,{page:Page,epoch:number}>} */const jobs=new Map();
+    /** @type {Map<number,{page:Page,epoch:number,priority:number}>} */const jobs=new Map();
     /** A failed numerical page waits for a new recipe generation, rather than
      * resubmitting the same impossible float32 job on every frame.
      * @type {Map<number,{epoch:number,message:string}>} */const failures=new Map();
@@ -37,16 +43,27 @@ export function createPageCache(options={}){
         const slot=victim.slot;for(const owner of nodes)if(owner.slot===slot){owner.slot=-1;owner.data=null;}evicted++;return slot;}
     function pump(){if(disposed)return;
         for(const worker of workers){if(worker.busy!==null)continue;const work=[...queue.values()].sort((a,b)=>b.priority-a.priority||a.page.level-b.page.level)[0];if(!work)break;
-            queue.delete(work.page.id);const id=++serial;worker.busy=id;jobs.set(id,{page:work.page,epoch:work.page.epoch});started++;
+            queue.delete(work.page.id);const id=++serial;worker.busy=id;jobs.set(id,{page:work.page,epoch:work.page.epoch,priority:work.priority});started++;
             const key=work.page.epoch,known=worker.keys.includes(key);if(!known){worker.keys.push(key);if(worker.keys.length>2)worker.keys.shift();}
             worker.worker.postMessage({id,key,...(known?{}:{recipe:work.recipe}),bounds:work.page.bounds});}
     }
     /** @param {Page} page @param {number} priority */
     function request(page,priority){page.used=clock;if(page.data||page.empty||page.pending||failures.get(page.id)?.epoch===page.epoch)return;const recipe=recipes.get(page.key);if(!recipe)return;
         page.pending=true;queue.set(page.id,{page,recipe:recipe.recipe,priority});pump();}
-    function init(){if(workers.length||disposed)return;for(let i=0;i<(options.workers??2);i++){
-        const worker=new Worker(new URL('./producerWorker.js',import.meta.url),{type:'module'}),entry={worker,busy:/** @type {number|null} */(null),keys:/** @type {number[]} */([])};workers.push(entry);
-        worker.onmessage=event=>{const {id,result,milliseconds}=event.data,job=jobs.get(id);jobs.delete(id);entry.busy=null;
+    // Start the next module worker only after its predecessor has evaluated its
+    // imports. Concurrent same-URL starts fail before evaluation in affected
+    // Firefox profiles. Density jobs still run concurrently once the pool boots.
+    function init(){if(disposed||restartTimer!==null||workers.length>=workerLimit||workers.some(entry=>!entry.ready))return;
+        const workerURL=new URL('./producerWorker.js',import.meta.url).href;
+        const worker=new Worker(workerURL,{type:'module'}),entry={worker,busy:/** @type {number|null} */(null),keys:/** @type {number[]} */([]),ready:false};workers.push(entry);
+        const workerIndex=nextWorker++,attempt=startupRestarts,createdAt=performance.now();let booted=false,responded=false;
+        /** @param {string} type @param {Record<string,unknown>} [details] */
+        const workerTrace=(type,details={})=>trace(type,workerIndex,workerURL,details,attempt);
+        workerTrace('created',{stack:new Error('Worker creation').stack??''});
+        worker.onmessage=event=>{if(disposed||!workers.includes(entry))return;
+            if(event.data.type==='ready'){booted=true;entry.ready=true;workerTrace('ready',{workerURL:event.data.url});init();pump();return;}
+            if(!responded){responded=true;entry.ready=true;workerTrace('first-response',{booted,ageMs:performance.now()-createdAt,error:event.data.error??''});init();}
+            const {id,result,milliseconds}=event.data,job=jobs.get(id);jobs.delete(id);entry.busy=null;
             if(job){const {page,epoch}=job;page.pending=false;const recipe=recipes.get(page.key);
                 if(!recipe||epoch!==recipe.epoch){cancelled++;}else if(event.data.error){failures.set(page.id,{epoch,message:event.data.error});}else{
                     producerMilliseconds+=milliseconds;
@@ -56,7 +73,36 @@ export function createPageCache(options={}){
                     const slot=desired.has(page.id)?allocate(page):-1;
                     if(page.empty||slot>=0){page.slot=slot;page.data=result;published++;options.produced?.(page);}else page.pending=false;
                 }changed();}pump();};
-        worker.onerror=event=>{const job=entry.busy===null?null:jobs.get(entry.busy);if(job){job.page.pending=false;failures.set(job.page.id,{epoch:job.epoch,message:event.message});jobs.delete(/** @type {number} */(entry.busy));}else error=event.message;entry.busy=null;changed();pump();};}}
+        worker.onerror=event=>{
+            if(disposed||!workers.includes(entry))return;
+            workerTrace('error',{booted,responded,ageMs:performance.now()-createdAt,eventType:event.type??'',eventClass:event.constructor?.name??'',message:event.message??'',filename:event.filename??'',line:event.lineno??0,column:event.colno??0,error:event.error?String(event.error):'',trusted:event.isTrusted??false,job:entry.busy});
+            // Module-worker load failures can arrive as an opaque Event without
+            // a message (notably in Firefox). Never silently blacklist the page.
+            const message=event.message?.trim()||(event.error?String(event.error):`Galaxy density worker could not load or execute producerWorker.js (${workerURL}). Check the browser console for the failed module request.`);
+            const job=entry.busy===null?null:jobs.get(entry.busy);
+            if(entry.busy!==null)jobs.delete(entry.busy);
+            if(job)job.page.pending=false;
+            worker.terminate();workers.splice(workers.indexOf(entry),1);
+            // Replace only the failed worker, once. Healthy workers keep their
+            // jobs and recipe caches, and may take over the interrupted page.
+            if(!responded&&startupRestarts===0){
+                startupRestarts++;error=workers.length?'':`Retrying galaxy density worker: ${message}`;
+                restartTimer=setTimeout(()=>{
+                    restartTimer=null;if(disposed)return;
+                    error='';trace('restart',-1,workerURL);init();
+                    changed();pump();
+                },100);
+            }else{
+                workerLimit--;
+                if(!workers.length){
+                    error=message;
+                    if(job)failures.set(job.page.id,{epoch:job.epoch,message});
+                    for(const work of queue.values()){work.page.pending=false;failures.set(work.page.id,{epoch:work.page.epoch,message});}queue.clear();
+                }
+            }
+            if(job&&workerLimit>0&&nodes[job.page.id]===job.page&&job.page.epoch===job.epoch&&recipes.get(job.page.key)?.epoch===job.epoch)request(job.page,job.priority);
+            changed();pump();
+        };}
     return {
         nodes,recipes,
         beginFrame(){clock++;},
@@ -109,7 +155,7 @@ export function createPageCache(options={}){
          * @param {Set<string>} retained */
         retain(retained){for(const [key,recipe] of recipes)if(!retained.has(key)){recipe.epoch=++generation;recipes.delete(key);for(const page of nodes)if(page.key===key){page.key='';page.data=null;page.slot=-1;page.children=-1;page.empty=false;page.epoch=-1;queue.delete(page.id);for(const plan of plans.values())plan.delete(page.id);desired.delete(page.id);}}},
         error:errorMessage,
-        stats:()=>({slots,resident:new Set(nodes.filter(n=>n.slot>=0).map(n=>n.slot)).size,pageReferences:nodes.filter(n=>n.slot>=0).length,nodes:nodes.length,queued:queue.size,inFlight:jobs.size,started,published,cancelled,evicted,producerMilliseconds,error:errorMessage()}),
-            dispose(){disposed=true;for(const entry of workers)entry.worker.terminate();workers.length=0;queue.clear();jobs.clear();failures.clear();nodes.length=0;recipes.clear();plans.clear();desired.clear();}
+        stats:()=>({slots,resident:new Set(nodes.filter(n=>n.slot>=0).map(n=>n.slot)).size,pageReferences:nodes.filter(n=>n.slot>=0).length,nodes:nodes.length,queued:queue.size,inFlight:jobs.size,started,published,cancelled,evicted,producerMilliseconds,startupRestarts,workerStartup:workerStartup.map(event=>({...event,details:{...event.details}})),error:errorMessage()}),
+            dispose(){disposed=true;if(restartTimer!==null)clearTimeout(restartTimer);restartTimer=null;for(const entry of workers)entry.worker.terminate();workers.length=0;queue.clear();jobs.clear();failures.clear();nodes.length=0;recipes.clear();plans.clear();desired.clear();}
     };
 }

@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import { createGalaxyLayer } from '../scripts/galaxyLayer.js';
 import { createWorldStore } from '../scripts/worldStore.js';
 
+test('adding a galaxy and inspecting statistics never initialize GPU resources',()=>{
+    const store=createWorldStore();
+    const layer=createGalaxyLayer({setBackgroundPass(){},invalidate(){},get renderer(){throw Error('GPU access during a model/statistics update');}},store);
+    try{
+        store.addCelestialGroup('Deferred galaxy',{x:0,y:0,z:0},'galaxy',null,'galaxy');
+        const stats=layer.stats();
+        assert.equal(stats.galaxies,1);assert.equal(stats.densityBytes,0);assert.equal(stats.backend,undefined);
+        layer.setRenderingReady(false);layer.setRenderingReady(true);
+        assert.equal(layer.stats().backend,undefined,'restoring readiness still waits for an actual visible render');
+    }finally{layer.dispose();}
+});
+
 function setup(t) {
     const previousWindow=globalThis.window,previousDocument=globalThis.document;
     t.mock.timers.enable({apis:['setTimeout']});
